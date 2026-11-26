@@ -1,4 +1,4 @@
-// Step 18: run the pump for 1 minute, rest for 10 s, repeat.
+// Step 22: run the pump for 1 minute, rest for 10 s, repeat.
 // Catch one full run in a measuring cup: that is your mL per minute (label: up to 100).
 // L298N IN1 -> D9, IN2 -> D8, ENA jumper cap on.
 const int IN1 = 9;

@@ -1,6 +1,6 @@
 // Automatic plant watering for the Arduino GIGA R1
 // Parts: capacitive soil sensor v2.0, DHT22, L298N driver, 12 V peristaltic pump
-// Matches Steps 21-23 of the "GIGA Plant Watering Build" deck.
+// Matches Steps 24-26 of the "GIGA Plant Watering Build" deck.
 //
 // Wiring
 //   Soil sensor  VCC -> 3.3 V rail, GND -> GND rail, AOUT -> A0
@@ -20,10 +20,10 @@ const int IN2     = 8;   // pump direction
 const int DHT_PIN = 2;   // DHT22 data
 
 // ---- Settings: change these to suit your plant ----
-const int   DRY        = 600;    // from Step 13: readings above this = dry
+const int   DRY        = 600;    // from Step 20: readings above this = dry
 const int   PUMP_SPEED = 255;    // 0-255, full speed
 const long  PUMP_MS    = 30000;  // 30 s, roughly 40 mL with this pump (max 100 mL/min)
-                                 // exact: mL wanted / your mL per minute (Step 18) * 60000
+                                 // exact: mL wanted / your mL per minute (Step 22) * 60000
 const long  SOAK_MS    = 60000;  // wait for the water to soak in
 const long  CHECK_MS   = 60000;  // time between checks
 const float MAX_TEMP   = 35.0;   // skip watering above this (deg C)

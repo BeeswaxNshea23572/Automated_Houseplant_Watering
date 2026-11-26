@@ -1,12 +1,12 @@
 <section id="calibrate" class="alt">
-<div class="prog"></div><div class="progbar" style="width:832px"></div>
-<p class="eyebrow">Step 13 of 26 · Test</p>
+<div class="prog"></div><div class="progbar" style="width:1148px"></div>
+<p class="eyebrow">Step 20 of 29 · Test</p>
 <h2>Test the sensor and find your “dry” number</h2>
 <div class="row">
 <div style="width:700px" class="stack">
 <p class="code"><span class="k">void</span> <span class="f">setup</span>() {<br>&#160;&#160;<span class="f">Serial</span>.<span class="f">begin</span>(<span class="n">115200</span>);<br>}<br><br><span class="k">void</span> <span class="f">loop</span>() {<br>&#160;&#160;<span class="f">Serial</span>.<span class="f">println</span>(<span class="f">analogRead</span>(<span class="n">A0</span>));<br>&#160;&#160;<span class="f">delay</span>(<span class="n">500</span>);<br>}</p>
 <ol style="font-size:24px">
-<li>Plug in USB and upload this sketch.</li>
+<li>Plug in <b>USB only</b> (12 V adapter stays unplugged) and upload this sketch.</li>
 <li>Open <b>Tools › Serial Monitor</b>, set to <b>115200 baud</b>.</li>
 <li>Move the sensor through the four places on the right.</li>
 </ol>
@@ -19,7 +19,7 @@
 <tr><td>In soil just after watering</td><td>______</td></tr>
 <tr><td>In a glass of water, up to the line</td><td>______</td></tr>
 </table>
-<div class="card rise" style="--i:1;gap:8px"><h3>Your DRY number</h3><p class="cbody">A little below your dry-soil reading.</p><p class="ctext">Example: dry soil reads 620 → choose DRY = 600. Write yours down — you’ll type it in at Step 21.</p></div>
+<div class="card rise" style="--i:1;gap:8px"><h3>Your DRY number</h3><p class="cbody">A little below your dry-soil reading.</p><p class="ctext">Example: dry soil reads 620 → choose DRY = 600. Write yours down — you’ll type it in at Step 24.</p></div>
 </div>
 </div>
 <aside>Readings drift a little — that’s normal. Wait a few seconds in each spot and note the number it settles on. If the readings never change, check that AOUT goes to A0 and VCC to the + rail.</aside>

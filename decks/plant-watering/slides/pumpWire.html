@@ -1,20 +1,66 @@
 <section id="pumpWire">
-<div class="prog"></div><div class="progbar" style="width:1024px"></div>
-<p class="eyebrow">Step 16 of 26 · Build</p>
-<h2>Connect the pump and its tubing</h2>
-<div class="row">
-<ol style="width:900px;font-size:28px">
-<li>Fit female spade connectors to two wires, or clip alligator leads onto the pump’s two metal tabs.</li>
-<li>If one tab has a red dot or a +, wire it to L298N <b>OUT1</b>. Wire the other tab to <b>OUT2</b>. No mark? Either way is fine for now.</li>
-<li>Tighten the screws and do a tug test.</li>
-<li>Push the 3 mm tubing onto the pump’s two tube ends. Use the clear barbed connectors to join pieces.</li>
-<li>For testing: put one tube in a cup of water and the other in an empty measuring cup.</li>
-</ol>
+<div class="prog"></div><div class="progbar" style="width:1033px"></div>
+<p class="eyebrow">Step 18 of 29 · Wire</p>
+<h2 style="margin-bottom:24px">Crimp and connect the pump</h2>
+<div class="row" style="gap:56px">
+<div class="host" style="width:1000px;height:600px">
+<svg width="1000" height="600" viewBox="0 0 1000 600" aria-label="Map: the pump lies to the left of the L298N. A red wire runs from the pump’s plus tab (marked with a red dot) over the top to OUT1, and a black wire from the minus tab to OUT2">
+<line x1="0" y1="282" x2="40" y2="282" stroke="#9CD3E0" stroke-width="10"/>
+<line x1="0" y1="348" x2="40" y2="348" stroke="#9CD3E0" stroke-width="10"/>
+<rect x="40" y="245" width="90" height="140" rx="12" fill="#2F6FD0"/>
+<rect x="120" y="260" width="200" height="110" rx="18" fill="#C3CCCE"/>
+<rect x="320" y="280" width="30" height="70" rx="4" fill="#F3F0E8"/>
+<rect x="350" y="288" width="26" height="10" fill="#C9A227"/>
+<rect x="350" y="332" width="26" height="10" fill="#C9A227"/>
+<circle cx="338" cy="272" r="6" fill="#D64545"/>
+<rect x="560" y="120" width="380" height="410" rx="14" fill="#C8352E"/>
+<rect x="560" y="150" width="40" height="150" fill="#2F6FD0"/>
+<circle cx="580" cy="175" r="13" fill="#C3CCCE"/>
+<circle cx="580" cy="225" r="13" fill="#C3CCCE"/>
+<circle cx="580" cy="275" r="13" fill="#C3CCCE"/>
+<rect x="566" y="324" width="28" height="192" fill="#1B1F20"/>
+<line x1="580" y1="334" x2="580" y2="516" stroke="#C9A227" stroke-width="12" stroke-dasharray="12 20"/>
+<rect x="567" y="326" width="26" height="30" rx="3" fill="#2A2E2F" stroke="#8A9496" stroke-width="2"/>
+<rect x="567" y="486" width="26" height="30" rx="3" fill="#2A2E2F" stroke="#8A9496" stroke-width="2"/>
+<rect x="700" y="120" width="140" height="40" fill="#2F6FD0"/>
+<circle cx="730" cy="140" r="13" fill="#C3CCCE"/>
+<circle cx="810" cy="140" r="13" fill="#C3CCCE"/>
+<rect x="700" y="490" width="140" height="40" fill="#2F6FD0"/>
+<rect x="830" y="210" width="110" height="240" fill="#1E1E1E"/>
+<path d="M840 230 H930 M840 255 H930 M840 280 H930 M840 305 H930 M840 330 H930 M840 355 H930 M840 380 H930 M840 405 H930 M840 430 H930" stroke="#3A3A3A" stroke-width="8"/>
+<g opacity="0.3">
+<path d="M540 175 H576 M540 225 H576" stroke="#222829" stroke-width="7"/>
+<path d="M540 372 H576 M540 404 H576" stroke="#F08A3C" stroke-width="7"/>
+</g>
+<path d="M376 293 H460 V70 H810 V140" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
+<path d="M376 293 H460 V70 H810 V140" fill="none" stroke="#D64545" stroke-width="7" stroke-linejoin="round"/>
+<path d="M376 337 H480 V90 H730 V140" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
+<path d="M376 337 H480 V90 H730 V140" fill="none" stroke="#222829" stroke-width="7" stroke-linejoin="round"/>
+<circle cx="376" cy="293" r="8" fill="#D64545" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="376" cy="337" r="8" fill="#222829" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="810" cy="140" r="9" fill="#D64545" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="730" cy="140" r="9" fill="#222829" stroke="#F6F4EE" stroke-width="3"/>
+</svg>
+<p class="lab" style="left:160px;top:298px;width:120px;text-align:center">pump</p>
+<p class="lab" style="left:384px;top:246px;width:60px;color:#B03030">+</p>
+<p class="lab" style="left:384px;top:346px;width:60px">−</p>
+<p class="lab soft" style="left:0px;top:398px;width:300px;font-weight:400">tubes (Step 22)</p>
+<p class="lab" style="left:660px;top:300px;width:140px;color:#EAF2F0;font-size:32px">L298N</p>
+<p class="lab" style="left:700px;top:164px;width:60px;text-align:center;color:#EAF2F0">OUT2</p>
+<p class="lab" style="left:780px;top:164px;width:60px;text-align:center;color:#EAF2F0">OUT1</p>
+<p class="lab" style="left:608px;top:160px;width:60px;color:#EAF2F0;opacity:0.6">12V</p>
+<p class="lab" style="left:608px;top:210px;width:60px;color:#EAF2F0;opacity:0.6">GND</p>
+</div>
 <div class="grow stack">
-<div class="card rise" style="--i:0;gap:8px"><h3>Which end is “in”?</h3><p class="ctext">You’ll find out in Step 18. If water comes out of the wrong tube, swap the two pump wires on OUT1 and OUT2.</p></div>
-<div class="card rise" style="--i:1;gap:8px"><h3>Keep the pump dry</h3><p class="ctext">Put it on a tray beside the cups, never in the water.</p></div>
-<p class="note">Bare wire twisted onto a tab works loose. Use spade connectors or clips.</p>
+<p class="when later">When your crimp kit arrives</p>
+<ol class="steps">
+<li>Cut 30 cm of red and of black 22 AWG wire. Strip 5 mm off each end.</li>
+<li>Find the kit’s female spade that slides <b>snugly</b> onto a pump tab. Crimp one onto each wire (crimper’s red die).</li>
+<li>Red onto the tab marked <b>+</b> or with a red dot. Black onto the other.</li>
+<li>Free ends: red → <b>OUT1</b>, black → <b>OUT2</b>. Tighten, tug-test.</li>
+</ol>
+<div class="why"><h3>Why</h3><p class="ctext">OUT1/OUT2 carry the 12 V to the motor. Swapping them reverses the pump, so if water flows the wrong way later, just swap these two.</p></div>
 </div>
 </div>
-<aside>Swapping the two pump wires reverses the motor — the same thing the H-bridge does when you swap IN1 and IN2 in code. Either fix works.</aside>
+<aside>If neither tab is marked, either way is fine for now: Step 22 tells you which way the water goes. Slide the clear sleeve over each crimp if your kit has them.</aside>
 </section>

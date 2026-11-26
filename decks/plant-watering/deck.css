@@ -92,6 +92,13 @@ li { margin-bottom: 14px; }
 .legs { display: flex; flex-direction: column; gap: 20px; }
 
 .pill { font-size: 24px; font-weight: 700; padding: 10px 24px; border-radius: 32px; background: var(--night2); color: var(--light); }
+.when { font-size: 24px; font-weight: 700; padding: 8px 22px; border-radius: 24px; align-self: flex-start; }
+.when.now { background: #00767B; color: #EAF2F0; }
+.when.later { background: #F08A3C; color: #14272A; }
+.steps { font-size: 24px; line-height: 1.4; padding-left: 36px; }
+.steps li { margin-bottom: 10px; }
+.why { background: var(--card); border: 2px solid var(--line); border-radius: 20px; padding: 20px 26px; display: flex; flex-direction: column; gap: 6px; }
+.why .ctext { font-size: 24px; line-height: 1.4; color: var(--soft); }
 .note { font-size: 24px; line-height: 1.45; padding: 18px 26px; border-radius: 16px; background: var(--paper2); color: var(--ink); }
 .alt .note { background: var(--card); }
 .warn { background: #FBE3D0; }
