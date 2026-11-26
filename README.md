@@ -5,7 +5,7 @@ Two beginner slide decks for the Arduino GIGA R1, plus every sketch they use.
 | Deck | What it covers |
 |---|---|
 | **GIGA R1 for Beginners** (`decks/giga-basics`) | What a microcontroller is, a tour of the board, voltage, current and resistance, resistors, LEDs, breadboards, the Arduino IDE, and three starter projects. |
-| **GIGA Plant Watering Build** (`decks/plant-watering`) | A 29-step build of an automatic house-plant waterer: capacitive soil sensor v2.0, DHT22, L298N motor driver and a Kamoer 12 V peristaltic pump. |
+| **GIGA Plant Watering Build** (`decks/plant-watering`) | A 31-step build of an automatic house-plant waterer: capacitive soil sensor v2.0, DHT22, L298N motor driver and a Kamoer 12 V peristaltic pump. |
 
 ## Viewing the decks
 
@@ -22,10 +22,10 @@ Open any `.ino` file in the Arduino IDE (board: **Arduino Giga R1**, from the *A
 | `sketches/button` | Beginner: project 1 |
 | `sketches/knob_dimmer` | Beginner: project 2 |
 | `sketches/serial_knob` | Beginner: project 3 |
-| `sketches/soil_sensor_test` | Watering: step 20 (calibrate) |
-| `sketches/pump_test` | Watering: step 22 (first power-up) |
-| `sketches/dht22_test` | Watering: step 21 (needs *DHT sensor library* by Adafruit) |
-| `sketches/plant_watering` | Watering: steps 24 to 26 (the final program) |
+| `sketches/soil_sensor_test` | Watering: step 22 (calibrate) |
+| `sketches/pump_test` | Watering: step 24 (first power-up) |
+| `sketches/dht22_test` | Watering: step 23 (needs *DHT sensor library* by Adafruit) |
+| `sketches/plant_watering` | Watering: steps 26 to 28 (the final program) |
 
 ## Plant waterer wiring
 
@@ -40,7 +40,7 @@ Open any `.ino` file in the Arduino IDE (board: **Arduino Giga R1**, from the *A
 | L298N 5V | nothing |
 | Pump + / − | L298N OUT1 / OUT2 |
 
-Set `DRY` in `plant_watering.ino` to the number you measured in step 20. No resistors are needed: the DHT22 board has its pull-up built in.
+Set `DRY` in `plant_watering.ino` to the number you measured in step 22. No resistors are needed: the DHT22 board has its pull-up built in.
 
 ## Repo layout
 

@@ -1,4 +1,4 @@
-// Step 21: print temperature and humidity every 2 s.
+// Step 23: print temperature and humidity every 2 s.
 // Needs "DHT sensor library" by Adafruit. DHT22 out -> D2.
 #include <DHT.h>
 
