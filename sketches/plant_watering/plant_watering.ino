@@ -21,8 +21,9 @@ const int DHT_PIN = 2;   // DHT22 data
 
 // ---- Settings: change these to suit your plant ----
 const int   DRY        = 600;    // from Step 13: readings above this = dry
-const int   PUMP_SPEED = 200;    // 0-255 (200 is about 80 %)
-const long  PUMP_MS    = 5000;   // how long each watering runs
+const int   PUMP_SPEED = 255;    // 0-255, full speed
+const long  PUMP_MS    = 30000;  // 30 s, roughly 40 mL with this pump (max 100 mL/min)
+                                 // exact: mL wanted / your mL per minute (Step 18) * 60000
 const long  SOAK_MS    = 60000;  // wait for the water to soak in
 const long  CHECK_MS   = 60000;  // time between checks
 const float MAX_TEMP   = 35.0;   // skip watering above this (deg C)

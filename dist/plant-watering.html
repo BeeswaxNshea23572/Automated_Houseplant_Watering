@@ -219,9 +219,9 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <tr><td>Soil sensor and DHT22 both on GPIO 17</td><td>Soil sensor on A0, DHT22 on D2</td><td>Two sensors can’t share one pin</td></tr>
 <tr><td>L298N 5 V output could power the Pi</td><td>GIGA has its own USB-C power</td><td>Keeps the brain steady when the pump starts</td></tr>
 <tr><td>Python script plus a systemd service</td><td>One Arduino sketch</td><td>It starts by itself whenever the board gets power</td></tr>
-<tr><td>ENA wired to a PWM pin at 80 %</td><td>ENA jumper cap left on; PWM on IN1 instead</td><td>Same speed control (200 of 255 ≈ 80 %), one wire fewer, and the L298N’s 5 V can’t reach a GIGA pin</td></tr>
+<tr><td>ENA wired to a PWM pin at 80 %</td><td>ENA jumper cap left on; PWM on IN1 instead</td><td>Same speed control on a 0–255 scale, one wire fewer, and the L298N’s 5 V can’t reach a GIGA pin</td></tr>
 </table>
-<p class="note mt"><b>Kept from your draft:</b> check every 60 s · pump about 5 s · skip watering above 35 °C · shared ground between the board and the L298N.</p>
+<p class="note mt"><b>Kept:</b> check every 60 s · skip watering above 35 °C · shared ground. <b>Changed:</b> pump about 30 s at full speed, not 5 s. Your pump moves at most 100 mL a minute, so 5 s is under 10 mL.</p>
 <aside>Your draft was a good plan. The biggest fix is the soil sensor: it really gives a smooth range of values, which is more useful than on/off, and the GIGA can read that directly.</aside>
 </section>
 <section id="safety" class="dark">
@@ -386,7 +386,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <div class="card rise" style="--i:0;gap:6px;padding:24px 28px"><h3>Water never touches the motor</h3><p class="ctext">It only touches the inside of the tube.</p></div>
 <div class="card rise" style="--i:1;gap:6px;padding:24px 28px"><h3>It sits beside the tank</h3><p class="ctext">It can suck water up, so it stays dry. It isn’t waterproof.</p></div>
 <div class="card rise" style="--i:2;gap:6px;padding:24px 28px"><h3>No drips after it stops</h3><p class="ctext">A roller always pinches the tube shut.</p></div>
-<div class="card rise" style="--i:3;gap:6px;padding:24px 28px"><h3>Slow and gentle</h3><p class="ctext">A small, steady flow: good for pots. You’ll measure yours in Step 18.</p></div>
+<div class="card rise" style="--i:3;gap:6px;padding:24px 28px"><h3>Slow and gentle</h3><p class="ctext">Up to 100 mL a minute — under 10 mL in 5 s. You’ll measure yours in Step 18.</p></div>
 </div>
 <p class="note">It also runs backwards if you swap the direction — handy for pulling water back out of the tube.</p>
 </div>
@@ -628,14 +628,14 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <p class="eyebrow">Step 18 of 26 · Test</p>
 <h2>First power-up: test the pump</h2>
 <div class="row">
-<p class="code" style="width:760px;box-sizing:border-box"><span class="k">const int</span> IN1 = <span class="n">9</span>;<br><span class="k">const int</span> IN2 = <span class="n">8</span>;<br><br><span class="k">void</span> <span class="f">setup</span>() {<br>&#160;&#160;<span class="f">pinMode</span>(IN1, <span class="n">OUTPUT</span>);<br>&#160;&#160;<span class="f">pinMode</span>(IN2, <span class="n">OUTPUT</span>);<br>&#160;&#160;<span class="f">digitalWrite</span>(IN2, <span class="n">LOW</span>);<br>}<br><br><span class="k">void</span> <span class="f">loop</span>() {<br>&#160;&#160;<span class="f">analogWrite</span>(IN1, <span class="n">200</span>);&#160;&#160;<span class="c">// pump on</span><br>&#160;&#160;<span class="f">delay</span>(<span class="n">5000</span>);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// for 5 s</span><br>&#160;&#160;<span class="f">analogWrite</span>(IN1, <span class="n">0</span>);&#160;&#160;&#160;&#160;<span class="c">// pump off</span><br>&#160;&#160;<span class="f">delay</span>(<span class="n">10000</span>);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// wait 10 s</span><br>}</p>
+<p class="code" style="width:760px;box-sizing:border-box"><span class="k">const int</span> IN1 = <span class="n">9</span>;<br><span class="k">const int</span> IN2 = <span class="n">8</span>;<br><br><span class="k">void</span> <span class="f">setup</span>() {<br>&#160;&#160;<span class="f">pinMode</span>(IN1, <span class="n">OUTPUT</span>);<br>&#160;&#160;<span class="f">pinMode</span>(IN2, <span class="n">OUTPUT</span>);<br>&#160;&#160;<span class="f">digitalWrite</span>(IN2, <span class="n">LOW</span>);<br>}<br><br><span class="k">void</span> <span class="f">loop</span>() {<br>&#160;&#160;<span class="f">analogWrite</span>(IN1, <span class="n">255</span>);&#160;&#160;<span class="c">// pump on</span><br>&#160;&#160;<span class="f">delay</span>(<span class="n">60000</span>);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// for 1 minute</span><br>&#160;&#160;<span class="f">analogWrite</span>(IN1, <span class="n">0</span>);&#160;&#160;&#160;&#160;<span class="c">// pump off</span><br>&#160;&#160;<span class="f">delay</span>(<span class="n">10000</span>);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// wait 10 s</span><br>}</p>
 <div class="grow stack">
 <ol style="font-size:26px">
 <li>Plug in USB and upload this sketch.</li>
 <li>Plug the 12 V adapter into the wall.</li>
-<li>The pump runs for 5 s, then rests for 10 s.</li>
+<li>The pump runs for 1 minute, then rests for 10 s.</li>
 <li>Water coming out of the wrong tube? Unplug both supplies and swap the pump’s wires on OUT1 and OUT2.</li>
-<li>Empty the measuring cup, then catch one full 5-second run. That’s your flow: ____ mL per 5 s.</li>
+<li>Empty the measuring cup, then catch one full 1-minute run. That’s your flow: ____ mL per minute (the label says up to 100).</li>
 <li>Unplug the 12 V adapter when you’re done.</li>
 </ol>
 <p class="note">The first run just fills the tube with water. Measure from the second run on.</p>
@@ -723,11 +723,11 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <h2 style="margin-bottom:24px">Pins and settings</h2>
 <div class="cols2" style="gap:48px">
 <p class="code"><span class="k">#include</span> &lt;DHT.h&gt;<br><br><span class="k">const int</span> SOIL&#160;&#160;&#160;&#160;= <span class="n">A0</span>;&#160;&#160;<span class="c">// soil sensor</span><br><span class="k">const int</span> IN1&#160;&#160;&#160;&#160;&#160;= <span class="n">9</span>;&#160;&#160;&#160;<span class="c">// pump speed</span><br><span class="k">const int</span> IN2&#160;&#160;&#160;&#160;&#160;= <span class="n">8</span>;&#160;&#160;&#160;<span class="c">// pump direction</span><br><span class="k">const int</span> DHT_PIN = <span class="n">2</span>;&#160;&#160;&#160;<span class="c">// DHT22 data</span><br><br><span class="f">DHT</span> dht(DHT_PIN, <span class="n">DHT22</span>);<br><span class="k">int</span> tries = <span class="n">0</span>;&#160;&#160;&#160;<span class="c">// waterings in a row</span></p>
-<p class="code"><span class="k">const int</span>&#160;&#160;&#160;DRY&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;= <span class="n">600</span>;&#160;&#160;&#160;&#160;<span class="c">// Step 13</span><br><span class="k">const int</span>&#160;&#160;&#160;PUMP_SPEED = <span class="n">200</span>;&#160;&#160;&#160;&#160;<span class="c">// 0–255</span><br><span class="k">const long</span>&#160;&#160;PUMP_MS&#160;&#160;&#160;&#160;= <span class="n">5000</span>;&#160;&#160;&#160;<span class="c">// run time</span><br><span class="k">const long</span>&#160;&#160;SOAK_MS&#160;&#160;&#160;&#160;= <span class="n">60000</span>;&#160;&#160;<span class="c">// soak time</span><br><span class="k">const long</span>&#160;&#160;CHECK_MS&#160;&#160;&#160;= <span class="n">60000</span>;&#160;&#160;<span class="c">// check gap</span><br><span class="k">const float</span> MAX_TEMP&#160;&#160;&#160;= <span class="n">35.0</span>;&#160;&#160;&#160;<span class="c">// °C</span><br><span class="k">const int</span>&#160;&#160;&#160;MAX_TRIES&#160;&#160;= <span class="n">5</span>;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// safety</span></p>
+<p class="code"><span class="k">const int</span>&#160;&#160;&#160;DRY&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;= <span class="n">600</span>;&#160;&#160;&#160;&#160;<span class="c">// Step 13</span><br><span class="k">const int</span>&#160;&#160;&#160;PUMP_SPEED = <span class="n">255</span>;&#160;&#160;&#160;&#160;<span class="c">// 0–255</span><br><span class="k">const long</span>&#160;&#160;PUMP_MS&#160;&#160;&#160;&#160;= <span class="n">30000</span>;&#160;&#160;<span class="c">// run time</span><br><span class="k">const long</span>&#160;&#160;SOAK_MS&#160;&#160;&#160;&#160;= <span class="n">60000</span>;&#160;&#160;<span class="c">// soak time</span><br><span class="k">const long</span>&#160;&#160;CHECK_MS&#160;&#160;&#160;= <span class="n">60000</span>;&#160;&#160;<span class="c">// check gap</span><br><span class="k">const float</span> MAX_TEMP&#160;&#160;&#160;= <span class="n">35.0</span>;&#160;&#160;&#160;<span class="c">// °C</span><br><span class="k">const int</span>&#160;&#160;&#160;MAX_TRIES&#160;&#160;= <span class="n">5</span>;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// safety</span></p>
 </div>
 <div class="cols3 mt" style="gap:24px">
 <div class="card rise" style="--i:0;gap:6px;padding:24px 28px"><h3>DRY</h3><p class="ctext">Your number from Step 13. A reading above it means “dry”.</p></div>
-<div class="card rise" style="--i:1;gap:6px;padding:24px 28px"><h3>PUMP_MS</h3><p class="ctext">How long each watering lasts, in milliseconds. 5000 = 5 s, the same as your draft.</p></div>
+<div class="card rise" style="--i:1;gap:6px;padding:24px 28px"><h3>PUMP_MS</h3><p class="ctext">Run time in milliseconds. 30000 = 30 s, roughly 40 mL. To be exact: mL wanted ÷ your mL per minute (Step 18) × 60000.</p></div>
 <div class="card rise" style="--i:2;gap:6px;padding:24px 28px"><h3>MAX_TRIES</h3><p class="ctext">After 5 waterings in a row with the soil still dry, it stops and lights the red LED.</p></div>
 </div>
 <aside>Open a new sketch (File › New) and type parts 1, 2 and 3 into it, in order. The full file is also in your GitHub repo. Settings are written in capitals so they are easy to spot and change later. const means the value never changes while the program runs.</aside>
