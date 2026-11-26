@@ -1,0 +1,16 @@
+<section id="words">
+<p class="eyebrow">Writing code</p>
+<h2>The instructions you’ll use most</h2>
+<table>
+<tr class="hd"><th style="width:30%">Instruction</th><th style="width:42%">What it does</th><th>Example</th></tr>
+<tr><td>pinMode(pin, mode)</td><td>Sets a pin as OUTPUT, INPUT or INPUT_PULLUP</td><td>pinMode(13, OUTPUT);</td></tr>
+<tr><td>digitalWrite(pin, value)</td><td>Turns an output on (HIGH = 3.3 V) or off (LOW = 0 V)</td><td>digitalWrite(13, HIGH);</td></tr>
+<tr><td>digitalRead(pin)</td><td>Checks whether an input is HIGH or LOW</td><td>digitalRead(2)</td></tr>
+<tr><td>analogRead(pin)</td><td>Reads a voltage as a number from 0 to 1023</td><td>analogRead(A0)</td></tr>
+<tr><td>analogWrite(pin, value)</td><td>Sets in-between brightness, 0 to 255 (uses PWM)</td><td>analogWrite(13, 128);</td></tr>
+<tr><td>delay(ms)</td><td>Waits, in thousandths of a second</td><td>delay(1000);</td></tr>
+<tr><td>Serial.println(x)</td><td>Sends text or numbers to your computer’s screen</td><td>Serial.println(42);</td></tr>
+</table>
+<p class="small soft mt">Full list: the Arduino Language Reference at docs.arduino.cc/language-reference</p>
+<aside>You can build a huge number of projects with just these seven instructions. We use all of them in the next few slides.</aside>
+</section>

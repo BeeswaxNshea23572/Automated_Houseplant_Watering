@@ -1,0 +1,15 @@
+<section id="code1" class="alt">
+<div class="prog"></div><div class="progbar" style="width:1344px"></div>
+<p class="eyebrow">Step 21 of 26 · Code, part 1 of 3</p>
+<h2 style="margin-bottom:24px">Pins and settings</h2>
+<div class="cols2" style="gap:48px">
+<p class="code"><span class="k">#include</span> &lt;DHT.h&gt;<br><br><span class="k">const int</span> SOIL&#160;&#160;&#160;&#160;= <span class="n">A0</span>;&#160;&#160;<span class="c">// soil sensor</span><br><span class="k">const int</span> IN1&#160;&#160;&#160;&#160;&#160;= <span class="n">9</span>;&#160;&#160;&#160;<span class="c">// pump speed</span><br><span class="k">const int</span> IN2&#160;&#160;&#160;&#160;&#160;= <span class="n">8</span>;&#160;&#160;&#160;<span class="c">// pump direction</span><br><span class="k">const int</span> DHT_PIN = <span class="n">2</span>;&#160;&#160;&#160;<span class="c">// DHT22 data</span><br><br><span class="f">DHT</span> dht(DHT_PIN, <span class="n">DHT22</span>);<br><span class="k">int</span> tries = <span class="n">0</span>;&#160;&#160;&#160;<span class="c">// waterings in a row</span></p>
+<p class="code"><span class="k">const int</span>&#160;&#160;&#160;DRY&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;= <span class="n">600</span>;&#160;&#160;&#160;&#160;<span class="c">// Step 13</span><br><span class="k">const int</span>&#160;&#160;&#160;PUMP_SPEED = <span class="n">200</span>;&#160;&#160;&#160;&#160;<span class="c">// 0–255</span><br><span class="k">const long</span>&#160;&#160;PUMP_MS&#160;&#160;&#160;&#160;= <span class="n">5000</span>;&#160;&#160;&#160;<span class="c">// run time</span><br><span class="k">const long</span>&#160;&#160;SOAK_MS&#160;&#160;&#160;&#160;= <span class="n">60000</span>;&#160;&#160;<span class="c">// soak time</span><br><span class="k">const long</span>&#160;&#160;CHECK_MS&#160;&#160;&#160;= <span class="n">60000</span>;&#160;&#160;<span class="c">// check gap</span><br><span class="k">const float</span> MAX_TEMP&#160;&#160;&#160;= <span class="n">35.0</span>;&#160;&#160;&#160;<span class="c">// °C</span><br><span class="k">const int</span>&#160;&#160;&#160;MAX_TRIES&#160;&#160;= <span class="n">5</span>;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// safety</span></p>
+</div>
+<div class="cols3 mt" style="gap:24px">
+<div class="card rise" style="--i:0;gap:6px;padding:24px 28px"><h3>DRY</h3><p class="ctext">Your number from Step 13. A reading above it means “dry”.</p></div>
+<div class="card rise" style="--i:1;gap:6px;padding:24px 28px"><h3>PUMP_MS</h3><p class="ctext">How long each watering lasts, in milliseconds. 5000 = 5 s, the same as your draft.</p></div>
+<div class="card rise" style="--i:2;gap:6px;padding:24px 28px"><h3>MAX_TRIES</h3><p class="ctext">After 5 waterings in a row with the soil still dry, it stops and lights the red LED.</p></div>
+</div>
+<aside>Open a new sketch (File › New) and type parts 1, 2 and 3 into it, in order. The full file is also in your GitHub repo. Settings are written in capitals so they are easy to spot and change later. const means the value never changes while the program runs.</aside>
+</section>

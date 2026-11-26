@@ -1,0 +1,21 @@
+<section id="power">
+<div class="prog"></div><div class="progbar" style="width:896px"></div>
+<p class="eyebrow">Step 14 of 26 · Build</p>
+<h2>Connect 12 V power to the L298N</h2>
+<div class="row">
+<ol style="width:900px;font-size:28px">
+<li>Make sure the 12 V adapter is <b>unplugged from the wall</b>.</li>
+<li>Plug its round connector into the barrel-jack screw terminal adapter.</li>
+<li>Screw a wire into the jack’s <b>+</b> and one into its <b>−</b>.</li>
+<li>On the L298N, loosen the screws (turn left), insert, then tighten:<br>jack <b>+</b> → <b>12V</b>, jack <b>−</b> → <b>GND</b>.</li>
+<li>Black jumper: breadboard <b>− rail</b> → L298N <b>GND</b> (same screw as the adapter’s −). This is the shared ground.</li>
+<li>Leave <b>5V</b> empty. Leave the 5V-EN jumper on.</li>
+</ol>
+<div class="grow stack">
+<div class="card rise warn" style="--i:0;gap:8px;background:#FBE3D0"><h3>Check the polarity</h3><p class="ctext">+ must go to 12V. Backwards can damage the L298N. Read the + and − marks on the jack adapter.</p></div>
+<div class="card rise" style="--i:1;gap:8px"><h3>Tug test</h3><p class="ctext">Gently pull each wire. If it slides out, loosen the screw, push it deeper and tighten again.</p></div>
+<div class="card rise" style="--i:2;gap:8px"><h3>Two wires, one screw</h3><p class="ctext">The GND terminal holds both the adapter’s − and the ground wire from the breadboard. Twist them together first.</p></div>
+</div>
+</div>
+<aside>Don’t plug in the 12 V adapter yet. You’ll power it up for the first time in Step 18, after checking every wire.</aside>
+</section>

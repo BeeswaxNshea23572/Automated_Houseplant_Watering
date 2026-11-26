@@ -1,0 +1,17 @@
+<section id="button" class="alt">
+<p class="eyebrow">Project 1</p>
+<h2 style="margin-bottom:32px">A button that lights the LED</h2>
+<div class="row">
+<div style="width:820px;display:flex;flex-direction:column;gap:24px">
+<h3>Wiring (keep the LED from before)</h3>
+<ul style="font-size:24px">
+<li>Push the button across the middle gap.</li>
+<li>Use two legs that are <b>diagonally opposite</b>: one → GIGA <b>pin 2</b>, the other → <b>− rail</b> (GND).</li>
+</ul>
+<div class="card" style="gap:8px;padding:28px 32px"><h3>Why INPUT_PULLUP?</h3><p class="ctext">A pin connected to nothing “floats” and reads random values. INPUT_PULLUP switches on a resistor inside the chip that holds the pin HIGH. Pressing the button connects it to GND, so it reads LOW.</p></div>
+<p class="note">Pressed = <b>LOW</b>. It feels backwards, but it’s normal.</p>
+</div>
+<p class="code grow"><span class="k">void</span> <span class="f">setup</span>() {<br>&#160;&#160;<span class="f">pinMode</span>(<span class="n">2</span>, <span class="n">INPUT_PULLUP</span>);<br>&#160;&#160;<span class="f">pinMode</span>(<span class="n">13</span>, <span class="n">OUTPUT</span>);<br>}<br><br><span class="k">void</span> <span class="f">loop</span>() {<br>&#160;&#160;<span class="k">if</span> (<span class="f">digitalRead</span>(<span class="n">2</span>) == <span class="n">LOW</span>) {<br>&#160;&#160;&#160;&#160;<span class="f">digitalWrite</span>(<span class="n">13</span>, <span class="n">HIGH</span>);&#160;&#160;<span class="c">// pressed</span><br>&#160;&#160;} <span class="k">else</span> {<br>&#160;&#160;&#160;&#160;<span class="f">digitalWrite</span>(<span class="n">13</span>, <span class="n">LOW</span>);&#160;&#160;&#160;<span class="c">// released</span><br>&#160;&#160;}<br>}</p>
+</div>
+<aside>The if/else reads like English: if the button reads LOW (pressed), turn the LED on; otherwise turn it off. The double equals sign == means “is equal to”.</aside>
+</section>

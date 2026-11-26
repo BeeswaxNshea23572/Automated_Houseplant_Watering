@@ -1,0 +1,28 @@
+<section id="ground" class="alt">
+<div class="prog"></div><div class="progbar" style="width:576px"></div>
+<p class="eyebrow">Step 9 of 26 · Learn</p>
+<h2>Two power supplies, one shared ground</h2>
+<div class="host" style="width:1000px;height:400px;align-self:center">
+<svg width="1000" height="400" viewBox="0 0 1000 400" aria-label="The GIGA on the left is powered by USB-C, the L298N on the right by the 12 V adapter. Three signal wires run between them, and one ground wire joins their GND connections">
+<line x1="190" y1="20" x2="190" y2="100" stroke="#14272A" stroke-width="6"/>
+<line x1="810" y1="20" x2="810" y2="100" stroke="#D64545" stroke-width="6"/>
+<rect x="40" y="100" width="300" height="240" rx="20" fill="#0E6B73"/>
+<rect x="660" y="100" width="300" height="240" rx="20" fill="#C8352E"/>
+<line x1="340" y1="160" x2="660" y2="160" stroke="#F08A3C" stroke-width="6"/>
+<line x1="340" y1="200" x2="660" y2="200" stroke="#F08A3C" stroke-width="6"/>
+<line x1="340" y1="240" x2="660" y2="240" stroke="#F08A3C" stroke-width="6"/>
+<line x1="340" y1="300" x2="660" y2="300" stroke="#14272A" stroke-width="10"/>
+</svg>
+<p class="lab" style="left:200px;top:24px;width:200px">USB-C power</p>
+<p class="lab" style="left:600px;top:24px;width:200px;text-align:right">12 V adapter</p>
+<p class="lab" style="left:40px;top:196px;width:300px;text-align:center;color:#EAF2F0;font-size:32px">GIGA R1</p>
+<p class="lab" style="left:660px;top:196px;width:300px;text-align:center;color:#EAF2F0;font-size:32px">L298N</p>
+<p class="lab" style="left:340px;top:116px;width:320px;text-align:center;color:#B4570F">3 signal wires</p>
+<p class="lab" style="left:340px;top:314px;width:320px;text-align:center">shared GND wire</p>
+</div>
+<div class="cols2 mt">
+<p class="note"><b>Why:</b> a voltage is always measured between two points. The GIGA’s 3.3 V “on” signal only makes sense to the L298N if both agree where 0 V is. A shared GND wire gives them the same 0 V.</p>
+<p class="note warn"><b>Connect</b> the GIGA’s GND to the L298N’s GND terminal. <b>Never connect</b> the 12 V to anything on the GIGA.</p>
+</div>
+<aside>This is the “common ground” rule from your draft. Without it the pump might not switch on, or might switch on and off at random.</aside>
+</section>

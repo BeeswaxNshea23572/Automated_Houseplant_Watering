@@ -1,0 +1,54 @@
+# Arduino GIGA R1 decks
+
+Two beginner slide decks for the Arduino GIGA R1, plus every sketch they use.
+
+| Deck | What it covers |
+|---|---|
+| **GIGA R1 for Beginners** (`decks/giga-basics`) | What a microcontroller is, a tour of the board, voltage, current and resistance, resistors, LEDs, breadboards, the Arduino IDE, and three starter projects. |
+| **GIGA Plant Watering Build** (`decks/plant-watering`) | A 26-step build of an automatic house-plant waterer: capacitive soil sensor v2.0, DHT22, L298N motor driver and a Kamoer 12 V peristaltic pump. |
+
+## Viewing the decks
+
+- **Standalone HTML:** open `dist/giga-basics.html` or `dist/plant-watering.html` in a browser. Use the arrow keys or click to move between slides. Fonts load from Google Fonts when you're online. The small icons show as plain dots here; the online decks show the full icons.
+- **Rebuild after editing:** `python3 tools/build_html.py`
+
+## Sketches
+
+Open any `.ino` file in the Arduino IDE (board: **Arduino Giga R1**, from the *Arduino Mbed OS Giga Boards* package).
+
+| Sketch | Deck step |
+|---|---|
+| `sketches/blink` | Beginner: Blink |
+| `sketches/button` | Beginner: project 1 |
+| `sketches/knob_dimmer` | Beginner: project 2 |
+| `sketches/serial_knob` | Beginner: project 3 |
+| `sketches/soil_sensor_test` | Watering: step 13 (calibrate) |
+| `sketches/pump_test` | Watering: step 18 (first power-up) |
+| `sketches/dht22_test` | Watering: step 19 (needs *DHT sensor library* by Adafruit) |
+| `sketches/plant_watering` | Watering: steps 21 to 23 (the final program) |
+
+## Plant waterer wiring
+
+| From | To |
+|---|---|
+| GIGA 3V3 / GND | breadboard + rail / − rail |
+| Soil sensor VCC / GND / AOUT | + rail / − rail / GIGA A0 |
+| DHT22 + / − / out | + rail / − rail / GIGA D2 |
+| L298N IN1 / IN2 | GIGA D9 (PWM) / GIGA D8 |
+| L298N ENA | jumper cap **on** |
+| L298N 12V / GND | 12 V adapter + / adapter − **and** breadboard − rail |
+| L298N 5V | nothing |
+| Pump | L298N OUT1 / OUT2 |
+
+Set `DRY` in `plant_watering.ino` to the number you measured in step 13.
+
+## Repo layout
+
+```
+decks/<name>/deck.json    title, slide order, fonts
+decks/<name>/deck.css     shared styles
+decks/<name>/slides/*.html one <section> per slide
+dist/                     built standalone viewers
+sketches/                 Arduino sketches
+tools/build_html.py       builds dist/
+```

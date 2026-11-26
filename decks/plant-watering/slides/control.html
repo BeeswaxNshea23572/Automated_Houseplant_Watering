@@ -1,0 +1,19 @@
+<section id="control">
+<div class="prog"></div><div class="progbar" style="width:960px"></div>
+<p class="eyebrow">Step 15 of 26 · Build</p>
+<h2>Connect the GIGA to the L298N’s control pins</h2>
+<div class="row">
+<ol style="width:860px;font-size:32px">
+<li>Check that the jumper cap is <b>on ENA</b>. Leave it there.</li>
+<li>Jumper: L298N <b>IN1</b> → GIGA <b>D9</b>.</li>
+<li>Jumper: L298N <b>IN2</b> → GIGA <b>D8</b>.</li>
+<li>Leave IN3, IN4 and ENB empty.</li>
+</ol>
+<div class="grow stack">
+<div class="card rise" style="--i:0;gap:8px"><h3>Use male-to-female jumpers</h3><p class="ctext">The L298N’s pins stick up, so that end of the wire needs a socket.</p></div>
+<div class="card rise" style="--i:1;gap:8px"><h3>Why IN1 on D9?</h3><p class="ctext">D9 can do PWM, so the code can run the pump at any speed from 0 to 255.</p></div>
+<div class="card rise" style="--i:2;gap:8px"><h3>Why keep the ENA cap on?</h3><p class="ctext">It keeps channel A switched on all the time. That’s one less wire, and the board’s 5 V can never reach a GIGA pin.</p></div>
+</div>
+</div>
+<aside>Your draft used a third wire for ENA speed control. Putting PWM on IN1 instead does the same job: with ENA always on, IN1 flicking on and off sets the pump’s speed, and IN2 held LOW sets the direction.</aside>
+</section>

@@ -1,0 +1,14 @@
+<section id="sketch" class="alt">
+<p class="eyebrow">Writing code</p>
+<h2 style="margin-bottom:32px">Anatomy of a sketch: Blink</h2>
+<div class="row">
+<p class="code" style="width:900px;box-sizing:border-box"><span class="c">// Blink an LED on pin 13</span><br><span class="k">const int</span> LED = <span class="n">13</span>;<br><br><span class="k">void</span> <span class="f">setup</span>() {<br>&#160;&#160;<span class="f">pinMode</span>(LED, <span class="n">OUTPUT</span>);<br>}<br><br><span class="k">void</span> <span class="f">loop</span>() {<br>&#160;&#160;<span class="f">digitalWrite</span>(LED, <span class="n">HIGH</span>);&#160;&#160;<span class="c">// on</span><br>&#160;&#160;<span class="f">delay</span>(<span class="n">500</span>);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// wait 0.5 s</span><br>&#160;&#160;<span class="f">digitalWrite</span>(LED, <span class="n">LOW</span>);&#160;&#160;&#160;<span class="c">// off</span><br>&#160;&#160;<span class="f">delay</span>(<span class="n">500</span>);<br>}</p>
+<div class="grow" style="display:flex;flex-direction:column;gap:24px">
+<div class="card rise" style="--i:0;gap:8px;padding:28px 32px"><h3>setup() runs once</h3><p class="ctext">When the board powers up or resets. Use it to say which pins are inputs or outputs.</p></div>
+<div class="card rise" style="--i:1;gap:8px;padding:28px 32px"><h3>loop() runs forever</h3><p class="ctext">Top to bottom, then starts again — over and over until the power goes off.</p></div>
+<div class="card rise" style="--i:2;gap:8px;padding:28px 32px"><h3>// is a comment</h3><p class="ctext">A note for humans. The board ignores it.</p></div>
+<p class="small soft">Every instruction ends with <b>;</b> and blocks of code live inside <b>{ }</b>. Capital letters matter: <b>pinMode</b> works, <b>pinmode</b> doesn’t.</p>
+</div>
+</div>
+<aside>Upload this with the LED circuit from the build slide and it blinks twice a second. Try changing 500 to 100 to see it blink faster. Note: the GIGA’s built-in RGB LED (LEDR, LEDG, LEDB) is wired the other way: LOW turns it on.</aside>
+</section>

@@ -1,0 +1,45 @@
+<section id="hbridge">
+<div class="prog"></div><div class="progbar" style="width:448px"></div>
+<p class="eyebrow">Step 7 of 26 · Learn</p>
+<h2>How the GIGA tells the L298N what to do</h2>
+<div class="row">
+<div style="width:640px;display:flex;flex-direction:column;gap:16px">
+<div class="host" style="width:640px;height:480px">
+<svg width="640" height="480" viewBox="0 0 640 480" aria-label="H-bridge: four switches around the pump. The top-left and bottom-right switches are closed, so current flows from 12 V, left to right through the pump, down to ground">
+<line x1="80" y1="60" x2="560" y2="60" stroke="#14272A" stroke-width="6"/>
+<line x1="80" y1="420" x2="560" y2="420" stroke="#14272A" stroke-width="6"/>
+<path d="M140 240 V300" stroke="#14272A" stroke-width="6" fill="none"/>
+<line x1="140" y1="300" x2="178" y2="348" stroke="#9AA5A8" stroke-width="6" stroke-linecap="round"/>
+<path d="M140 360 V420" stroke="#14272A" stroke-width="6" fill="none"/>
+<path d="M500 60 V120" stroke="#14272A" stroke-width="6" fill="none"/>
+<line x1="500" y1="120" x2="538" y2="168" stroke="#9AA5A8" stroke-width="6" stroke-linecap="round"/>
+<path d="M500 180 V240" stroke="#14272A" stroke-width="6" fill="none"/>
+<path d="M140 60 V240 H270" stroke="#F08A3C" stroke-width="8" fill="none" stroke-linejoin="round"/>
+<path d="M370 240 H500 V420" stroke="#F08A3C" stroke-width="8" fill="none" stroke-linejoin="round"/>
+<circle cx="320" cy="240" r="50" fill="#E8F4F3" stroke="#14272A" stroke-width="6"/>
+<polygon points="200,226 228,240 200,254" fill="#F08A3C"/>
+<polygon points="486,320 514,320 500,348" fill="#F08A3C"/>
+<circle cx="140" cy="120" r="8" fill="#14272A"/>
+<circle cx="140" cy="180" r="8" fill="#14272A"/>
+<circle cx="500" cy="300" r="8" fill="#14272A"/>
+<circle cx="500" cy="360" r="8" fill="#14272A"/>
+</svg>
+<p class="lab" style="left:0px;top:42px;width:72px">12 V</p>
+<p class="lab" style="left:0px;top:402px;width:72px">GND</p>
+<p class="lab" style="left:270px;top:300px;width:100px;text-align:center">Pump</p>
+</div>
+<p class="small soft">An “H-bridge”: four switches around the pump. Closing opposite corners pushes current through the pump one way — or the other way.</p>
+</div>
+<div class="grow stack">
+<table style="font-size:28px">
+<tr class="hd"><th style="width:30%">IN1</th><th style="width:18%">IN2</th><th>What the pump does</th></tr>
+<tr><td>HIGH / PWM</td><td>LOW</td><td>Runs forward</td></tr>
+<tr><td>LOW</td><td>HIGH</td><td>Runs backward</td></tr>
+<tr><td>LOW</td><td>LOW</td><td>Stops</td></tr>
+</table>
+<p><b>Speed comes from PWM.</b> Leave ENA’s jumper cap on (always enabled) and flick IN1 with analogWrite: 0 is stopped, 255 is full speed.</p>
+<div class="card" style="gap:8px"><h3>Pins we’ll use</h3><p class="cbody">IN1 → <b>D9</b> · IN2 → <b>D8</b> · ENA: cap on</p><p class="ctext">D9 is one of the GIGA’s PWM pins (D2–D13).</p></div>
+</div>
+</div>
+<aside>PWM is the fast on-off flicking from the beginner deck. Here it doesn’t dim an LED, it slows the pump: a gentler flow for small pots. Your draft used 80 % speed, which is about 200 out of 255. We keep the ENA jumper on and put the PWM on IN1 instead: same speed control, one wire fewer.</aside>
+</section>

@@ -1,0 +1,49 @@
+<section id="build">
+<p class="eyebrow">First circuit</p>
+<h2 style="margin-bottom:32px">Build it: an LED on pin 13</h2>
+<div class="row">
+<div class="host" style="width:900px;height:600px">
+<svg width="900" height="600" viewBox="0 0 900 600" aria-label="Breadboard wiring: an orange wire from GIGA pin 13 into strip 10, a 220 ohm resistor from strip 10 to strip 14, an LED with its long leg in strip 14 and short leg in strip 15, a black wire from strip 15 to the minus rail, and a black wire from the minus rail to GIGA GND">
+<defs><pattern id="hw" width="32" height="32" patternUnits="userSpaceOnUse"><rect x="11" y="11" width="10" height="10" rx="2" fill="#4A4F50"/></pattern></defs>
+<rect x="0" y="104" width="900" height="376" rx="16" fill="#F3F0E8" stroke="#D9D3C3" stroke-width="2"/>
+<rect x="96" y="118" width="768" height="4" fill="#3B6FD6"/>
+<rect x="96" y="128" width="768" height="32" fill="url(#hw)"/>
+<rect x="96" y="192" width="768" height="160" fill="url(#hw)"/>
+<line x1="272" y1="240" x2="400" y2="240" stroke="#9AA5A8" stroke-width="4" stroke-linecap="round"/>
+<rect x="300" y="226" width="72" height="28" rx="12" fill="#E3CFA4"/>
+<rect x="310" y="226" width="6" height="28" fill="#C62828"/>
+<rect x="322" y="226" width="6" height="28" fill="#C62828"/>
+<rect x="334" y="226" width="6" height="28" fill="#6D4C41"/>
+<rect x="356" y="226" width="6" height="28" fill="#C9A227"/>
+<line x1="404" y1="96" x2="400" y2="208" stroke="#9AA5A8" stroke-width="4"/>
+<line x1="428" y1="96" x2="432" y2="208" stroke="#9AA5A8" stroke-width="4"/>
+<circle cx="416" cy="66" r="30" fill="#E5533D"/>
+<rect x="382" y="88" width="68" height="12" rx="3" fill="#C9432F"/>
+<path d="M432 304 C 520 304, 528 240, 528 144" fill="none" stroke="#222829" stroke-width="8" stroke-linecap="round"/>
+<path d="M720 144 V24" fill="none" stroke="#222829" stroke-width="8" stroke-linecap="round"/>
+<path d="M272 304 V590" fill="none" stroke="#F08A3C" stroke-width="8" stroke-linecap="round"/>
+</svg>
+<p class="lab" style="left:4px;top:128px;width:88px">− rail</p>
+<p class="lab" style="left:296px;top:160px;width:110px">220 Ω</p>
+<p class="lab" style="left:310px;top:48px;width:64px">LED</p>
+<p class="lab" style="left:736px;top:8px;width:164px">to GIGA GND</p>
+<p class="lab" style="left:290px;top:548px;width:220px">to GIGA pin 13</p>
+<p class="lab soft" style="left:216px;top:364px;width:48px;text-align:right">10</p>
+<p class="lab soft" style="left:384px;top:364px;width:32px;text-align:center">14</p>
+<p class="lab soft" style="left:416px;top:364px;width:32px;text-align:center">15</p>
+</div>
+<div class="grow" style="display:flex;flex-direction:column;gap:24px">
+<ol style="font-size:28px">
+<li>Unplug the GIGA.</li>
+<li>Wire: GIGA <b>pin 13</b> → strip 10.</li>
+<li>Resistor (220 Ω): strip 10 → strip 14.</li>
+<li>LED: <b>long leg</b> in strip 14, short leg in strip 15.</li>
+<li>Wire: strip 15 → <b>− rail</b>.</li>
+<li>Wire: − rail → GIGA <b>GND</b>.</li>
+<li>Plug in USB-C. Next up: the code.</li>
+</ol>
+<p class="note">Trace the loop: pin 13 → resistor → LED → GND → back to the board.</p>
+</div>
+</div>
+<aside>Strip numbers here are just examples; any free strips work as long as the connections are the same. The resistor can also go on the GND side of the LED: what matters is that it is somewhere in the loop.</aside>
+</section>

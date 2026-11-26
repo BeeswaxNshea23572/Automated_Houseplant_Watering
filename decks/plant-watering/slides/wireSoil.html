@@ -1,0 +1,21 @@
+<section id="wireSoil">
+<div class="prog"></div><div class="progbar" style="width:768px"></div>
+<p class="eyebrow">Step 12 of 26 · Build</p>
+<h2>Wire up the soil sensor</h2>
+<div class="row">
+<ol style="width:860px;font-size:32px">
+<li>Unplug the GIGA’s USB cable.</li>
+<li>Red jumper: GIGA <b>3V3</b> → breadboard <b>+ rail</b>.</li>
+<li>Black jumper: GIGA <b>GND</b> → breadboard <b>− rail</b>.</li>
+<li>Sensor <b>VCC</b> → + rail.</li>
+<li>Sensor <b>GND</b> → − rail.</li>
+<li>Sensor <b>AOUT</b> → GIGA <b>A0</b>.</li>
+</ol>
+<div class="grow stack">
+<div class="card rise" style="--i:0;gap:8px"><h3>Connecting the sensor cable</h3><p class="ctext">The sensor’s cable ends in sockets. Push the male end of a jumper wire into each one.</p></div>
+<div class="card rise" style="--i:1;gap:8px"><h3>Your rails now</h3><p class="ctext">+ rail = 3.3 V and − rail = GND, both from the GIGA. The DHT22 shares them in Step 19.</p></div>
+<p class="note warn">Don’t use the GIGA’s <b>5V</b> pin anywhere in this build.</p>
+</div>
+</div>
+<aside>The breadboard rails act as a power strip: one wire from the GIGA feeds the whole rail, and each sensor plugs into the rail. That saves using up the GIGA’s limited 3V3 and GND pins.</aside>
+</section>

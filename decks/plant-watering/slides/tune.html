@@ -1,0 +1,26 @@
+<section id="tune">
+<div class="prog"></div><div class="progbar" style="width:1536px"></div>
+<p class="eyebrow">Step 24 of 26 · Run</p>
+<h2>Upload, watch, and fine-tune</h2>
+<div class="row">
+<ol style="width:900px;font-size:28px">
+<li>Upload the full sketch and plug in the 12 V adapter.</li>
+<li>Open the Serial Monitor: one line of soil and temperature readings every minute.</li>
+<li>Let the soil dry out on its own and watch the first automatic watering.</li>
+<li>Watch it for a few days, with a tray under the pot.</li>
+<li>Happy? Power the GIGA from a USB-C phone charger instead of your computer. The sketch starts by itself.</li>
+</ol>
+<div class="grow">
+<table style="font-size:26px">
+<tr class="hd"><th style="width:46%">If…</th><th>Change…</th></tr>
+<tr><td>Soil stays too wet</td><td>Raise DRY (waits for drier soil)</td></tr>
+<tr><td>Soil gets too dry</td><td>Lower DRY</td></tr>
+<tr><td>Too much water each time</td><td>Lower PUMP_MS or PUMP_SPEED</td></tr>
+<tr><td>Too little water</td><td>Raise PUMP_MS</td></tr>
+<tr><td>Red LED is on</td><td>Refill the tank, check the tubes, then press RESET</td></tr>
+</table>
+<p class="small soft mt">Start small: it’s easy to add more water later and hard to take it back.</p>
+</div>
+</div>
+<aside>Your measurement from Step 18 tells you how much water one 5-second run gives. Change one setting at a time and re-upload after each change.</aside>
+</section>

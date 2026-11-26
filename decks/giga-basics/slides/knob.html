@@ -1,0 +1,18 @@
+<section id="knob" class="alt">
+<p class="eyebrow">Project 2</p>
+<h2 style="margin-bottom:32px">A knob that dims the LED</h2>
+<div class="row">
+<div style="width:800px;display:flex;flex-direction:column;gap:24px">
+<p>A <b>potentiometer</b> (“pot”) is a resistor with a dial. Its middle leg gives out a voltage between 0 and 3.3 V, depending on how far you turn it.</p>
+<h3>Wiring</h3>
+<ul style="font-size:24px">
+<li>One outer leg → <b>+ rail</b> (3.3 V)</li>
+<li>Other outer leg → <b>− rail</b> (GND)</li>
+<li>Middle leg → GIGA pin <b>A0</b></li>
+</ul>
+<p class="note"><b>map()</b> rescales one range to another: 0–1023 in, 0–255 out.</p>
+</div>
+<p class="code grow"><span class="k">void</span> <span class="f">setup</span>() {<br>&#160;&#160;<span class="f">pinMode</span>(<span class="n">13</span>, <span class="n">OUTPUT</span>);<br>}<br><br><span class="k">void</span> <span class="f">loop</span>() {<br>&#160;&#160;<span class="k">int</span> knob = <span class="f">analogRead</span>(<span class="n">A0</span>);&#160;&#160;<span class="c">// 0–1023</span><br>&#160;&#160;<span class="k">int</span> level = <span class="f">map</span>(knob, <span class="n">0</span>, <span class="n">1023</span>, <span class="n">0</span>, <span class="n">255</span>);<br>&#160;&#160;<span class="f">analogWrite</span>(<span class="n">13</span>, level);&#160;&#160;&#160;&#160;&#160;<span class="c">// brightness</span><br>}</p>
+</div>
+<aside>Make sure the pot’s outer leg goes to 3.3 V, not 5 V — golden rule number one. Turn the knob and the LED fades smoothly. The line int knob = ... stores the reading in a named box (a variable) called knob.</aside>
+</section>

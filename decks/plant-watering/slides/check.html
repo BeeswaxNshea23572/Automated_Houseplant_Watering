@@ -1,0 +1,33 @@
+<section id="check" class="alt">
+<div class="prog"></div><div class="progbar" style="width:1088px"></div>
+<p class="eyebrow">Step 17 of 26 · Check</p>
+<h2>Check every connection before powering up</h2>
+<div class="cols2" style="gap:48px">
+<div class="stack">
+<h3>Power and ground</h3>
+<table style="font-size:26px">
+<tr class="hd"><th style="width:50%">From</th><th>To</th></tr>
+<tr><td>GIGA 3V3</td><td>breadboard + rail</td></tr>
+<tr><td>GIGA GND</td><td>breadboard − rail</td></tr>
+<tr><td>breadboard − rail</td><td>L298N GND</td></tr>
+<tr><td>12 V jack +</td><td>L298N 12V</td></tr>
+<tr><td>12 V jack −</td><td>L298N GND</td></tr>
+<tr><td>L298N 5V</td><td>nothing</td></tr>
+</table>
+</div>
+<div class="stack">
+<h3>Signals and parts</h3>
+<table style="font-size:26px">
+<tr class="hd"><th style="width:50%">From</th><th>To</th></tr>
+<tr><td>Soil VCC / GND</td><td>+ rail / − rail</td></tr>
+<tr><td>Soil AOUT</td><td>GIGA A0</td></tr>
+<tr><td>L298N IN1</td><td>GIGA D9</td></tr>
+<tr><td>L298N IN2</td><td>GIGA D8</td></tr>
+<tr><td>ENA jumper cap</td><td>on</td></tr>
+<tr><td>Pump tabs</td><td>OUT1 and OUT2</td></tr>
+</table>
+</div>
+</div>
+<p class="note warn mt">If anything doesn’t match, fix it now — with both power supplies unplugged.</p>
+<aside>Go down each table with your finger on the real wire. This takes two minutes and catches most problems before they can do any harm.</aside>
+</section>

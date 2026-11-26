@@ -1,0 +1,760 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arduino GIGA R1 for Beginners</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+:root {
+  --night: #0F2A2E;
+  --night2: #173A3F;
+  --paper: #F6F4EE;
+  --paper2: #ECE8DC;
+  --card: #FCFBF7;
+  --line: #DDD7C8;
+  --ink: #14272A;
+  --soft: #4A5A5C;
+  --light: #EAF2F0;
+  --lightsoft: #BFD8D5;
+  --teal: #00979D;
+  --tealdk: #00767B;
+  --orange: #F08A3C;
+  --head: 'Rubik', Arial, sans-serif;
+  --body: 'Nunito Sans', Arial, sans-serif;
+  --mono: 'JetBrains Mono', 'Courier New', monospace;
+}
+
+body { font-family: var(--body); }
+
+section {
+  box-sizing: border-box;
+  padding: 128px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 32px;
+  line-height: 1.4;
+  display: flex;
+  flex-direction: column;
+}
+section.alt { background: var(--paper2); }
+section.dark { background: var(--night); color: var(--light); }
+section.accent { background: var(--orange); color: var(--ink); }
+section.center { justify-content: center; }
+
+h1, h2, h3 { font-family: var(--head); margin: 0; }
+h1 { font-size: 120px; font-weight: 700; line-height: 1.05; }
+h2 { font-size: 64px; font-weight: 600; line-height: 1.1; margin-bottom: 40px; }
+h3 { font-size: 32px; font-weight: 600; line-height: 1.25; }
+p { margin: 0; font-size: 32px; line-height: 1.4; }
+ul, ol { margin: 0; padding-left: 40px; font-size: 32px; line-height: 1.4; }
+li { margin-bottom: 16px; }
+
+.eyebrow { font-size: 24px; font-weight: 700; letter-spacing: 2px; color: var(--tealdk); margin-bottom: 12px; }
+.dark .eyebrow { color: var(--orange); }
+.accent .eyebrow { color: var(--ink); }
+
+.lead { font-size: 44px; line-height: 1.3; }
+.small { font-size: 24px; line-height: 1.45; }
+.soft { color: var(--soft); }
+.dark .soft { color: var(--lightsoft); }
+.mt { margin-top: 32px; }
+
+.row { display: flex; gap: 64px; align-items: flex-start; }
+.grow { flex: 1; }
+.cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 32px; }
+.cols4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 32px; }
+.cols5 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1fr; gap: 24px; }
+
+.card { background: var(--card); border: 2px solid var(--line); border-radius: 24px; padding: 36px; display: flex; flex-direction: column; gap: 16px; }
+.dark .card { background: var(--night2); border-color: #2C5359; }
+.alt .card { background: var(--paper); }
+.card .ctext { font-size: 24px; line-height: 1.45; color: var(--soft); }
+.dark .card .ctext { color: var(--lightsoft); }
+.card .cbody { font-size: 32px; line-height: 1.35; color: var(--ink); }
+.card .cnum { font-family: var(--head); font-size: 64px; font-weight: 700; line-height: 1; color: var(--tealdk); }
+.card .cstat { font-family: var(--head); font-size: 120px; font-weight: 700; line-height: 1; color: var(--orange); }
+.card .icon { width: 48px; height: 48px; color: var(--tealdk); }
+.dark .card .icon { color: var(--orange); }
+.wirebar { height: 12px; border-radius: 6px; }
+
+.code { font-family: var(--mono); font-size: 28px; line-height: 1.5; background: var(--night); color: var(--light); padding: 40px 48px; border-radius: 24px; }
+.code .k { color: #F5A766; }
+.code .f { color: #7FD6D9; }
+.code .n { color: #F2D27A; }
+.code .c { color: #8DB0AC; }
+
+.host { position: relative; flex: none; }
+.dot { position: absolute; margin: 0; width: 48px; height: 48px; border-radius: 24px; background: var(--orange); color: var(--ink); font-family: var(--head); font-weight: 700; font-size: 24px; line-height: 48px; text-align: center; }
+.lab { position: absolute; margin: 0; font-size: 24px; line-height: 1.3; font-weight: 700; }
+
+.leg { display: flex; gap: 20px; align-items: flex-start; }
+.legn { flex: none; width: 44px; height: 44px; border-radius: 22px; background: var(--orange); color: var(--ink); font-family: var(--head); font-weight: 700; font-size: 24px; line-height: 44px; text-align: center; }
+.legt { font-size: 24px; line-height: 1.4; padding-top: 4px; }
+.legs { display: flex; flex-direction: column; gap: 20px; }
+
+.pill { font-size: 24px; font-weight: 700; padding: 10px 24px; border-radius: 32px; background: var(--night2); color: var(--light); }
+.note { font-size: 24px; line-height: 1.45; padding: 20px 28px; border-radius: 16px; background: var(--paper2); color: var(--ink); }
+.alt .note { background: var(--card); }
+.warn { background: #FBE3D0; }
+
+table { font-size: 24px; line-height: 1.35; color: var(--ink); width: 100%; }
+tr.hd { background: var(--paper2); }
+.alt tr.hd { background: var(--card); }
+
+.rise { animation: rise 700ms cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 120ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0px); } }
+.fadein { animation: fadein 900ms ease-out both; animation-delay: 200ms; }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+
+
+html, body { margin: 0; height: 100%; background: #0b1416; overflow: hidden; }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+#stage > section { position: absolute; inset: 0; width: 1920px; height: 1080px; display: none; }
+#stage > section.on { display: flex; }
+section aside { display: none; }
+x-icon { display: inline-block; background: currentColor; border-radius: 50%; opacity: .85; }
+x-shape { display: block; }
+x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 60% 100%, 60% 70%, 0 70%); }
+#hud { position: fixed; right: 16px; bottom: 12px; font: 14px system-ui, sans-serif; color: #bfd8d5; }
+@media print {
+  html, body { overflow: visible; background: none; }
+  #stage { position: static; transform: none !important; }
+  #stage > section { position: relative; display: flex !important; page-break-after: always; }
+  #hud { display: none; }
+}
+
+</style>
+</head>
+<body>
+<div id="stage">
+<section id="cover" class="dark center" data-transition="fade">
+<svg class="fadein" style="position:absolute;left:1232px;top:260px;width:560px;height:560px" width="560" height="560" viewBox="0 0 560 560" aria-label="Illustration of a microcontroller chip with circuit traces">
+<path d="M176 90 V40 H60" fill="none" stroke="#00979D" stroke-opacity="0.55" stroke-width="4"/>
+<circle cx="60" cy="40" r="8" fill="#00979D"/>
+<path d="M368 90 V20 H520" fill="none" stroke="#00979D" stroke-opacity="0.55" stroke-width="4"/>
+<circle cx="520" cy="20" r="8" fill="#00979D"/>
+<path d="M90 336 H30 V500" fill="none" stroke="#00979D" stroke-opacity="0.55" stroke-width="4"/>
+<circle cx="30" cy="500" r="8" fill="#00979D"/>
+<path d="M470 240 H540 V120" fill="none" stroke="#F08A3C" stroke-opacity="0.8" stroke-width="4"/>
+<circle cx="540" cy="120" r="8" fill="#F08A3C"/>
+<path d="M304 470 V540 H140" fill="none" stroke="#00979D" stroke-opacity="0.55" stroke-width="4"/>
+<circle cx="140" cy="540" r="8" fill="#00979D"/>
+<line x1="160" y1="110" x2="400" y2="110" stroke="#BFD8D5" stroke-width="40" stroke-dasharray="16 16"/>
+<line x1="160" y1="450" x2="400" y2="450" stroke="#BFD8D5" stroke-width="40" stroke-dasharray="16 16"/>
+<line x1="110" y1="160" x2="110" y2="400" stroke="#BFD8D5" stroke-width="40" stroke-dasharray="16 16"/>
+<line x1="450" y1="160" x2="450" y2="400" stroke="#BFD8D5" stroke-width="40" stroke-dasharray="16 16"/>
+<rect x="130" y="130" width="300" height="300" rx="24" fill="#173A3F" stroke="#00979D" stroke-width="4"/>
+<circle cx="176" cy="176" r="14" fill="#0F2A2E"/>
+<rect x="200" y="220" width="160" height="120" rx="14" fill="#00979D" fill-opacity="0.22"/>
+<rect x="224" y="244" width="52" height="72" rx="8" fill="#F08A3C"/>
+<rect x="288" y="256" width="48" height="48" rx="8" fill="#00979D"/>
+</svg>
+<div style="width:1000px">
+<p class="eyebrow">A beginner’s guide</p>
+<h1>Arduino<br>GIGA R1</h1>
+<p class="lead soft" style="margin-top:32px">How the board works — plus the electronics you need to use it</p>
+<p class="small" style="margin-top:48px">Circuits · Resistors · Breadboards · LEDs · Buttons · Code</p>
+</div>
+<aside>This deck assumes no electronics background. We start with what the board is, cover the basic electricity ideas you need, learn the breadboard, then write code and build three small projects.</aside>
+</section>
+<section id="map">
+<p class="eyebrow">Roadmap</p>
+<h2>What we’ll cover</h2>
+<div class="cols5 grow">
+<div class="card rise" style="--i:0"><p class="cnum">01</p><h3>Meet the board</h3><p class="ctext">What a microcontroller is, and what’s on the GIGA R1.</p></div>
+<div class="card rise" style="--i:1"><p class="cnum">02</p><h3>Electricity basics</h3><p class="ctext">Voltage, current and resistance — plus resistors and LEDs.</p></div>
+<div class="card rise" style="--i:2"><p class="cnum">03</p><h3>The breadboard</h3><p class="ctext">How the holes connect, and wiring your first circuit.</p></div>
+<div class="card rise" style="--i:3"><p class="cnum">04</p><h3>Writing code</h3><p class="ctext">Setting up the Arduino app and reading a program line by line.</p></div>
+<div class="card rise" style="--i:4"><p class="cnum">05</p><h3>Build it safely</h3><p class="ctext">Three starter projects, safety rules and quick fixes.</p></div>
+</div>
+<p class="small soft mt">Keep the board unplugged until a slide tells you to plug it in.</p>
+<aside>Five parts. Each one builds on the last, so go in order the first time through.</aside>
+</section>
+<section id="what">
+<p class="eyebrow">Meet the board</p>
+<h2>A microcontroller is a tiny computer that runs one program, over and over</h2>
+<div style="display:flex;align-items:center;gap:24px;margin-top:24px">
+<div class="card rise grow" style="--i:0"><x-icon name="Search" class="icon"></x-icon><h3>1 · Sense</h3><p class="ctext">Inputs — buttons, knobs, light or temperature sensors — tell the board what’s happening.</p></div>
+<x-shape kind="arrow-right" style="width:64px;height:32px;background:#00979D;flex:none"></x-shape>
+<div class="card rise grow" style="--i:1"><x-icon name="Code" class="icon"></x-icon><h3>2 · Think</h3><p class="ctext">Your code (Arduino calls a program a “sketch”) decides what to do about it.</p></div>
+<x-shape kind="arrow-right" style="width:64px;height:32px;background:#00979D;flex:none"></x-shape>
+<div class="card rise grow" style="--i:2"><x-icon name="Lightbulb" class="icon"></x-icon><h3>3 · Act</h3><p class="ctext">Outputs — LEDs, buzzers, screens, motors — do something in the real world.</p></div>
+</div>
+<p class="note mt">Your computer is only for <b>writing</b> the code. Once it’s uploaded, the GIGA runs it on its own — even unplugged from the computer, as long as it has power.</p>
+<aside>The key mental model: sense, think, act, repeat. Everything you build with an Arduino fits this loop.</aside>
+</section>
+<section id="tour">
+<p class="eyebrow">Meet the board</p>
+<h2 style="margin-bottom:32px">A tour of the board</h2>
+<div class="row">
+<div class="host" style="width:1000px;height:600px">
+<svg width="1000" height="600" viewBox="0 0 1000 600" aria-label="Simplified top view of the GIGA R1: ports on the left edge, main chip in the middle, wireless module, pin headers along the edges, two buttons and an RGB LED">
+<rect x="40" y="40" width="920" height="520" rx="28" fill="#0E6B73"/>
+<rect x="60" y="60" width="880" height="480" rx="20" fill="none" stroke="#2A8B92" stroke-width="2"/>
+<rect x="200" y="54" width="660" height="30" rx="4" fill="#1B1F20"/>
+<line x1="212" y1="69" x2="850" y2="69" stroke="#C9A227" stroke-width="8" stroke-dasharray="8 12"/>
+<rect x="260" y="516" width="600" height="30" rx="4" fill="#1B1F20"/>
+<line x1="272" y1="531" x2="850" y2="531" stroke="#C9A227" stroke-width="8" stroke-dasharray="8 12"/>
+<rect x="884" y="110" width="56" height="380" rx="4" fill="#1B1F20"/>
+<line x1="900" y1="122" x2="900" y2="480" stroke="#C9A227" stroke-width="8" stroke-dasharray="8 12"/>
+<line x1="924" y1="122" x2="924" y2="480" stroke="#C9A227" stroke-width="8" stroke-dasharray="8 12"/>
+<rect x="18" y="108" width="80" height="44" rx="14" fill="#C3CCCE"/>
+<rect x="30" y="122" width="56" height="16" rx="8" fill="#5B6466"/>
+<rect x="10" y="196" width="120" height="84" rx="4" fill="#C3CCCE"/>
+<rect x="22" y="220" width="96" height="36" fill="#3D6FD0"/>
+<rect x="20" y="320" width="84" height="64" rx="6" fill="#2A2E2F"/>
+<circle cx="42" cy="352" r="14" fill="#5B6466"/>
+<line x1="432" y1="212" x2="592" y2="212" stroke="#9AA5A8" stroke-width="10" stroke-dasharray="6 8"/>
+<line x1="432" y1="408" x2="592" y2="408" stroke="#9AA5A8" stroke-width="10" stroke-dasharray="6 8"/>
+<line x1="412" y1="232" x2="412" y2="392" stroke="#9AA5A8" stroke-width="10" stroke-dasharray="6 8"/>
+<line x1="608" y1="232" x2="608" y2="392" stroke="#9AA5A8" stroke-width="10" stroke-dasharray="6 8"/>
+<rect x="420" y="220" width="180" height="180" rx="10" fill="#232829"/>
+<circle cx="442" cy="242" r="6" fill="#3E4648"/>
+<rect x="650" y="140" width="130" height="90" rx="6" fill="#C3CCCE"/>
+<rect x="664" y="154" width="102" height="62" rx="4" fill="#AEB8BA"/>
+<rect x="650" y="290" width="150" height="80" rx="6" fill="#232829"/>
+<rect x="290" y="300" width="80" height="60" rx="6" fill="#232829"/>
+<rect x="200" y="140" width="40" height="40" rx="4" fill="#E6E2D6"/>
+<circle cx="220" cy="160" r="12" fill="#2A2E2F"/>
+<rect x="200" y="200" width="40" height="40" rx="4" fill="#E6E2D6"/>
+<circle cx="220" cy="220" r="12" fill="#2A2E2F"/>
+<rect x="340" y="146" width="20" height="20" rx="3" fill="#F6F4EE"/>
+</svg>
+<p class="dot" style="left:106px;top:96px">1</p>
+<p class="dot" style="left:138px;top:214px">2</p>
+<p class="dot" style="left:112px;top:328px">3</p>
+<p class="dot" style="left:486px;top:286px">4</p>
+<p class="dot" style="left:691px;top:161px">5</p>
+<p class="dot" style="left:560px;top:92px">6</p>
+<p class="dot" style="left:248px;top:166px">7</p>
+<p class="dot" style="left:368px;top:132px">8</p>
+</div>
+<div class="legs grow">
+<div class="leg"><p class="legn">1</p><p class="legt"><b>USB-C</b> — power, and uploading code from your computer</p></div>
+<div class="leg"><p class="legn">2</p><p class="legt"><b>USB-A</b> — plug in a keyboard, mouse or USB stick</p></div>
+<div class="leg"><p class="legn">3</p><p class="legt"><b>Audio jack</b> — play and record sound</p></div>
+<div class="leg"><p class="legn">4</p><p class="legt"><b>Main chip</b> (STM32H747) — the “brain”</p></div>
+<div class="leg"><p class="legn">5</p><p class="legt"><b>Wi-Fi &amp; Bluetooth</b> module</p></div>
+<div class="leg"><p class="legn">6</p><p class="legt"><b>Pin headers</b> — the black strips your wires plug into</p></div>
+<div class="leg"><p class="legn">7</p><p class="legt"><b>RESET &amp; BOOT0</b> buttons</p></div>
+<div class="leg"><p class="legn">8</p><p class="legt"><b>RGB LED</b> — a built-in light your code can control</p></div>
+<p class="small soft">Simplified drawing, not to scale. The full name is “GIGA R1 WiFi”.</p>
+</div>
+</div>
+<aside>Hold your board next to this slide and find each part. The pin headers are the most important: every pin has a printed label next to it, like 13, A0, GND or 3V3.</aside>
+</section>
+<section id="specs" class="dark">
+<p class="eyebrow">Meet the board</p>
+<h2>What’s inside, in plain numbers</h2>
+<div class="cols4">
+<div class="card rise" style="--i:0"><p class="cstat">480</p><h3>MHz brain speed</h3><p class="ctext">About 30× faster than the classic Arduino Uno.</p></div>
+<div class="card rise" style="--i:1"><p class="cstat">76</p><h3>digital pins</h3><p class="ctext">Each one can be switched on/off, or read as on/off.</p></div>
+<div class="card rise" style="--i:2"><p class="cstat">12</p><h3>analog inputs</h3><p class="ctext">Read in-between values, like how far a knob is turned.</p></div>
+<div class="card rise" style="--i:3"><p class="cstat">3.3</p><h3>volts on every pin</h3><p class="ctext">The voltage the pins work at. Remember this one.</p></div>
+</div>
+<div style="display:flex;gap:24px;flex-wrap:wrap;margin-top:48px">
+<p class="pill">Second core at 240 MHz</p>
+<p class="pill">1 MB RAM + 8 MB extra</p>
+<p class="pill">2 MB + 16 MB storage</p>
+<p class="pill">Wi-Fi + Bluetooth built in</p>
+</div>
+<aside>You don’t need to memorise these. The one number that matters for wiring is 3.3 volts, which is the next slide.</aside>
+</section>
+<section id="rules" class="accent">
+<p class="eyebrow">Meet the board</p>
+<h2>Two golden rules for the GIGA</h2>
+<div class="cols2" style="gap:96px;margin-top:24px">
+<div style="display:flex;flex-direction:column;gap:24px">
+<p style="font-family:var(--head);font-size:120px;font-weight:700;line-height:1">1</p>
+<h3 style="font-size:44px">The pins speak 3.3 volts</h3>
+<p>Lots of tutorials are written for 5 V boards like the Uno. On the GIGA, power buttons, knobs and sensors from the <b>3.3 V pin</b>. Putting 5 V into a pin can damage it.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:24px">
+<p style="font-family:var(--head);font-size:120px;font-weight:700;line-height:1">2</p>
+<h3 style="font-size:44px">Pins give a trickle, not a flood</h3>
+<p>Each pin supplies only about <b>8 mA</b> of current. That’s plenty for an LED with a resistor — but a motor needs its own power and a driver board.</p>
+</div>
+</div>
+<aside>These two rules prevent nearly every way beginners damage a GIGA. We’ll explain volts and milliamps (mA) in the next section.</aside>
+</section>
+<section id="vir">
+<p class="eyebrow">Electricity basics</p>
+<h2>Three words explain almost everything</h2>
+<div class="cols3">
+<div class="card rise" style="--i:0"><p class="cnum">V</p><h3 style="font-size:44px">Voltage</h3><p class="ctext">Measured in volts (V)</p><p class="cbody">The <b>push</b>. Like water pressure in a pipe.</p><p class="ctext">GIGA pins push with 3.3 V.</p></div>
+<div class="card rise" style="--i:1"><p class="cnum">I</p><h3 style="font-size:44px">Current</h3><p class="ctext">Measured in amps (A) or milliamps (mA)</p><p class="cbody">The <b>flow</b>. How much water actually moves.</p><p class="ctext">An LED needs about 5–10 mA.</p></div>
+<div class="card rise" style="--i:2"><p class="cnum">R</p><h3 style="font-size:44px">Resistance</h3><p class="ctext">Measured in ohms (Ω)</p><p class="cbody">The <b>squeeze</b>. A narrow bit of pipe that slows the flow.</p><p class="ctext">A resistor adds resistance on purpose.</p></div>
+</div>
+<p class="note mt">1 mA (milliamp) = one thousandth of an amp. Arduino circuits live in the milliamp range.</p>
+<aside>The water analogy: voltage is pressure, current is flow, resistance is how narrow the pipe is. More pressure means more flow; a narrower pipe means less flow.</aside>
+</section>
+<section id="loop">
+<p class="eyebrow">Electricity basics</p>
+<h2>Electricity only flows around a complete loop</h2>
+<div class="row">
+<div class="grow" style="display:flex;flex-direction:column;gap:24px">
+<p>Current leaves the board from a pin, passes through your parts, and comes back through <b>GND</b>.</p>
+<ul class="small" style="font-size:24px">
+<li><b>GND</b> (“ground”) is the 0 V return path. Every circuit needs one.</li>
+<li><b>Break the loop</b> anywhere and everything stops. That’s all a switch or button does.</li>
+<li><b>Short circuit:</b> connecting a pin or 3.3 V straight to GND with nothing in between. Far too much current flows — parts get hot and can break.</li>
+</ul>
+</div>
+<div class="host" style="width:820px;height:560px">
+<svg width="820" height="560" viewBox="0 0 820 560" aria-label="Circuit loop: current flows from the GIGA’s pin 13 through a resistor and an LED, then back to the GIGA’s GND">
+<rect x="40" y="80" width="200" height="400" rx="20" fill="#0E6B73"/>
+<path d="M240 140 H380 L395 120 L415 160 L435 120 L455 160 L475 120 L495 160 L510 140 H700 V240" fill="none" stroke="#14272A" stroke-width="6" stroke-linejoin="round"/>
+<path d="M700 292 V420 H240" fill="none" stroke="#14272A" stroke-width="6" stroke-linejoin="round"/>
+<polygon points="670,240 730,240 700,290" fill="#E5533D"/>
+<line x1="668" y1="292" x2="732" y2="292" stroke="#14272A" stroke-width="6"/>
+<line x1="742" y1="258" x2="772" y2="236" stroke="#F08A3C" stroke-width="5"/>
+<line x1="742" y1="282" x2="772" y2="260" stroke="#F08A3C" stroke-width="5"/>
+<polygon points="292,126 320,140 292,154" fill="#00767B"/>
+<polygon points="686,350 714,350 700,378" fill="#00767B"/>
+<polygon points="500,406 500,434 472,420" fill="#00767B"/>
+<circle cx="240" cy="140" r="10" fill="#C9A227"/>
+<circle cx="240" cy="420" r="10" fill="#C9A227"/>
+</svg>
+<p class="lab" style="left:40px;top:258px;width:200px;text-align:center;color:#EAF2F0;font-size:32px">GIGA</p>
+<p class="lab" style="left:60px;top:122px;width:160px;color:#EAF2F0">Pin 13</p>
+<p class="lab" style="left:60px;top:402px;width:160px;color:#EAF2F0">GND</p>
+<p class="lab" style="left:360px;top:66px;width:240px">Resistor</p>
+<p class="lab" style="left:744px;top:296px;width:76px">LED</p>
+<p class="lab" style="left:300px;top:446px;width:400px;color:#00767B">Arrows show the current’s path</p>
+</div>
+</div>
+<aside>Trace the loop with your finger: out of pin 13, through the resistor, through the LED, and back into GND. If any connection is missing, nothing happens.</aside>
+</section>
+<section id="ohm">
+<p class="eyebrow">Electricity basics</p>
+<h2>Ohm’s law: the one formula worth knowing</h2>
+<div class="row">
+<div style="width:700px;display:flex;flex-direction:column;gap:24px">
+<p style="font-family:var(--head);font-size:120px;font-weight:700;line-height:1.1;color:var(--tealdk)">V = I × R</p>
+<p class="soft">Voltage = Current × Resistance</p>
+<p>Turn it around to find the current: <b>I = V ÷ R</b></p>
+<p class="note">More resistance → less current. That’s how a resistor protects an LED.</p>
+</div>
+<div class="card grow rise" style="--i:1;gap:0">
+<h3 style="margin-bottom:20px">Worked example: one red LED on a GIGA pin</h3>
+<div style="display:flex;justify-content:space-between;gap:24px;padding:14px 0;border-top:2px solid var(--line)"><p class="small">Voltage from the pin</p><p class="small"><b>3.3 V</b></p></div>
+<div style="display:flex;justify-content:space-between;gap:24px;padding:14px 0;border-top:2px solid var(--line)"><p class="small">The LED uses up about</p><p class="small"><b>2.0 V</b></p></div>
+<div style="display:flex;justify-content:space-between;gap:24px;padding:14px 0;border-top:2px solid var(--line)"><p class="small">Left for the resistor</p><p class="small"><b>3.3 − 2.0 = 1.3 V</b></p></div>
+<div style="display:flex;justify-content:space-between;gap:24px;padding:14px 0;border-top:2px solid var(--line)"><p class="small">Current with a 220 Ω resistor</p><p class="small"><b>1.3 ÷ 220 ≈ 6 mA</b></p></div>
+<div style="display:flex;gap:16px;align-items:center;padding:20px 0 0;border-top:2px solid var(--line)"><x-icon name="CheckCircle" style="width:40px;height:40px;color:#00767B;flex:none"></x-icon><p class="small"><b>OK:</b> 6 mA is under the pin’s ~8 mA limit.</p></div>
+</div>
+</div>
+<p class="small soft mt">Rule of thumb, no maths needed: use <b>220 Ω to 330 Ω</b> for an LED on the GIGA.</p>
+<aside>You don’t need to calculate every time. The point is to understand why the resistor is there: it limits the current so the LED and the pin stay safe.</aside>
+</section>
+<section id="resistor">
+<p class="eyebrow">Electricity basics</p>
+<h2>Resistors: reading the coloured stripes</h2>
+<div class="row">
+<div style="width:900px;display:flex;flex-direction:column;gap:24px">
+<div class="host" style="width:900px;height:300px">
+<svg width="900" height="200" viewBox="0 0 900 200" aria-label="A 220 ohm resistor with red, red, brown and gold stripes">
+<line x1="0" y1="100" x2="900" y2="100" stroke="#9AA5A8" stroke-width="8" stroke-linecap="round"/>
+<rect x="130" y="40" width="640" height="120" rx="50" fill="#E3CFA4"/>
+<rect x="220" y="40" width="36" height="120" fill="#C62828"/>
+<rect x="370" y="40" width="36" height="120" fill="#C62828"/>
+<rect x="520" y="40" width="36" height="120" fill="#6D4C41"/>
+<rect x="680" y="40" width="28" height="120" fill="#C9A227"/>
+</svg>
+<p class="lab" style="left:163px;top:208px;width:150px;text-align:center;font-size:32px">2</p>
+<p class="lab" style="left:313px;top:208px;width:150px;text-align:center;font-size:32px">2</p>
+<p class="lab" style="left:463px;top:208px;width:150px;text-align:center;font-size:32px">× 10</p>
+<p class="lab" style="left:619px;top:208px;width:150px;text-align:center;font-size:32px">± 5%</p>
+<p class="lab soft" style="left:163px;top:256px;width:150px;text-align:center;font-weight:400">1st digit</p>
+<p class="lab soft" style="left:313px;top:256px;width:150px;text-align:center;font-weight:400">2nd digit</p>
+<p class="lab soft" style="left:463px;top:256px;width:150px;text-align:center;font-weight:400">multiply</p>
+<p class="lab soft" style="left:619px;top:256px;width:150px;text-align:center;font-weight:400">accuracy</p>
+</div>
+<p><b>Red, red, brown</b> → 2, 2, × 10 = <b>220 Ω</b></p>
+<ul style="font-size:24px">
+<li>Resistors have no direction — either way round works.</li>
+<li>Unsure? Read the paper tape they came on, or measure with a multimeter.</li>
+</ul>
+</div>
+<div class="grow">
+<table>
+<tr class="hd"><th style="width:26%">Value</th><th style="width:40%">Stripes</th><th>Typical use</th></tr>
+<tr><td>220 Ω</td><td>red, red, brown</td><td>LEDs</td></tr>
+<tr><td>330 Ω</td><td>orange, orange, brown</td><td>LEDs (a bit dimmer)</td></tr>
+<tr><td>1 kΩ</td><td>brown, black, red</td><td>signal lines</td></tr>
+<tr><td>10 kΩ</td><td>brown, black, orange</td><td>buttons, sensors</td></tr>
+</table>
+<p class="small soft mt">kΩ = kilo-ohm = 1,000 Ω. Read stripes starting from the end away from the gold band.</p>
+</div>
+</div>
+<aside>A resistor is the simplest component: it just slows current down. Stripe colours encode the value: black 0, brown 1, red 2, orange 3, yellow 4, green 5, blue 6, violet 7, grey 8, white 9.</aside>
+</section>
+<section id="led">
+<p class="eyebrow">Electricity basics</p>
+<h2>LEDs: lights that only work one way round</h2>
+<div class="row" style="align-items:center">
+<div class="host" style="width:420px;height:560px">
+<svg width="420" height="560" viewBox="0 0 420 560" aria-label="An LED: a red dome with a long leg on the left and a short leg on the right; the rim is flat on the short-leg side">
+<path d="M130 250 V150 A80 80 0 0 1 290 150 V250 Z" fill="#E5533D"/>
+<path d="M160 160 A50 50 0 0 1 200 110" fill="none" stroke="#F6F4EE" stroke-opacity="0.6" stroke-width="10" stroke-linecap="round"/>
+<rect x="112" y="250" width="178" height="34" rx="4" fill="#C9432F"/>
+<line x1="170" y1="284" x2="170" y2="550" stroke="#9AA5A8" stroke-width="12"/>
+<line x1="250" y1="284" x2="250" y2="460" stroke="#9AA5A8" stroke-width="12"/>
+</svg>
+<p class="lab" style="left:90px;top:460px;width:60px;font-size:44px;color:#00767B">+</p>
+<p class="lab" style="left:270px;top:400px;width:60px;font-size:44px;color:#14272A">−</p>
+<p class="lab" style="left:298px;top:250px;width:122px">flat edge</p>
+</div>
+<div class="grow" style="display:flex;flex-direction:column;gap:24px">
+<div class="card rise" style="--i:0;gap:8px;padding:28px 32px"><h3>+ Long leg (anode)</h3><p class="ctext">Goes toward the pin — through the resistor.</p></div>
+<div class="card rise" style="--i:1;gap:8px;padding:28px 32px"><h3>− Short leg (cathode)</h3><p class="ctext">Goes toward GND. The rim has a flat edge on this side, so you can tell even after trimming the legs.</p></div>
+<div class="card rise" style="--i:2;gap:8px;padding:28px 32px"><h3>Always add a resistor</h3><p class="ctext">220–330 Ω. Without one, too much current flows and the LED or the pin can be damaged.</p></div>
+<p class="note">Put it in backwards? It just won’t light. Flip it round — no harm done.</p>
+</div>
+</div>
+<aside>LED stands for light-emitting diode. A diode is a one-way valve for current, which is why direction matters here but not for resistors.</aside>
+</section>
+<section id="bb">
+<p class="eyebrow">The breadboard</p>
+<h2 style="margin-bottom:32px">A breadboard connects parts without solder</h2>
+<div class="row">
+<div class="host" style="width:1040px;height:640px">
+<svg width="1040" height="640" viewBox="0 0 1040 640" aria-label="Breadboard top view. One five-hole strip in the top half is highlighted orange, the matching strip in the bottom half is highlighted teal, the long power rails along the top are outlined red and blue, and a gap runs down the middle">
+<defs><pattern id="hb" width="32" height="32" patternUnits="userSpaceOnUse"><rect x="11" y="11" width="10" height="10" rx="2" fill="#4A4F50"/></pattern></defs>
+<rect x="0" y="0" width="1040" height="640" rx="20" fill="#F3F0E8" stroke="#D9D3C3" stroke-width="2"/>
+<rect x="0" y="308" width="1040" height="24" fill="#E1DBCB"/>
+<rect x="96" y="22" width="896" height="4" fill="#D64545"/>
+<rect x="96" y="102" width="896" height="4" fill="#3B6FD6"/>
+<rect x="96" y="534" width="896" height="4" fill="#3B6FD6"/>
+<rect x="96" y="614" width="896" height="4" fill="#D64545"/>
+<rect x="96" y="32" width="896" height="64" fill="url(#hb)"/>
+<rect x="96" y="128" width="896" height="160" fill="url(#hb)"/>
+<rect x="96" y="352" width="896" height="160" fill="url(#hb)"/>
+<rect x="96" y="544" width="896" height="64" fill="url(#hb)"/>
+<rect x="46" y="46" width="20" height="4" fill="#D64545"/>
+<rect x="54" y="38" width="4" height="20" fill="#D64545"/>
+<rect x="46" y="78" width="20" height="4" fill="#3B6FD6"/>
+<rect x="46" y="558" width="20" height="4" fill="#3B6FD6"/>
+<rect x="46" y="590" width="20" height="4" fill="#D64545"/>
+<rect x="54" y="582" width="4" height="20" fill="#D64545"/>
+<rect x="98" y="36" width="892" height="24" rx="12" fill="none" stroke="#D64545" stroke-width="4"/>
+<rect x="98" y="68" width="892" height="24" rx="12" fill="none" stroke="#3B6FD6" stroke-width="4"/>
+<rect x="194" y="130" width="28" height="156" rx="14" fill="#F08A3C" fill-opacity="0.25" stroke="#E0761F" stroke-width="4"/>
+<rect x="194" y="354" width="28" height="156" rx="14" fill="#00979D" fill-opacity="0.2" stroke="#00979D" stroke-width="4"/>
+</svg>
+<p class="dot" style="left:234px;top:184px">1</p>
+<p class="dot" style="left:520px;top:296px">2</p>
+<p class="dot" style="left:990px;top:40px">3</p>
+</div>
+<div class="legs grow" style="gap:28px">
+<div class="leg"><p class="legn">1</p><p class="legt"><b>Each numbered strip of 5 holes is joined inside.</b> Parts plugged into the same strip are connected.</p></div>
+<div class="leg"><p class="legn">2</p><p class="legt"><b>The gap down the middle splits the board.</b> The orange strip and the teal strip below it are <i>not</i> joined.</p></div>
+<div class="leg"><p class="legn">3</p><p class="legt"><b>The long rails run the full length.</b> Use the red + rail for 3.3 V and the blue − rail for GND.</p></div>
+<p class="note">Some boards split the rails halfway along. If so, bridge the two halves with a short wire.</p>
+</div>
+</div>
+<aside>Inside the breadboard are metal clips. Every hole in a highlighted group touches the same clip, so anything pushed into those holes is electrically connected.</aside>
+</section>
+<section id="bbpower">
+<p class="eyebrow">The breadboard</p>
+<h2>Wiring the GIGA to the breadboard</h2>
+<div class="cols3">
+<div class="card rise" style="--i:0"><div class="wirebar" style="background:#D64545"></div><h3>Red wire: power</h3><p class="cbody">GIGA <b>3V3</b> pin → <b>+ rail</b></p><p class="ctext">Now the whole + rail is at 3.3 V.</p></div>
+<div class="card rise" style="--i:1"><div class="wirebar" style="background:#14272A"></div><h3>Black wire: ground</h3><p class="cbody">GIGA <b>GND</b> pin → <b>− rail</b></p><p class="ctext">Now the whole − rail is the return path.</p></div>
+<div class="card rise" style="--i:2"><div class="wirebar" style="background:#F08A3C"></div><h3>Other colours: signals</h3><p class="cbody">A pin like <b>13</b> or <b>A0</b> → your part’s strip</p><p class="ctext">This is the wire your code controls or reads.</p></div>
+</div>
+<div class="cols2 mt">
+<p class="note">Use <b>male-to-male jumper wires</b> (a pin on both ends) between the GIGA’s header and the breadboard. Colours are just a habit — but a very helpful one.</p>
+<p class="note warn"><b>Never</b> run a wire straight from the + rail to the − rail. That’s a short circuit.</p>
+</div>
+<aside>The pin labels are printed on the board next to each header. Look for 3V3 and GND; there are several GND pins and any of them works.</aside>
+</section>
+<section id="build">
+<p class="eyebrow">First circuit</p>
+<h2 style="margin-bottom:32px">Build it: an LED on pin 13</h2>
+<div class="row">
+<div class="host" style="width:900px;height:600px">
+<svg width="900" height="600" viewBox="0 0 900 600" aria-label="Breadboard wiring: an orange wire from GIGA pin 13 into strip 10, a 220 ohm resistor from strip 10 to strip 14, an LED with its long leg in strip 14 and short leg in strip 15, a black wire from strip 15 to the minus rail, and a black wire from the minus rail to GIGA GND">
+<defs><pattern id="hw" width="32" height="32" patternUnits="userSpaceOnUse"><rect x="11" y="11" width="10" height="10" rx="2" fill="#4A4F50"/></pattern></defs>
+<rect x="0" y="104" width="900" height="376" rx="16" fill="#F3F0E8" stroke="#D9D3C3" stroke-width="2"/>
+<rect x="96" y="118" width="768" height="4" fill="#3B6FD6"/>
+<rect x="96" y="128" width="768" height="32" fill="url(#hw)"/>
+<rect x="96" y="192" width="768" height="160" fill="url(#hw)"/>
+<line x1="272" y1="240" x2="400" y2="240" stroke="#9AA5A8" stroke-width="4" stroke-linecap="round"/>
+<rect x="300" y="226" width="72" height="28" rx="12" fill="#E3CFA4"/>
+<rect x="310" y="226" width="6" height="28" fill="#C62828"/>
+<rect x="322" y="226" width="6" height="28" fill="#C62828"/>
+<rect x="334" y="226" width="6" height="28" fill="#6D4C41"/>
+<rect x="356" y="226" width="6" height="28" fill="#C9A227"/>
+<line x1="404" y1="96" x2="400" y2="208" stroke="#9AA5A8" stroke-width="4"/>
+<line x1="428" y1="96" x2="432" y2="208" stroke="#9AA5A8" stroke-width="4"/>
+<circle cx="416" cy="66" r="30" fill="#E5533D"/>
+<rect x="382" y="88" width="68" height="12" rx="3" fill="#C9432F"/>
+<path d="M432 304 C 520 304, 528 240, 528 144" fill="none" stroke="#222829" stroke-width="8" stroke-linecap="round"/>
+<path d="M720 144 V24" fill="none" stroke="#222829" stroke-width="8" stroke-linecap="round"/>
+<path d="M272 304 V590" fill="none" stroke="#F08A3C" stroke-width="8" stroke-linecap="round"/>
+</svg>
+<p class="lab" style="left:4px;top:128px;width:88px">− rail</p>
+<p class="lab" style="left:296px;top:160px;width:110px">220 Ω</p>
+<p class="lab" style="left:310px;top:48px;width:64px">LED</p>
+<p class="lab" style="left:736px;top:8px;width:164px">to GIGA GND</p>
+<p class="lab" style="left:290px;top:548px;width:220px">to GIGA pin 13</p>
+<p class="lab soft" style="left:216px;top:364px;width:48px;text-align:right">10</p>
+<p class="lab soft" style="left:384px;top:364px;width:32px;text-align:center">14</p>
+<p class="lab soft" style="left:416px;top:364px;width:32px;text-align:center">15</p>
+</div>
+<div class="grow" style="display:flex;flex-direction:column;gap:24px">
+<ol style="font-size:28px">
+<li>Unplug the GIGA.</li>
+<li>Wire: GIGA <b>pin 13</b> → strip 10.</li>
+<li>Resistor (220 Ω): strip 10 → strip 14.</li>
+<li>LED: <b>long leg</b> in strip 14, short leg in strip 15.</li>
+<li>Wire: strip 15 → <b>− rail</b>.</li>
+<li>Wire: − rail → GIGA <b>GND</b>.</li>
+<li>Plug in USB-C. Next up: the code.</li>
+</ol>
+<p class="note">Trace the loop: pin 13 → resistor → LED → GND → back to the board.</p>
+</div>
+</div>
+<aside>Strip numbers here are just examples; any free strips work as long as the connections are the same. The resistor can also go on the GND side of the LED: what matters is that it is somewhere in the loop.</aside>
+</section>
+<section id="ide">
+<p class="eyebrow">Writing code</p>
+<h2>Set up the Arduino IDE (it’s free)</h2>
+<p class="soft" style="margin-bottom:40px">The IDE is the app where you write code and send it to the board.</p>
+<div class="cols4">
+<div class="card rise" style="--i:0"><p class="cnum">1</p><h3>Download</h3><p class="ctext">Get <b>Arduino IDE 2</b> from arduino.cc/en/software and install it.</p></div>
+<div class="card rise" style="--i:1"><p class="cnum">2</p><h3>Add the GIGA</h3><p class="ctext">Open <b>Tools › Board › Boards Manager</b>, search “GIGA” and install <b>Arduino Mbed OS Giga Boards</b>.</p></div>
+<div class="card rise" style="--i:2"><p class="cnum">3</p><h3>Connect</h3><p class="ctext">Plug in with a USB-C <b>data</b> cable. Choose <b>Tools › Board › Arduino Giga R1</b>, then pick it under <b>Tools › Port</b>.</p></div>
+<div class="card rise" style="--i:3"><p class="cnum">4</p><h3>Upload</h3><p class="ctext">Open <b>File › Examples › 01.Basics › Blink</b> and click the <b>→ Upload</b> button.</p></div>
+</div>
+<p class="note mt">Some USB cables only charge and can’t carry data. If no port appears, try another cable first.</p>
+<aside>Step 2 only needs doing once. After that, steps 3 and 4 are your everyday routine: plug in, pick the port, upload.</aside>
+</section>
+<section id="sketch" class="alt">
+<p class="eyebrow">Writing code</p>
+<h2 style="margin-bottom:32px">Anatomy of a sketch: Blink</h2>
+<div class="row">
+<p class="code" style="width:900px;box-sizing:border-box"><span class="c">// Blink an LED on pin 13</span><br><span class="k">const int</span> LED = <span class="n">13</span>;<br><br><span class="k">void</span> <span class="f">setup</span>() {<br>&#160;&#160;<span class="f">pinMode</span>(LED, <span class="n">OUTPUT</span>);<br>}<br><br><span class="k">void</span> <span class="f">loop</span>() {<br>&#160;&#160;<span class="f">digitalWrite</span>(LED, <span class="n">HIGH</span>);&#160;&#160;<span class="c">// on</span><br>&#160;&#160;<span class="f">delay</span>(<span class="n">500</span>);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// wait 0.5 s</span><br>&#160;&#160;<span class="f">digitalWrite</span>(LED, <span class="n">LOW</span>);&#160;&#160;&#160;<span class="c">// off</span><br>&#160;&#160;<span class="f">delay</span>(<span class="n">500</span>);<br>}</p>
+<div class="grow" style="display:flex;flex-direction:column;gap:24px">
+<div class="card rise" style="--i:0;gap:8px;padding:28px 32px"><h3>setup() runs once</h3><p class="ctext">When the board powers up or resets. Use it to say which pins are inputs or outputs.</p></div>
+<div class="card rise" style="--i:1;gap:8px;padding:28px 32px"><h3>loop() runs forever</h3><p class="ctext">Top to bottom, then starts again — over and over until the power goes off.</p></div>
+<div class="card rise" style="--i:2;gap:8px;padding:28px 32px"><h3>// is a comment</h3><p class="ctext">A note for humans. The board ignores it.</p></div>
+<p class="small soft">Every instruction ends with <b>;</b> and blocks of code live inside <b>{ }</b>. Capital letters matter: <b>pinMode</b> works, <b>pinmode</b> doesn’t.</p>
+</div>
+</div>
+<aside>Upload this with the LED circuit from the build slide and it blinks twice a second. Try changing 500 to 100 to see it blink faster. Note: the GIGA’s built-in RGB LED (LEDR, LEDG, LEDB) is wired the other way: LOW turns it on.</aside>
+</section>
+<section id="words">
+<p class="eyebrow">Writing code</p>
+<h2>The instructions you’ll use most</h2>
+<table>
+<tr class="hd"><th style="width:30%">Instruction</th><th style="width:42%">What it does</th><th>Example</th></tr>
+<tr><td>pinMode(pin, mode)</td><td>Sets a pin as OUTPUT, INPUT or INPUT_PULLUP</td><td>pinMode(13, OUTPUT);</td></tr>
+<tr><td>digitalWrite(pin, value)</td><td>Turns an output on (HIGH = 3.3 V) or off (LOW = 0 V)</td><td>digitalWrite(13, HIGH);</td></tr>
+<tr><td>digitalRead(pin)</td><td>Checks whether an input is HIGH or LOW</td><td>digitalRead(2)</td></tr>
+<tr><td>analogRead(pin)</td><td>Reads a voltage as a number from 0 to 1023</td><td>analogRead(A0)</td></tr>
+<tr><td>analogWrite(pin, value)</td><td>Sets in-between brightness, 0 to 255 (uses PWM)</td><td>analogWrite(13, 128);</td></tr>
+<tr><td>delay(ms)</td><td>Waits, in thousandths of a second</td><td>delay(1000);</td></tr>
+<tr><td>Serial.println(x)</td><td>Sends text or numbers to your computer’s screen</td><td>Serial.println(42);</td></tr>
+</table>
+<p class="small soft mt">Full list: the Arduino Language Reference at docs.arduino.cc/language-reference</p>
+<aside>You can build a huge number of projects with just these seven instructions. We use all of them in the next few slides.</aside>
+</section>
+<section id="signals">
+<p class="eyebrow">Writing code</p>
+<h2>Digital, analog and PWM signals</h2>
+<div class="cols3">
+<div class="card rise" style="--i:0">
+<svg width="440" height="140" viewBox="0 0 440 140" aria-label="Square wave jumping between two levels">
+<line x1="0" y1="130" x2="440" y2="130" stroke="#DDD7C8" stroke-width="2"/>
+<path d="M0 110 H60 V30 H160 V110 H240 V30 H380 V110 H440" fill="none" stroke="#00979D" stroke-width="6" stroke-linejoin="round"/>
+</svg>
+<h3>Digital</h3>
+<p class="cbody">Only two states: <b>HIGH</b> (3.3 V) or <b>LOW</b> (0 V).</p>
+<p class="ctext">Like a light switch. Buttons, LEDs on/off.</p>
+</div>
+<div class="card rise" style="--i:1">
+<svg width="440" height="140" viewBox="0 0 440 140" aria-label="Smooth wave rising and falling gradually">
+<line x1="0" y1="130" x2="440" y2="130" stroke="#DDD7C8" stroke-width="2"/>
+<path d="M0 90 C 60 10, 120 10, 170 60 S 270 130, 330 80 S 410 20, 440 40" fill="none" stroke="#00979D" stroke-width="6"/>
+</svg>
+<h3>Analog input</h3>
+<p class="cbody">Any voltage from 0 to 3.3 V, read as <b>0–1023</b>.</p>
+<p class="ctext">Like a dimmer dial. Knobs, light sensors.</p>
+</div>
+<div class="card rise" style="--i:2">
+<svg width="440" height="140" viewBox="0 0 440 140" aria-label="Pulses that get wider from left to right">
+<line x1="0" y1="130" x2="440" y2="130" stroke="#DDD7C8" stroke-width="2"/>
+<path d="M0 110 H20 V30 H36 V110 H90 V30 H130 V110 H180 V30 H250 V110 H280 V30 H380 V110 H400 V30 H440" fill="none" stroke="#F08A3C" stroke-width="6" stroke-linejoin="round"/>
+</svg>
+<h3>PWM output</h3>
+<p class="cbody">Flicks a pin on and off very fast.</p>
+<p class="ctext">The longer it stays on each flick, the brighter an LED looks. analogWrite() does this.</p>
+</div>
+</div>
+<p class="note mt">Bonus: the GIGA also has two true analog outputs (pins A12 and A13, called DAC pins) — handy for making sound.</p>
+<aside>Digital is on or off. Analog input measures anything in between. PWM is a trick for outputs: switching so fast your eye sees an average brightness.</aside>
+</section>
+<section id="button" class="alt">
+<p class="eyebrow">Project 1</p>
+<h2 style="margin-bottom:32px">A button that lights the LED</h2>
+<div class="row">
+<div style="width:820px;display:flex;flex-direction:column;gap:24px">
+<h3>Wiring (keep the LED from before)</h3>
+<ul style="font-size:24px">
+<li>Push the button across the middle gap.</li>
+<li>Use two legs that are <b>diagonally opposite</b>: one → GIGA <b>pin 2</b>, the other → <b>− rail</b> (GND).</li>
+</ul>
+<div class="card" style="gap:8px;padding:28px 32px"><h3>Why INPUT_PULLUP?</h3><p class="ctext">A pin connected to nothing “floats” and reads random values. INPUT_PULLUP switches on a resistor inside the chip that holds the pin HIGH. Pressing the button connects it to GND, so it reads LOW.</p></div>
+<p class="note">Pressed = <b>LOW</b>. It feels backwards, but it’s normal.</p>
+</div>
+<p class="code grow"><span class="k">void</span> <span class="f">setup</span>() {<br>&#160;&#160;<span class="f">pinMode</span>(<span class="n">2</span>, <span class="n">INPUT_PULLUP</span>);<br>&#160;&#160;<span class="f">pinMode</span>(<span class="n">13</span>, <span class="n">OUTPUT</span>);<br>}<br><br><span class="k">void</span> <span class="f">loop</span>() {<br>&#160;&#160;<span class="k">if</span> (<span class="f">digitalRead</span>(<span class="n">2</span>) == <span class="n">LOW</span>) {<br>&#160;&#160;&#160;&#160;<span class="f">digitalWrite</span>(<span class="n">13</span>, <span class="n">HIGH</span>);&#160;&#160;<span class="c">// pressed</span><br>&#160;&#160;} <span class="k">else</span> {<br>&#160;&#160;&#160;&#160;<span class="f">digitalWrite</span>(<span class="n">13</span>, <span class="n">LOW</span>);&#160;&#160;&#160;<span class="c">// released</span><br>&#160;&#160;}<br>}</p>
+</div>
+<aside>The if/else reads like English: if the button reads LOW (pressed), turn the LED on; otherwise turn it off. The double equals sign == means “is equal to”.</aside>
+</section>
+<section id="knob" class="alt">
+<p class="eyebrow">Project 2</p>
+<h2 style="margin-bottom:32px">A knob that dims the LED</h2>
+<div class="row">
+<div style="width:800px;display:flex;flex-direction:column;gap:24px">
+<p>A <b>potentiometer</b> (“pot”) is a resistor with a dial. Its middle leg gives out a voltage between 0 and 3.3 V, depending on how far you turn it.</p>
+<h3>Wiring</h3>
+<ul style="font-size:24px">
+<li>One outer leg → <b>+ rail</b> (3.3 V)</li>
+<li>Other outer leg → <b>− rail</b> (GND)</li>
+<li>Middle leg → GIGA pin <b>A0</b></li>
+</ul>
+<p class="note"><b>map()</b> rescales one range to another: 0–1023 in, 0–255 out.</p>
+</div>
+<p class="code grow"><span class="k">void</span> <span class="f">setup</span>() {<br>&#160;&#160;<span class="f">pinMode</span>(<span class="n">13</span>, <span class="n">OUTPUT</span>);<br>}<br><br><span class="k">void</span> <span class="f">loop</span>() {<br>&#160;&#160;<span class="k">int</span> knob = <span class="f">analogRead</span>(<span class="n">A0</span>);&#160;&#160;<span class="c">// 0–1023</span><br>&#160;&#160;<span class="k">int</span> level = <span class="f">map</span>(knob, <span class="n">0</span>, <span class="n">1023</span>, <span class="n">0</span>, <span class="n">255</span>);<br>&#160;&#160;<span class="f">analogWrite</span>(<span class="n">13</span>, level);&#160;&#160;&#160;&#160;&#160;<span class="c">// brightness</span><br>}</p>
+</div>
+<aside>Make sure the pot’s outer leg goes to 3.3 V, not 5 V — golden rule number one. Turn the knob and the LED fades smoothly. The line int knob = ... stores the reading in a named box (a variable) called knob.</aside>
+</section>
+<section id="serial" class="alt">
+<p class="eyebrow">Project 3</p>
+<h2 style="margin-bottom:32px">Let the board talk back</h2>
+<div class="row">
+<div style="width:800px;display:flex;flex-direction:column;gap:24px">
+<p>The <b>Serial Monitor</b> shows messages from the board on your computer. It’s the best way to find out what the board “sees”.</p>
+<ol style="font-size:28px">
+<li>Keep the knob wired to A0 and upload this sketch.</li>
+<li>Open <b>Tools › Serial Monitor</b>.</li>
+<li>Set the speed to <b>115200 baud</b>, to match the code.</li>
+<li>Turn the knob and watch the numbers change.</li>
+</ol>
+<p class="note">Try <b>Tools › Serial Plotter</b> too — it draws your numbers as a live graph.</p>
+</div>
+<p class="code grow"><span class="k">void</span> <span class="f">setup</span>() {<br>&#160;&#160;<span class="f">Serial</span>.<span class="f">begin</span>(<span class="n">115200</span>);<br>}<br><br><span class="k">void</span> <span class="f">loop</span>() {<br>&#160;&#160;<span class="k">int</span> knob = <span class="f">analogRead</span>(<span class="n">A0</span>);<br>&#160;&#160;<span class="f">Serial</span>.<span class="f">println</span>(knob);<br>&#160;&#160;<span class="f">delay</span>(<span class="n">200</span>);&#160;&#160;<span class="c">// 5 readings a second</span><br>}</p>
+</div>
+<aside>Whenever something doesn’t work, print the values you care about. If the number never changes when you turn the knob, the problem is the wiring, not the code.</aside>
+</section>
+<section id="safety" class="dark">
+<p class="eyebrow">Stay safe</p>
+<h2>Six rules that protect you and the board</h2>
+<div class="cols3">
+<div class="card rise" style="--i:0;padding:32px"><x-icon name="Lock" class="icon"></x-icon><h3>Unplug before rewiring</h3><p class="ctext">Change wires with the USB cable out. Check, then plug in.</p></div>
+<div class="card rise" style="--i:1;padding:32px"><x-icon name="Lightning" class="icon"></x-icon><h3>3.3 V into pins — never 5 V</h3><p class="ctext">Check that sensors and modules work at 3.3 V.</p></div>
+<div class="card rise" style="--i:2;padding:32px"><x-icon name="Lightbulb" class="icon"></x-icon><h3>A resistor with every LED</h3><p class="ctext">220–330 Ω between the pin and the LED.</p></div>
+<div class="card rise" style="--i:3;padding:32px"><x-icon name="Warning" class="icon"></x-icon><h3>Never short + to GND</h3><p class="ctext">If anything gets hot or smells, unplug immediately.</p></div>
+<div class="card rise" style="--i:4;padding:32px"><x-icon name="Tool" class="icon"></x-icon><h3>Motors need their own power</h3><p class="ctext">Use a motor driver board. Pins only give about 8 mA.</p></div>
+<div class="card rise" style="--i:5;padding:32px"><x-icon name="Activity" class="icon"></x-icon><h3>Power in the right place</h3><p class="ctext">USB-C, or a 6–24 V supply on the VIN pin. Never feed batteries into 3V3 or 5V.</p></div>
+</div>
+<aside>The GIGA is fairly tough, but these are the mistakes that cause real damage. Rule one alone prevents most accidents.</aside>
+</section>
+<section id="trouble">
+<p class="eyebrow">Stay safe</p>
+<h2>When something doesn’t work</h2>
+<table style="font-size:28px">
+<tr class="hd"><th style="width:32%">Problem</th><th>Try this</th></tr>
+<tr><td>LED won’t light</td><td>Flip it: long leg toward the pin. Check every leg is in the strip you think it is.</td></tr>
+<tr><td>No port / upload fails</td><td>Use a USB-C cable that carries data. Double-press RESET: the LED pulses and the board waits for new code. Upload again.</td></tr>
+<tr><td>Button acts randomly</td><td>Use INPUT_PULLUP, and wire two legs that are diagonally opposite.</td></tr>
+<tr><td>Board warm or keeps resetting</td><td>Unplug now. Look for a wire joining 3.3 V or 5 V straight to GND.</td></tr>
+<tr><td>Readings jump around</td><td>Push every jumper fully in. Loose wires are the most common cause.</td></tr>
+<tr><td>Code won’t compile</td><td>Read the first red error line. Usually it’s a missing ; or a wrong capital letter.</td></tr>
+</table>
+<p class="small soft mt">Change one thing at a time, then test again. That way you know which change fixed it.</p>
+<aside>After a double-press of RESET the port name can change, so re-check Tools › Port before uploading again.</aside>
+</section>
+<section id="next">
+<p class="eyebrow">Next steps</p>
+<h2>Try these next on the GIGA</h2>
+<div class="cols3">
+<div class="card rise" style="--i:0;padding:32px"><x-icon name="Globe" class="icon"></x-icon><h3>Wi-Fi &amp; Bluetooth</h3><p class="ctext">Put sensor readings online, or control lights from your phone with Arduino Cloud.</p></div>
+<div class="card rise" style="--i:1;padding:32px"><x-icon name="Code" class="icon"></x-icon><h3>Two brains</h3><p class="ctext">Run one sketch on the fast M7 core and another on the M4 core at the same time.</p></div>
+<div class="card rise" style="--i:2;padding:32px"><x-icon name="Link" class="icon"></x-icon><h3>USB host</h3><p class="ctext">Plug a keyboard or USB stick straight into the USB-A port.</p></div>
+<div class="card rise" style="--i:3;padding:32px"><x-icon name="Play" class="icon"></x-icon><h3>Sound</h3><p class="ctext">Play and record audio through the 3.5 mm jack.</p></div>
+<div class="card rise" style="--i:4;padding:32px"><x-icon name="Star" class="icon"></x-icon><h3>Screens &amp; cameras</h3><p class="ctext">Add the GIGA Display Shield or a camera module.</p></div>
+<div class="card rise" style="--i:5;padding:32px"><x-icon name="Lightbulb" class="icon"></x-icon><h3>Starter project ideas</h3><p class="ctext">Traffic light, reaction-time game, night light with a light sensor.</p></div>
+</div>
+<aside>Start with the starter ideas: they only use LEDs, buttons, resistors and one sensor. Then pick whichever GIGA feature excites you most.</aside>
+</section>
+<section id="glossary">
+<p class="eyebrow">Cheat sheet</p>
+<h2>Glossary</h2>
+<div class="cols2" style="gap:64px">
+<table>
+<tr class="hd"><th style="width:38%">Word</th><th>Meaning</th></tr>
+<tr><td>Microcontroller</td><td>A small computer on one chip that runs your code</td></tr>
+<tr><td>Pin</td><td>A metal connection point for a wire</td></tr>
+<tr><td>GND</td><td>Ground: the 0 V return path</td></tr>
+<tr><td>Voltage (V)</td><td>The electrical push</td></tr>
+<tr><td>Current (mA)</td><td>The flow of electricity</td></tr>
+<tr><td>Resistor (Ω)</td><td>A part that limits current</td></tr>
+</table>
+<table>
+<tr class="hd"><th style="width:38%">Word</th><th>Meaning</th></tr>
+<tr><td>LED</td><td>A light that works only one way round</td></tr>
+<tr><td>Breadboard</td><td>A board for building circuits without solder</td></tr>
+<tr><td>Jumper wire</td><td>A wire with a pin on each end</td></tr>
+<tr><td>Sketch</td><td>An Arduino program</td></tr>
+<tr><td>PWM</td><td>Fast on/off switching that fakes in-between levels</td></tr>
+<tr><td>Short circuit</td><td>Power connected straight to GND — dangerous</td></tr>
+</table>
+</div>
+<aside>Keep this slide handy while you work through tutorials online.</aside>
+</section>
+<section id="close" class="dark center">
+<p class="eyebrow">You’re ready</p>
+<h1 style="width:1400px">Start with Blink.<br>Change one thing.<br>See what happens.</h1>
+<p class="lead soft" style="margin-top:40px;width:1300px">Every expert started with one LED and one resistor.</p>
+<p class="small" style="margin-top:48px">Official guide: docs.arduino.cc/hardware/giga-r1-wifi</p>
+<aside>A good first challenge: change the Blink sketch so the LED stays on for 1 second and off for a quarter of a second.</aside>
+</section>
+</div>
+<div id="hud"></div>
+<script>
+const slides = [...document.querySelectorAll('#stage > section')];
+const hud = document.getElementById('hud');
+let i = Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.replace('#slide-', '')) || 1) - 1));
+function show(n) {
+  i = Math.max(0, Math.min(slides.length - 1, n));
+  slides.forEach((s, k) => s.classList.toggle('on', k === i));
+  hud.textContent = (i + 1) + ' / ' + slides.length + '  ·  ← → to move';
+  history.replaceState(null, '', '#slide-' + (i + 1));
+}
+function fit() {
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  const st = document.getElementById('stage');
+  st.style.transform = 'scale(' + s + ')';
+  st.style.left = (innerWidth - 1920 * s) / 2 + 'px';
+  st.style.top = (innerHeight - 1080 * s) / 2 + 'px';
+}
+addEventListener('keydown', e => {
+  if (['ArrowRight', 'PageDown', ' '].includes(e.key)) show(i + 1);
+  if (['ArrowLeft', 'PageUp'].includes(e.key)) show(i - 1);
+  if (e.key === 'Home') show(0);
+  if (e.key === 'End') show(slides.length - 1);
+});
+addEventListener('click', e => show(e.clientX > innerWidth / 2 ? i + 1 : i - 1));
+addEventListener('resize', fit);
+fit(); show(i);
+</script>
+</body>
+</html>

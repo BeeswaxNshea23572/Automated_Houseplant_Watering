@@ -1,0 +1,14 @@
+<section id="code2" class="alt">
+<div class="prog"></div><div class="progbar" style="width:1408px"></div>
+<p class="eyebrow">Step 22 of 26 · Code, part 2 of 3</p>
+<h2 style="margin-bottom:24px">Start-up and pump controls</h2>
+<div class="cols2" style="gap:48px">
+<div class="stack">
+<p class="code"><span class="k">void</span> <span class="f">setup</span>() {<br>&#160;&#160;<span class="f">Serial</span>.<span class="f">begin</span>(<span class="n">115200</span>);<br>&#160;&#160;<span class="f">pinMode</span>(IN1, <span class="n">OUTPUT</span>);<br>&#160;&#160;<span class="f">pinMode</span>(IN2, <span class="n">OUTPUT</span>);<br>&#160;&#160;<span class="f">pumpOff</span>();<br>&#160;&#160;<span class="f">pinMode</span>(<span class="n">LEDR</span>, <span class="n">OUTPUT</span>);<br>&#160;&#160;<span class="f">digitalWrite</span>(<span class="n">LEDR</span>, <span class="n">HIGH</span>);&#160;&#160;<span class="c">// red off</span><br>&#160;&#160;dht.<span class="f">begin</span>();<br>}</p>
+<p class="note"><b>Red LED = warning light.</b> It’s wired backwards: HIGH = off, LOW = on.</p>
+<p class="note"><b>pumpOn, pumpOff, waterOnce</b> are your own instructions: named groups of steps.</p>
+</div>
+<p class="code"><span class="k">void</span> <span class="f">pumpOn</span>() {<br>&#160;&#160;<span class="f">digitalWrite</span>(IN2, <span class="n">LOW</span>);<br>&#160;&#160;<span class="f">analogWrite</span>(IN1, PUMP_SPEED);<br>}<br><br><span class="k">void</span> <span class="f">pumpOff</span>() {<br>&#160;&#160;<span class="f">analogWrite</span>(IN1, <span class="n">0</span>);<br>&#160;&#160;<span class="f">digitalWrite</span>(IN2, <span class="n">LOW</span>);<br>}<br><br><span class="k">void</span> <span class="f">waterOnce</span>() {<br>&#160;&#160;<span class="f">pumpOn</span>();<br>&#160;&#160;<span class="f">delay</span>(PUMP_MS);<br>&#160;&#160;<span class="f">pumpOff</span>();<br>}</p>
+</div>
+<aside>setup() makes sure the pump is off before anything else happens, so a reset or power cut never leaves it running. The red LED is the GIGA’s built-in RGB LED. Writing your own functions keeps loop() short and readable.</aside>
+</section>
