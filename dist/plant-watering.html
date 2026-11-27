@@ -166,8 +166,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>This deck turns your Raspberry Pi draft into a GIGA R1 build using the exact parts you have: the Kamoer 12 V peristaltic pump, the L298N motor driver, the 12 V adapter, the capacitive soil sensor v2.0 and the DHT22. Every slide after this is one numbered step. Don’t skip ahead: each test proves the previous part works before you add the next.</aside>
 </section>
 <section id="overview">
-<div class="prog"></div><div class="progbar" style="width:54px"></div>
-<p class="eyebrow">Step 1 of 31 · Plan</p>
+<div class="prog"></div><div class="progbar" style="width:48px"></div>
+<p class="eyebrow">Step 1 of 35 · Plan</p>
 <h2>What you’re building</h2>
 <div style="display:flex;align-items:center;gap:20px">
 <div class="card rise grow" style="--i:0"><x-icon name="Search" class="icon"></x-icon><h3>Sensors</h3><p class="ctext">The soil sensor says how wet the soil is. The DHT22 says how hot the room is.</p></div>
@@ -185,8 +185,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>This is the same system as your Raspberry Pi draft, with the GIGA as the brain. Keep this picture in mind: every later step adds one of these boxes.</aside>
 </section>
 <section id="parts">
-<div class="prog"></div><div class="progbar" style="width:107px"></div>
-<p class="eyebrow">Step 2 of 31 · Plan</p>
+<div class="prog"></div><div class="progbar" style="width:95px"></div>
+<p class="eyebrow">Step 2 of 35 · Plan</p>
 <h2>Gather your parts</h2>
 <div class="row">
 <div style="width:1000px">
@@ -211,14 +211,14 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <li><b>22 AWG wire</b>, red and black (Step 19)</li>
 </ul>
 <p class="ctext">Also handy: small screwdriver, measuring cup, water container, tray for the pot.</p>
-<p class="ctext"><b>No resistors needed.</b> Not needed yet: the SG90 servo (Step 31).</p>
+<p class="ctext"><b>No resistors needed.</b> Not needed yet: the SG90 servo (Step 35).</p>
 </div>
 </div>
 <aside>The barrel jack adapter matters: the L298N has screw terminals, not a round socket, so the adapter turns your 12 V plug into two bare wire ends. Your draft lists the adapter plug as 5.5 × 2.5 mm or 5.5 × 2.1 mm, so match the jack to whichever plug you have.</aside>
 </section>
 <section id="fromPi" class="alt">
-<div class="prog"></div><div class="progbar" style="width:161px"></div>
-<p class="eyebrow">Step 3 of 31 · Plan</p>
+<div class="prog"></div><div class="progbar" style="width:143px"></div>
+<p class="eyebrow">Step 3 of 35 · Plan</p>
 <h2>What changes from your Raspberry Pi draft</h2>
 <table>
 <tr class="hd"><th style="width:31%">Your Pi draft</th><th style="width:31%">This GIGA build</th><th>Why</th></tr>
@@ -232,8 +232,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>Your draft was a good plan. The biggest fix is the soil sensor: it really gives a smooth range of values, which is more useful than on/off, and the GIGA can read that directly.</aside>
 </section>
 <section id="safety" class="dark">
-<div class="prog"></div><div class="progbar" style="width:215px"></div>
-<p class="eyebrow">Step 4 of 31 · Plan</p>
+<div class="prog"></div><div class="progbar" style="width:190px"></div>
+<p class="eyebrow">Step 4 of 35 · Plan</p>
 <h2>Safety rules for water and electronics</h2>
 <div class="cols2" style="gap:40px 64px">
 <div class="leg rise" style="--i:0"><x-icon name="Home" style="width:48px;height:48px;color:#F08A3C;flex:none"></x-icon><div><h3>Electronics high, water low</h3><p class="small soft">Keep the GIGA, breadboard and L298N above and away from the tank and pot. Give every cable a drip loop.</p></div></div>
@@ -246,8 +246,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>A drip loop: let each cable hang down in a U before it rises to the electronics, so any water running along it drips off at the bottom of the U.</aside>
 </section>
 <section id="why" class="accent">
-<div class="prog"></div><div class="progbar" style="width:268px"></div>
-<p class="eyebrow">Step 5 of 31 · Learn</p>
+<div class="prog"></div><div class="progbar" style="width:238px"></div>
+<p class="eyebrow">Step 5 of 35 · Learn</p>
 <h2>Why the GIGA can’t run the pump by itself</h2>
 <div class="cols2">
 <div class="card rise" style="--i:0"><p class="ctext">A GIGA pin gives</p><p style="font-family:var(--head);font-size:120px;font-weight:700;line-height:1;color:#00767B">3.3 V</p><p class="cbody">and about <b>8 mA</b> of current</p></div>
@@ -258,8 +258,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>This is the same idea as a light switch: your finger uses almost no energy, but it controls a lamp that uses a lot. The GIGA is the finger; the L298N is the switch; the 12 V adapter is the wall socket.</aside>
 </section>
 <section id="l298n">
-<div class="prog"></div><div class="progbar" style="width:322px"></div>
-<p class="eyebrow">Step 6 of 31 · Learn</p>
+<div class="prog"></div><div class="progbar" style="width:285px"></div>
+<p class="eyebrow">Step 6 of 35 · Learn</p>
 <h2>Meet the L298N motor driver</h2>
 <div class="row">
 <div class="host" style="width:760px;height:600px">
@@ -317,8 +317,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>The L298N is two motor drivers on one board: channel A (ENA, IN1, IN2, OUT1, OUT2) and channel B (ENB, IN3, IN4, OUT3, OUT4). We only use channel A. Its control pins understand the GIGA’s 3.3 V signals.</aside>
 </section>
 <section id="hbridge">
-<div class="prog"></div><div class="progbar" style="width:376px"></div>
-<p class="eyebrow">Step 7 of 31 · Learn</p>
+<div class="prog"></div><div class="progbar" style="width:333px"></div>
+<p class="eyebrow">Step 7 of 35 · Learn</p>
 <h2>How the GIGA tells the L298N what to do</h2>
 <div class="row">
 <div style="width:640px;display:flex;flex-direction:column;gap:16px">
@@ -362,8 +362,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>PWM is the fast on-off flicking from the beginner deck. Here it doesn’t dim an LED, it slows the pump: a gentler flow for small pots. Your draft used 80 % speed, which is about 200 out of 255. We keep the ENA jumper on and put the PWM on IN1 instead: same speed control, one wire fewer.</aside>
 </section>
 <section id="peri">
-<div class="prog"></div><div class="progbar" style="width:429px"></div>
-<p class="eyebrow">Step 8 of 31 · Learn</p>
+<div class="prog"></div><div class="progbar" style="width:380px"></div>
+<p class="eyebrow">Step 8 of 35 · Learn</p>
 <h2>How your peristaltic pump works</h2>
 <div class="row" style="align-items:center">
 <div class="host" style="width:560px;height:560px">
@@ -401,8 +401,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>This is why your draft’s pump choice is a good one: no priming, no siphoning, and the motor stays dry. Running it with an empty tank for a moment won’t hurt it, but don’t leave it running dry for long because the tube wears.</aside>
 </section>
 <section id="ground" class="alt">
-<div class="prog"></div><div class="progbar" style="width:483px"></div>
-<p class="eyebrow">Step 9 of 31 · Learn</p>
+<div class="prog"></div><div class="progbar" style="width:428px"></div>
+<p class="eyebrow">Step 9 of 35 · Learn</p>
 <h2>Two power supplies, one shared ground</h2>
 <div class="host" style="width:1000px;height:400px;align-self:center">
 <svg width="1000" height="400" viewBox="0 0 1000 400" aria-label="The GIGA on the left is powered by USB-C, the L298N on the right by the 12 V adapter. Three signal wires run between them, and one ground wire joins their GND connections">
@@ -429,8 +429,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>This is the “common ground” rule from your draft. Without it the pump might not switch on, or might switch on and off at random.</aside>
 </section>
 <section id="soil">
-<div class="prog"></div><div class="progbar" style="width:537px"></div>
-<p class="eyebrow">Step 10 of 31 · Learn</p>
+<div class="prog"></div><div class="progbar" style="width:475px"></div>
+<p class="eyebrow">Step 10 of 35 · Learn</p>
 <h2>Your soil moisture sensor</h2>
 <div class="row" style="align-items:center">
 <div class="host" style="width:520px;height:600px">
@@ -459,8 +459,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>“Capacitive” means it senses water through the board’s coating, with no bare metal in the soil, so it doesn’t corrode like cheap two-prong sensors. Every sensor reads a little differently, which is why Step 22 calibrates yours.</aside>
 </section>
 <section id="dht">
-<div class="prog"></div><div class="progbar" style="width:590px"></div>
-<p class="eyebrow">Step 11 of 31 · Learn</p>
+<div class="prog"></div><div class="progbar" style="width:523px"></div>
+<p class="eyebrow">Step 11 of 35 · Learn</p>
 <h2>Your DHT22 temperature sensor</h2>
 <div class="row" style="align-items:center">
 <div class="host" style="width:360px;height:600px">
@@ -491,8 +491,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>The DHT22 is optional for watering itself, but it’s in your draft and it’s a good second sensor to learn on. If it ever fails, the final code still waters normally: it only skips watering when it gets a valid reading that’s too hot.</aside>
 </section>
 <section id="pins">
-<div class="prog"></div><div class="progbar" style="width:644px"></div>
-<p class="eyebrow">Step 12 of 31 · Wire · nothing plugged in</p>
+<div class="prog"></div><div class="progbar" style="width:571px"></div>
+<p class="eyebrow">Step 12 of 35 · Wire · nothing plugged in</p>
 <h2 style="margin-bottom:24px">Find the six GIGA pins you’ll use</h2>
 <div class="row" style="gap:56px">
 <div class="host" style="width:460px;height:560px">
@@ -545,8 +545,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>Digital pins run along the top edge and power and analog pins along the bottom edge, as on every full-size Arduino. The drawing is simplified and not to scale: only the pins you need are labelled.</aside>
 </section>
 <section id="rails">
-<div class="prog"></div><div class="progbar" style="width:698px"></div>
-<p class="eyebrow">Step 13 of 31 · Wire</p>
+<div class="prog"></div><div class="progbar" style="width:618px"></div>
+<p class="eyebrow">Step 13 of 35 · Wire</p>
 <h2 style="margin-bottom:24px">Power the breadboard rails</h2>
 <div class="row" style="gap:56px">
 <div class="host" style="width:1000px;height:600px">
@@ -598,8 +598,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>Breadboard rails are the long strips along the edges, marked with a red line (+) and a blue line (−). The whole length of each rail is connected inside. Some breadboards split the rails halfway: if yours has a gap in the line, keep everything on one half.</aside>
 </section>
 <section id="wireSoil">
-<div class="prog"></div><div class="progbar" style="width:751px"></div>
-<p class="eyebrow">Step 14 of 31 · Wire</p>
+<div class="prog"></div><div class="progbar" style="width:666px"></div>
+<p class="eyebrow">Step 14 of 35 · Wire</p>
 <h2 style="margin-bottom:24px">Wire the soil sensor</h2>
 <div class="row" style="gap:56px">
 <div class="host" style="width:1000px;height:600px">
@@ -664,8 +664,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>A wire only connects where its end is plugged in, marked with a dot on the map. Crossing over a rail without plugging into it does nothing, just like on the real breadboard.</aside>
 </section>
 <section id="wireDht">
-<div class="prog"></div><div class="progbar" style="width:805px"></div>
-<p class="eyebrow">Step 15 of 31 · Wire</p>
+<div class="prog"></div><div class="progbar" style="width:713px"></div>
+<p class="eyebrow">Step 15 of 35 · Wire</p>
 <h2 style="margin-bottom:24px">Wire the DHT22</h2>
 <div class="row" style="gap:56px">
 <div class="host" style="width:1000px;height:600px">
@@ -734,8 +734,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>The order of + / out / − differs between DHT22 boards, so always follow the printed labels. Only a bare DHT22 with four pins and no board would need a separate resistor.</aside>
 </section>
 <section id="control">
-<div class="prog"></div><div class="progbar" style="width:859px"></div>
-<p class="eyebrow">Step 16 of 31 · Wire</p>
+<div class="prog"></div><div class="progbar" style="width:761px"></div>
+<p class="eyebrow">Step 16 of 35 · Wire</p>
 <h2 style="margin-bottom:24px">Connect the GIGA to the L298N</h2>
 <div class="row" style="gap:56px">
 <div class="host" style="width:1000px;height:600px">
@@ -810,8 +810,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>The map shows the L298N turned sideways compared with Step 6, so its pins face the GIGA. Labels are printed on the board next to each pin; check IN1 and IN2 before pushing the wires on.</aside>
 </section>
 <section id="jack">
-<div class="prog"></div><div class="progbar" style="width:913px"></div>
-<p class="eyebrow">Step 17 of 31 · Wire</p>
+<div class="prog"></div><div class="progbar" style="width:808px"></div>
+<p class="eyebrow">Step 17 of 35 · Wire</p>
 <h2 style="margin-bottom:24px">Wire the DC jack</h2>
 <div class="row" style="gap:56px">
 <div class="host" style="width:760px;height:560px">
@@ -857,8 +857,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>Twisting the strands stops stray hairs of copper touching the other screw, which would be a short circuit. The other ends of these two wires go to the L298N in Step 18. Keep the adapter unplugged from the wall until Step 24.</aside>
 </section>
 <section id="power">
-<div class="prog"></div><div class="progbar" style="width:966px"></div>
-<p class="eyebrow">Step 18 of 31 · Wire</p>
+<div class="prog"></div><div class="progbar" style="width:856px"></div>
+<p class="eyebrow">Step 18 of 35 · Wire</p>
 <h2 style="margin-bottom:24px">Ground and 12 V power to the L298N</h2>
 <div class="row" style="gap:56px">
 <div class="host" style="width:1000px;height:600px">
@@ -934,8 +934,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>To put two wires in one screw terminal, twist their bare ends together first, then clamp them both. Check the adapter label shows ⊖–◐–⊕ (centre-positive) so the jack’s + screw really is +.</aside>
 </section>
 <section id="crimp" class="alt">
-<div class="prog"></div><div class="progbar" style="width:1020px"></div>
-<p class="eyebrow">Step 19 of 31 · Learn and practise</p>
+<div class="prog"></div><div class="progbar" style="width:903px"></div>
+<p class="eyebrow">Step 19 of 35 · Learn and practise</p>
 <h2 style="margin-bottom:24px">How to crimp a spade connector</h2>
 <div class="cols4" style="gap:24px">
 <div class="card rise" style="--i:0;gap:10px;padding:20px 22px">
@@ -994,8 +994,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>Practise on a spare piece of wire and a spare connector first: the kit has hundreds. A good crimp squashes the barrel flat with a dent across it. The crimper’s cutting blade, near the hinge, cuts wire cleanly.</aside>
 </section>
 <section id="pumpWire">
-<div class="prog"></div><div class="progbar" style="width:1074px"></div>
-<p class="eyebrow">Step 20 of 31 · Wire</p>
+<div class="prog"></div><div class="progbar" style="width:951px"></div>
+<p class="eyebrow">Step 20 of 35 · Wire</p>
 <h2 style="margin-bottom:24px">Crimp and connect the pump</h2>
 <div class="row" style="gap:56px">
 <div class="host" style="width:1000px;height:600px">
@@ -1060,8 +1060,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>If neither tab is marked, either way is fine for now: Step 24 tells you which way the water goes. Slide the clear sleeve over each crimp if your kit has them.</aside>
 </section>
 <section id="check" class="alt">
-<div class="prog"></div><div class="progbar" style="width:1127px"></div>
-<p class="eyebrow">Step 21 of 31 · Check</p>
+<div class="prog"></div><div class="progbar" style="width:998px"></div>
+<p class="eyebrow">Step 21 of 35 · Check</p>
 <h2>Check every wire before powering up</h2>
 <div class="cols2" style="gap:48px">
 <div class="stack">
@@ -1095,8 +1095,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>Run your finger along each real wire while reading its row. If a step’s parts haven’t arrived yet, leave those rows for later; the soil sensor and DHT22 tests in Steps 22 and 23 only need the USB cable.</aside>
 </section>
 <section id="calibrate" class="alt">
-<div class="prog"></div><div class="progbar" style="width:1181px"></div>
-<p class="eyebrow">Step 22 of 31 · Test</p>
+<div class="prog"></div><div class="progbar" style="width:1046px"></div>
+<p class="eyebrow">Step 22 of 35 · Test</p>
 <h2>Test the sensor and find your “dry” number</h2>
 <div class="row">
 <div style="width:700px" class="stack">
@@ -1121,8 +1121,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>Readings drift a little — that’s normal. Wait a few seconds in each spot and note the number it settles on. If the readings never change, check that AOUT goes to A0 and VCC to the + rail.</aside>
 </section>
 <section id="dhtTest" class="alt">
-<div class="prog"></div><div class="progbar" style="width:1235px"></div>
-<p class="eyebrow">Step 23 of 31 · Test</p>
+<div class="prog"></div><div class="progbar" style="width:1093px"></div>
+<p class="eyebrow">Step 23 of 35 · Test</p>
 <h2 style="margin-bottom:24px">Install the DHT22 library and test it</h2>
 <div class="row">
 <div style="width:820px" class="stack">
@@ -1145,8 +1145,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>#include pulls the library’s code into your sketch. DHT dht(2, DHT22) creates a sensor called dht on pin 2 and tells the library which model it is. This sketch is also in the repo as sketches/dht22_test.</aside>
 </section>
 <section id="pumpTest">
-<div class="prog"></div><div class="progbar" style="width:1288px"></div>
-<p class="eyebrow">Step 24 of 31 · Test</p>
+<div class="prog"></div><div class="progbar" style="width:1141px"></div>
+<p class="eyebrow">Step 24 of 35 · Test</p>
 <h2>First power-up: test the pump</h2>
 <div class="row">
 <p class="code" style="width:760px;box-sizing:border-box"><span class="k">const int</span> IN1 = <span class="n">9</span>;<br><span class="k">const int</span> IN2 = <span class="n">8</span>;<br><br><span class="k">void</span> <span class="f">setup</span>() {<br>&#160;&#160;<span class="f">pinMode</span>(IN1, <span class="n">OUTPUT</span>);<br>&#160;&#160;<span class="f">pinMode</span>(IN2, <span class="n">OUTPUT</span>);<br>&#160;&#160;<span class="f">digitalWrite</span>(IN2, <span class="n">LOW</span>);<br>}<br><br><span class="k">void</span> <span class="f">loop</span>() {<br>&#160;&#160;<span class="f">analogWrite</span>(IN1, <span class="n">255</span>);&#160;&#160;<span class="c">// pump on</span><br>&#160;&#160;<span class="f">delay</span>(<span class="n">60000</span>);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// for 1 minute</span><br>&#160;&#160;<span class="f">analogWrite</span>(IN1, <span class="n">0</span>);&#160;&#160;&#160;&#160;<span class="c">// pump off</span><br>&#160;&#160;<span class="f">delay</span>(<span class="n">10000</span>);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// wait 10 s</span><br>}</p>
@@ -1162,11 +1162,11 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <p class="note">The first run just fills the tube with water. Measure from the second run on.</p>
 </div>
 </div>
-<aside>This is the moment everything comes together: the GIGA’s 3.3 V signal on D9 tells the L298N to switch 12 V into the pump. If nothing happens, jump to Step 30 before changing anything.</aside>
+<aside>This is the moment everything comes together: the GIGA’s 3.3 V signal on D9 tells the L298N to switch 12 V into the pump. If nothing happens, jump to Step 34 before changing anything.</aside>
 </section>
 <section id="place">
-<div class="prog"></div><div class="progbar" style="width:1342px"></div>
-<p class="eyebrow">Step 25 of 31 · Install</p>
+<div class="prog"></div><div class="progbar" style="width:1189px"></div>
+<p class="eyebrow">Step 25 of 35 · Install</p>
 <h2 style="margin-bottom:24px">Set everything up at the plant</h2>
 <div class="row">
 <div class="host" style="width:900px;height:620px">
@@ -1215,8 +1215,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>Because a peristaltic pump pinches the tube shut when it stops, you don’t have to worry about siphoning the way you would with a submersible pump: the tank can sit lower or higher than the pot.</aside>
 </section>
 <section id="code1" class="alt">
-<div class="prog"></div><div class="progbar" style="width:1396px"></div>
-<p class="eyebrow">Step 26 of 31 · Code, part 1 of 3</p>
+<div class="prog"></div><div class="progbar" style="width:1236px"></div>
+<p class="eyebrow">Step 26 of 35 · Code, part 1 of 3</p>
 <h2 style="margin-bottom:24px">Pins and settings</h2>
 <div class="cols2" style="gap:48px">
 <p class="code"><span class="k">#include</span> &lt;DHT.h&gt;<br><br><span class="k">const int</span> SOIL&#160;&#160;&#160;&#160;= <span class="n">A0</span>;&#160;&#160;<span class="c">// soil sensor</span><br><span class="k">const int</span> IN1&#160;&#160;&#160;&#160;&#160;= <span class="n">9</span>;&#160;&#160;&#160;<span class="c">// pump speed</span><br><span class="k">const int</span> IN2&#160;&#160;&#160;&#160;&#160;= <span class="n">8</span>;&#160;&#160;&#160;<span class="c">// pump direction</span><br><span class="k">const int</span> DHT_PIN = <span class="n">2</span>;&#160;&#160;&#160;<span class="c">// DHT22 data</span><br><br><span class="f">DHT</span> dht(DHT_PIN, <span class="n">DHT22</span>);<br><span class="k">int</span> tries = <span class="n">0</span>;&#160;&#160;&#160;<span class="c">// waterings in a row</span></p>
@@ -1230,8 +1230,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>Open a new sketch (File › New) and type parts 1, 2 and 3 into it, in order. The full file is also in your GitHub repo. Settings are written in capitals so they are easy to spot and change later. const means the value never changes while the program runs.</aside>
 </section>
 <section id="code2" class="alt">
-<div class="prog"></div><div class="progbar" style="width:1449px"></div>
-<p class="eyebrow">Step 27 of 31 · Code, part 2 of 3</p>
+<div class="prog"></div><div class="progbar" style="width:1284px"></div>
+<p class="eyebrow">Step 27 of 35 · Code, part 2 of 3</p>
 <h2 style="margin-bottom:24px">Start-up and pump controls</h2>
 <div class="cols2" style="gap:48px">
 <div class="stack">
@@ -1244,8 +1244,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>setup() makes sure the pump is off before anything else happens, so a reset or power cut never leaves it running. The red LED is the GIGA’s built-in RGB LED. Writing your own functions keeps loop() short and readable.</aside>
 </section>
 <section id="code3" class="alt">
-<div class="prog"></div><div class="progbar" style="width:1503px"></div>
-<p class="eyebrow">Step 28 of 31 · Code, part 3 of 3</p>
+<div class="prog"></div><div class="progbar" style="width:1331px"></div>
+<p class="eyebrow">Step 28 of 35 · Code, part 3 of 3</p>
 <h2 style="margin-bottom:24px">The decision loop</h2>
 <div class="row" style="gap:48px">
 <p class="code" style="width:1000px;box-sizing:border-box"><span class="k">void</span> <span class="f">loop</span>() {<br>&#160;&#160;<span class="k">int</span> soil = <span class="f">analogRead</span>(SOIL);<br>&#160;&#160;<span class="k">float</span> temp = dht.<span class="f">readTemperature</span>();<br>&#160;&#160;<span class="f">Serial</span>.<span class="f">print</span>(soil); <span class="f">Serial</span>.<span class="f">print</span>(<span class="n">"&#160;&#160;"</span>); <span class="f">Serial</span>.<span class="f">println</span>(temp);<br>&#160;&#160;<span class="k">bool</span> dry = soil &gt; DRY;<br>&#160;&#160;<span class="k">bool</span> tooHot = !<span class="f">isnan</span>(temp) &amp;&amp; temp &gt; MAX_TEMP;<br>&#160;&#160;<span class="k">if</span> (dry &amp;&amp; !tooHot &amp;&amp; tries &lt; MAX_TRIES) {<br>&#160;&#160;&#160;&#160;<span class="f">waterOnce</span>();<br>&#160;&#160;&#160;&#160;tries = tries + <span class="n">1</span>;<br>&#160;&#160;&#160;&#160;<span class="f">delay</span>(SOAK_MS);<br>&#160;&#160;} <span class="k">else if</span> (dry &amp;&amp; tries == MAX_TRIES) {<br>&#160;&#160;&#160;&#160;<span class="f">digitalWrite</span>(<span class="n">LEDR</span>, <span class="n">LOW</span>);&#160;&#160;&#160;<span class="c">// red = check me</span><br>&#160;&#160;} <span class="k">else if</span> (!dry) {<br>&#160;&#160;&#160;&#160;tries = <span class="n">0</span>;<br>&#160;&#160;&#160;&#160;<span class="f">digitalWrite</span>(<span class="n">LEDR</span>, <span class="n">HIGH</span>);&#160;&#160;<span class="c">// all good</span><br>&#160;&#160;}<br>&#160;&#160;<span class="f">delay</span>(CHECK_MS);<br>}</p>
@@ -1260,8 +1260,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>isnan(temp) checks whether the DHT22 failed to give a reading (nan means “not a number”). If it fails, tooHot is false, so watering still works. && means “and”, ! means “not”.</aside>
 </section>
 <section id="tune">
-<div class="prog"></div><div class="progbar" style="width:1557px"></div>
-<p class="eyebrow">Step 29 of 31 · Run</p>
+<div class="prog"></div><div class="progbar" style="width:1379px"></div>
+<p class="eyebrow">Step 29 of 35 · Run</p>
 <h2>Upload, watch, and fine-tune</h2>
 <div class="row">
 <ol style="width:900px;font-size:28px">
@@ -1285,9 +1285,192 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 </div>
 <aside>Your measurement from Step 24 tells you how many mL your pump moves per minute. Change one setting at a time and re-upload after each change.</aside>
 </section>
+<section id="boxPlan">
+<div class="prog"></div><div class="progbar" style="width:1426px"></div>
+<p class="eyebrow">Step 30 of 35 · Package it</p>
+<h2 style="margin-bottom:24px">Plan the box</h2>
+<div class="row" style="gap:56px">
+<div class="host" style="width:1000px;height:600px">
+<svg width="1000" height="600" viewBox="0 0 1000 600" aria-label="Top view inside a project box about 200 by 120 millimetres. The GIGA sits top left, the soldered board top right, the L298N bottom left. The USB-C port, DC jack and vent slots are on the left wall; two cable glands and a small hole are on the bottom wall">
+<rect x="40" y="30" width="900" height="540" rx="16" fill="#ECE8DC" stroke="#9AA5A8" stroke-width="8"/>
+<rect x="70" y="60" width="459" height="239" rx="14" fill="#0E6B73"/>
+<rect x="550" y="60" width="374" height="248" rx="10" fill="#E8D9B5" stroke="#C9B88F" stroke-width="2"/>
+<rect x="566" y="74" width="342" height="18" rx="9" fill="#E3EBFB" stroke="#3B6FD6" stroke-width="2"/>
+<rect x="566" y="100" width="342" height="18" rx="9" fill="#FBE3E3" stroke="#D64545" stroke-width="2"/>
+<rect x="70" y="330" width="194" height="194" rx="10" fill="#C8352E"/>
+<rect x="120" y="330" width="94" height="70" fill="#1E1E1E"/>
+<rect x="24" y="120" width="40" height="34" rx="6" fill="#C3CCCE"/>
+<path d="M64 137 H76" stroke="#5B6466" stroke-width="10"/>
+<circle cx="44" cy="420" r="22" fill="#1F2A2C"/>
+<circle cx="44" cy="420" r="8" fill="#5B6466"/>
+<path d="M30 470 H58 M30 490 H58 M30 510 H58" stroke="#5B6466" stroke-width="8"/>
+<path d="M200 552 l14 0 l8 14 l-8 14 l-14 0 l-8 -14 z" fill="#3A4446"/>
+<path d="M640 552 l14 0 l8 14 l-8 14 l-14 0 l-8 -14 z" fill="#3A4446"/>
+<circle cx="830" cy="570" r="9" fill="#3A4446"/>
+<path d="M207 524 V552" stroke="#222829" stroke-width="5" stroke-dasharray="10 6"/>
+<path d="M647 308 V552" stroke="#2E8B57" stroke-width="5" stroke-dasharray="10 6"/>
+<path d="M830 308 V561" stroke="#3B6FD6" stroke-width="5" stroke-dasharray="10 6"/>
+</svg>
+<p class="lab" style="left:200px;top:162px;width:200px;text-align:center;color:#EAF2F0;font-size:32px">GIGA R1</p>
+<p class="lab" style="left:560px;top:180px;width:354px;text-align:center">soldered board</p>
+<p class="lab soft" style="left:560px;top:214px;width:354px;text-align:center;font-weight:400">(replaces the breadboard)</p>
+<p class="lab" style="left:70px;top:430px;width:194px;text-align:center;color:#EAF2F0">L298N</p>
+<p class="lab" style="left:80px;top:100px;width:110px;color:#EAF2F0;font-size:24px">USB-C</p>
+<p class="lab" style="left:290px;top:400px;width:300px">← DC jack in the wall</p>
+<p class="lab" style="left:290px;top:480px;width:300px">← vent slots</p>
+<p class="lab" style="left:232px;top:520px;width:200px">pump cable</p>
+<p class="lab" style="left:660px;top:500px;width:160px;text-align:right">soil sensor</p>
+<p class="lab" style="left:842px;top:500px;width:120px">DHT22</p>
+</div>
+<div class="grow stack">
+<div class="why"><h3>Inside the box</h3><p class="ctext">GIGA, a soldered copy of your breadboard, and the L298N, each raised on standoffs.</p></div>
+<div class="why"><h3>In the box wall</h3><p class="ctext">USB-C port, DC jack and vent slots on one side. Cable entries on the bottom, so drips can’t run in.</p></div>
+<div class="why"><h3>Outside the box</h3><p class="ctext">Pump beside the tank. Soil sensor in the pot. DHT22 stuck to the outside: inside, the L298N’s heat would fool it.</p></div>
+<p class="note">A box about 200 × 120 × 75 mm inside fits it all. A clear lid lets you see the red warning LED.</p>
+</div>
+</div>
+<aside>Lay the real parts on paper first and draw around them: then you know your box is big enough before you drill anything. Leave room for wires to bend, especially above the GIGA’s headers.</aside>
+</section>
+<section id="boxSolder">
+<div class="prog"></div><div class="progbar" style="width:1474px"></div>
+<p class="eyebrow">Step 31 of 35 · Package it</p>
+<h2 style="margin-bottom:24px">Make the wiring permanent</h2>
+<div class="row" style="gap:56px">
+<div class="host" style="width:1000px;height:600px">
+<svg width="1000" height="600" viewBox="0 0 1000 600" aria-label="A solderable breadboard with the same rails as before. Two 3-pin headers are soldered in: one for the soil sensor, one for the DHT22. Short soldered wires join each header’s power pins to the rails. Wires leave the board to GIGA 3V3, GND, A0 and pin 2, and to the L298N’s GND">
+<rect x="200" y="80" width="760" height="360" rx="12" fill="#E8D9B5" stroke="#C9B88F" stroke-width="2"/>
+<rect x="220" y="100" width="720" height="26" rx="13" fill="#E3EBFB" stroke="#3B6FD6" stroke-width="2"/>
+<rect x="220" y="150" width="720" height="26" rx="13" fill="#FBE3E3" stroke="#D64545" stroke-width="2"/>
+<path d="M250 210 V400 M320 210 V400 M390 210 V400 M610 210 V400 M680 210 V400 M750 210 V400" stroke="#B9A57A" stroke-width="10" stroke-dasharray="8 8"/>
+<rect x="226" y="290" width="188" height="28" rx="3" fill="#1B1F20"/>
+<rect x="586" y="290" width="188" height="28" rx="3" fill="#1B1F20"/>
+<path d="M250 280 V300 M320 280 V300 M390 280 V300 M610 280 V300 M680 280 V300 M750 280 V300" stroke="#C9A227" stroke-width="10"/>
+<path d="M250 250 V163" stroke="#E8D9B5" stroke-width="14"/><path d="M250 250 V163" stroke="#D64545" stroke-width="7"/>
+<path d="M320 250 V113" stroke="#E8D9B5" stroke-width="14"/><path d="M320 250 V113" stroke="#222829" stroke-width="7"/>
+<path d="M610 250 V163" stroke="#E8D9B5" stroke-width="14"/><path d="M610 250 V163" stroke="#D64545" stroke-width="7"/>
+<path d="M750 250 V113" stroke="#E8D9B5" stroke-width="14"/><path d="M750 250 V113" stroke="#222829" stroke-width="7"/>
+<path d="M390 380 V520" stroke="#2E8B57" stroke-width="7"/>
+<path d="M680 380 V520" stroke="#3B6FD6" stroke-width="7"/>
+<path d="M226 113 H150" stroke="#222829" stroke-width="7"/>
+<path d="M226 163 H150" stroke="#D64545" stroke-width="7"/>
+<path d="M935 113 H980 V520" stroke="#222829" stroke-width="7" fill="none" stroke-linejoin="round"/>
+<g fill="#F6F4EE" stroke-width="3">
+<circle cx="250" cy="250" r="8" stroke="#D64545"/><circle cx="250" cy="163" r="8" stroke="#D64545"/>
+<circle cx="320" cy="250" r="8" stroke="#222829"/><circle cx="320" cy="113" r="8" stroke="#222829"/>
+<circle cx="610" cy="250" r="8" stroke="#D64545"/><circle cx="610" cy="163" r="8" stroke="#D64545"/>
+<circle cx="750" cy="250" r="8" stroke="#222829"/><circle cx="750" cy="113" r="8" stroke="#222829"/>
+<circle cx="390" cy="380" r="8" stroke="#2E8B57"/><circle cx="680" cy="380" r="8" stroke="#3B6FD6"/>
+<circle cx="226" cy="113" r="8" stroke="#222829"/><circle cx="226" cy="163" r="8" stroke="#D64545"/><circle cx="935" cy="113" r="8" stroke="#222829"/>
+</g>
+</svg>
+<p class="lab" style="left:0px;top:96px;width:140px;text-align:right">GIGA GND</p>
+<p class="lab" style="left:0px;top:146px;width:140px;text-align:right;color:#B03030">GIGA 3V3</p>
+<p class="lab" style="left:222px;top:324px;width:56px;text-align:center">VCC</p>
+<p class="lab" style="left:292px;top:324px;width:56px;text-align:center">GND</p>
+<p class="lab" style="left:354px;top:324px;width:72px;text-align:center">AOUT</p>
+<p class="lab" style="left:586px;top:324px;width:48px;text-align:center">+</p>
+<p class="lab" style="left:650px;top:324px;width:60px;text-align:center">out</p>
+<p class="lab" style="left:726px;top:324px;width:48px;text-align:center">−</p>
+<p class="lab" style="left:200px;top:450px;width:180px;font-weight:400">soil sensor header</p>
+<p class="lab" style="left:700px;top:450px;width:200px;font-weight:400">DHT22 header</p>
+<p class="lab" style="left:310px;top:528px;width:200px">→ GIGA A0</p>
+<p class="lab" style="left:600px;top:528px;width:200px">→ GIGA pin 2</p>
+<p class="lab" style="left:800px;top:528px;width:200px;text-align:right">→ L298N GND</p>
+</div>
+<div class="grow stack">
+<ol class="steps">
+<li>Get a half-size <b>solderable breadboard</b>: same strips and rails as your breadboard.</li>
+<li>Solder a 3-pin male header for each sensor, one pin per strip. The sensor cables plug straight on.</li>
+<li>Solder short wires from the header strips to the rails, as on the map.</li>
+<li>For wires to the GIGA: cut a male-to-male jumper in half and solder the cut end to the board. The pin end plugs into the GIGA.</li>
+</ol>
+<div class="why"><h3>Why</h3><p class="ctext">Soldered joints can’t shake loose like breadboard contacts. The headers keep sensors unpluggable.</p></div>
+</div>
+</div>
+<aside>Soldering a header pin: touch the iron to the pad and the pin together for 2 seconds, feed solder onto them (not onto the iron), and stop when it forms a small shiny cone. Do one connection at a time and tick it off against the Step 21 table. The L298N stays as it is: its screw terminals and pin header are already secure, but a dab of hot glue on the two jumper sockets stops them slipping off.</aside>
+</section>
+<section id="boxCables">
+<div class="prog"></div><div class="progbar" style="width:1521px"></div>
+<p class="eyebrow">Step 32 of 35 · Package it</p>
+<h2 style="margin-bottom:24px">Get cables in and out cleanly</h2>
+<div class="row" style="gap:56px">
+<div class="host" style="width:1000px;height:600px">
+<svg width="1000" height="600" viewBox="0 0 1000 600" aria-label="Front view of the box mounted on a wall above the plant area. The USB-C port and DC jack are on its left side; two cable glands and a small hole are on its underside. Each cable hangs down in a U-shaped drip loop. The DHT22 is stuck to the outside of the right wall">
+<rect x="0" y="40" width="1000" height="14" fill="#B98B5E"/>
+<rect x="180" y="70" width="620" height="300" rx="16" fill="#ECE8DC" stroke="#9AA5A8" stroke-width="8"/>
+<rect x="190" y="80" width="600" height="40" rx="8" fill="#D6EEF0" opacity="0.7"/>
+<rect x="160" y="140" width="24" height="34" rx="5" fill="#C3CCCE"/>
+<circle cx="172" cy="230" r="16" fill="#1F2A2C"/>
+<path d="M220 300 H260 M220 320 H260 M220 340 H260" stroke="#5B6466" stroke-width="8"/>
+<path d="M340 370 l14 0 l8 14 l-8 14 l-14 0 l-8 -14 z" fill="#3A4446"/>
+<path d="M560 370 l14 0 l8 14 l-8 14 l-14 0 l-8 -14 z" fill="#3A4446"/>
+<circle cx="700" cy="376" r="8" fill="#3A4446"/>
+<rect x="804" y="180" width="54" height="90" rx="6" fill="#F3F0E8" stroke="#C9C3B3" stroke-width="2"/>
+<path d="M814 196 H848 M814 212 H848 M814 228 H848" stroke="#C9C3B3" stroke-width="5"/>
+<path d="M160 157 C 100 157, 90 300, 60 330 S 40 520, 60 560" fill="none" stroke="#222829" stroke-width="6"/>
+<path d="M160 230 C 120 230, 120 330, 100 380 S 100 520, 120 560" fill="none" stroke="#222829" stroke-width="6"/>
+<path d="M347 398 C 347 470, 300 480, 300 440 S 260 520, 260 560" fill="none" stroke="#222829" stroke-width="6"/>
+<path d="M567 398 C 567 470, 520 480, 520 440 S 500 520, 500 560" fill="none" stroke="#2E8B57" stroke-width="6"/>
+<path d="M700 384 C 700 420, 760 430, 810 270" fill="none" stroke="#3B6FD6" stroke-width="5"/>
+</svg>
+<p class="lab soft" style="left:300px;top:0px;width:400px;text-align:center;font-weight:400">shelf or wall, above the water</p>
+<p class="lab" style="left:300px;top:190px;width:380px;text-align:center">project box (clear lid)</p>
+<p class="lab" style="left:276px;top:304px;width:200px">vent slots</p>
+<p class="lab" style="left:20px;top:566px;width:80px;text-align:center;font-weight:400">USB</p>
+<p class="lab" style="left:92px;top:566px;width:66px;text-align:center;font-weight:400">12 V</p>
+<p class="lab" style="left:210px;top:566px;width:100px;text-align:center;font-weight:400">pump</p>
+<p class="lab" style="left:420px;top:566px;width:160px;text-align:center;font-weight:400">soil sensor</p>
+<p class="lab" style="left:868px;top:200px;width:132px">DHT22 outside</p>
+<p class="lab" style="left:600px;top:450px;width:160px;color:#00767B">← drip loops</p>
+</div>
+<div class="grow stack">
+<ol class="steps">
+<li><b>USB-C:</b> a short panel-mount USB-C extension, so you can reprogram without opening the box.</li>
+<li><b>12 V:</b> a panel-mount DC jack, soldered to two wires that go to the L298N.</li>
+<li><b>Pump and soil sensor:</b> each cable through a cable gland in the bottom. Tighten the gland’s nut to grip it.</li>
+<li><b>DHT22:</b> stick it to the outside with a 3M pad. Its cable goes through a small hole.</li>
+</ol>
+<div class="why"><h3>Why</h3><p class="ctext">Entries underneath plus drip loops keep water out. Glands also stop a tug on a cable from pulling a joint apart inside.</p></div>
+</div>
+</div>
+<aside>The soil sensor’s cable is short: extend it with about 1 m of 3-core cable, soldering each joint and covering it with heat-shrink. The analog reading travels that far without trouble. Give the pump a 2-pin plug-and-socket on its cable so you can unplug it to refill or clean the tank.</aside>
+</section>
+<section id="boxParts" class="alt">
+<div class="prog"></div><div class="progbar" style="width:1569px"></div>
+<p class="eyebrow">Step 33 of 35 · Package it</p>
+<h2 style="margin-bottom:24px">Packaging parts and build order</h2>
+<div class="row" style="gap:56px">
+<div style="width:1000px">
+<table style="font-size:24px">
+<tr class="hd"><th style="width:52%">Search for</th><th>What it’s for</th></tr>
+<tr><td>ABS project box, clear lid, about 200 × 120 × 75 mm</td><td>Holds everything; you can see the LED</td></tr>
+<tr><td>Half-size solderable breadboard</td><td>Permanent copy of your breadboard</td></tr>
+<tr><td>2.54 mm male header pins</td><td>Plug-in points for the two sensors</td></tr>
+<tr><td>M3 nylon standoff kit</td><td>Raises the GIGA and L298N off the floor</td></tr>
+<tr><td>Panel-mount DC jack, 5.5 × 2.5 mm</td><td>Adapter plugs into the box wall</td></tr>
+<tr><td>Short USB-C panel-mount extension</td><td>Reprogram without opening the box</td></tr>
+<tr><td>PG7 cable glands</td><td>Sealed entries for pump and soil cables</td></tr>
+<tr><td>3-core cable, 1 m, and heat-shrink tube</td><td>Extends the soil sensor to the pot</td></tr>
+</table>
+<p class="small soft mt"><b>3D printing (optional):</b> print just a flat base plate with holes for the standoffs, then screw it into the box. A whole printed box is a long print and harder to seal.</p>
+</div>
+<div class="grow stack">
+<h3>Build order</h3>
+<ol class="steps">
+<li>Everything working on the bench first (Steps 22–29).</li>
+<li>Mark and drill the holes; file them smooth.</li>
+<li>Fit standoffs, then screw in the GIGA and L298N.</li>
+<li>Solder the board (Step 31) and fit the panel parts.</li>
+<li>Run the cables through the glands; leave some slack inside.</li>
+<li>Re-check against Step 21, then re-run the tests in Steps 22–24 <b>before</b> closing the lid.</li>
+</ol>
+</div>
+</div>
+<aside>Drill the holes with the box empty and on a scrap of wood. A stepped drill bit makes clean round holes in plastic for the jack and the glands; check the hole size on each part’s listing. Re-run the pump test sketch from Step 24 to make sure the pump still runs after packaging.</aside>
+</section>
 <section id="fixes">
-<div class="prog"></div><div class="progbar" style="width:1610px"></div>
-<p class="eyebrow">Step 30 of 31 · Fix</p>
+<div class="prog"></div><div class="progbar" style="width:1616px"></div>
+<p class="eyebrow">Step 34 of 35 · Fix</p>
 <h2>If something isn’t working</h2>
 <table style="font-size:24px">
 <tr class="hd"><th style="width:30%">Problem</th><th>Try this (both supplies unplugged before rewiring)</th></tr>
@@ -1304,7 +1487,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 </section>
 <section id="next">
 <div class="prog"></div><div class="progbar" style="width:1664px"></div>
-<p class="eyebrow">Step 31 of 31 · Grow</p>
+<p class="eyebrow">Step 35 of 35 · Grow</p>
 <h2>Where to take it next</h2>
 <div class="cols3">
 <div class="card rise" style="--i:0"><x-icon name="Users" class="icon"></x-icon><h3>A second plant</h3><p class="ctext">Your second pump goes on the L298N’s channel B (IN3, IN4, OUT3/OUT4), with a second soil sensor on A1.</p></div>
