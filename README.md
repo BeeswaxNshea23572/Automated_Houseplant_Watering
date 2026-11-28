@@ -5,7 +5,7 @@ Two beginner slide decks for the Arduino GIGA R1, plus every sketch they use.
 | Deck | What it covers |
 |---|---|
 | **GIGA R1 for Beginners** (`decks/giga-basics`) | What a microcontroller is, a tour of the board, voltage, current and resistance, resistors, LEDs, breadboards, the Arduino IDE, and three starter projects. |
-| **GIGA Plant Watering Build** (`decks/plant-watering`) | A 35-step build of an automatic house-plant waterer, ending with packaging it in a box: capacitive soil sensor v2.0, DHT22, L298N motor driver and a Kamoer 12 V peristaltic pump. |
+| **GIGA Plant Watering Build** (`decks/plant-watering`) | A 36-step build of an automatic house-plant waterer, ending with packaging the electronics in a black project box with the water kept separate: capacitive soil sensor v2.0, DHT22, L298N motor driver and a Kamoer 12 V peristaltic pump. |
 
 ## Viewing the decks
 
