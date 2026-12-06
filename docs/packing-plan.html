@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GIGA Watering Packing Plan</title>
+<style>
+:root {
+  --bg: #F6F4EE; --panel: #FCFBF7; --line: #DDD7C8; --ink: #14272A; --soft: #4A5A5C;
+  --accent: #00767B; --accent-tint: #D6EDEC; --warn: #FBE3D0; --edge: #6B7B7D;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0F1E21; --panel: #152A2E; --line: #2C4A4F; --ink: #E6EFED; --soft: #A9C2BF;
+          --accent: #4FC3C8; --accent-tint: #173F43; --warn: #4A2F1C; --edge: #8FA5A8; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 32px 16px 80px; }
+h1 { font-size: 2rem; margin: 0 0 4px; }
+h2 { font-size: 1.35rem; margin: 48px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+h3 { font-size: 1.05rem; margin: 24px 0 6px; }
+.sub { color: var(--soft); margin: 0 0 24px; }
+.step { color: var(--accent); font-weight: 700; font-size: .85rem; letter-spacing: .05em; text-transform: uppercase; display: block; }
+nav { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 20px; }
+nav ol { margin: 0; padding-left: 20px; columns: 2; column-gap: 32px; }
+nav a { color: var(--accent); }
+.note, .warn { border-radius: 10px; padding: 12px 16px; margin: 12px 0; }
+.note { background: var(--panel); border: 1px solid var(--line); }
+.warn { background: var(--warn); }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: .95rem; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: var(--panel); }
+td.blank { min-width: 90px; border-bottom: 1px dashed var(--soft); }
+figure { margin: 16px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+figure svg { width: 100%; height: auto; display: block; }
+figcaption { color: var(--soft); font-size: .9rem; margin-top: 6px; }
+svg text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+.checks { list-style: none; padding-left: 0; }
+.checks li { margin: 6px 0; }
+.checks input { margin-right: 8px; transform: scale(1.15); }
+@media (max-width: 600px) { nav ol { columns: 1; } }
+@media print { nav { display: none; } h2 { break-after: avoid; } figure, table { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+<h1>GIGA Watering Packing Plan</h1>
+<p class="sub">Arduino GIGA R1 · automatic plant watering. How to move the bench build into one nice-looking box that sits next to the plants.</p>
+<div class="note"><b>In short:</b> a black ABS box keeps the electronics dry, and a wooden cover (or an Etsy wood enclosure) makes it look good. The pump mounts through the wall with its head outside. One 12 V adapter powers everything. The soil sensor gets a cable of at least 2 ft (1 m planned), sealed at the sensor end.</div>
+
+<nav><ol>
+<li><a href="#goal">Goal and constraints</a></li>
+<li><a href="#concept">Box concept</a></li>
+<li><a href="#choice">Box choice and looks</a></li>
+<li><a href="#holes">Holes and openings</a></li>
+<li><a href="#layout">Inside layout</a></li>
+<li><a href="#vin">Powering the GIGA from 12 V</a></li>
+<li><a href="#cable">Soil sensor cable</a></li>
+<li><a href="#water">Waterproofing</a></li>
+<li><a href="#shop">Shopping list</a></li>
+<li><a href="#measure">Measurements needed</a></li>
+<li><a href="#order">Build order</a></li>
+</ol></nav>
+
+<h2 id="goal"><span class="step">Part 1</span>Goal and constraints</h2>
+<p>One box holds every electronic part. Only sealed cables and the pump's tubing come out, and one 12 V adapter powers everything.</p>
+<ul>
+<li><b>Dry electronics:</b> the GIGA, L298N, sensor board and every Dupont joint stay inside the box.</li>
+<li><b>Tubing outside:</b> the pump head and both tubing adaptors sit outside the wall, so a leak or a tubing change never opens the box.</li>
+<li><b>One supply:</b> the 12 V 3 A adapter runs the pump and the GIGA. The laptop is only for reprogramming.</li>
+<li><b>Longer soil cable:</b> at least 2 ft (60 cm) from box to pot; 1 m (3.3 ft) planned.</li>
+<li><b>Looks nice:</b> it sits beside the plants, so it should look like furniture, not lab gear.</li>
+<li><b>Simple:</b> a bought box, a drill, a few glands. A 3D print is optional.</li>
+</ul>
+
+<h2 id="concept"><span class="step">Part 2</span>Box concept</h2>
+<p>The pump mounts through a side wall on its own bracket: the motor sits inside the box and the pump head with its two tubing barbs sits outside.</p>
+<ul>
+<li><b>Inside:</b> GIGA R1, L298N, the soldered sensor board, the pump motor, and all wiring.</li>
+<li><b>Through the wall, sealed:</b> the soil-sensor cable, the DHT22 cable, 12 V in, and a USB-C extension for reprogramming.</li>
+<li><b>Outside:</b> the pump head and silicone tubing, the DHT22 (it reads room air, so it can't sit in the warm box), and the soil sensor in the pot.</li>
+<li><b>Water:</b> the bag or bottle sits in its own spot, apart from the box and lower than the pump. Tubing is the only link between them.</li>
+</ul>
+<p>Why this way: the pump is the only part that touches water. With its head outside, any drip from a barb or tube lands outside the box.</p>
+
+<h2 id="choice"><span class="step">Part 3</span>Box choice and looks</h2>
+<p>Use a black ABS project box about 250 × 150 × 100 mm for protection, and dress it in wood so it sits nicely beside the plants. The smaller 200 × 120 × 75 mm box is too cramped once the pump motor is inside.</p>
+<div class="tablewrap"><table>
+<tr><th>Option</th><th>Good</th><th>Watch out for</th></tr>
+<tr><td><b>Black ABS box inside a wooden cover</b> (recommended)</td><td>The ABS box keeps water out; a wooden crate, cachepot or Etsy cover makes it look like furniture</td><td>Leave the cover open at the back and over the vents; line its holes up with the pump, jack and USB</td></tr>
+<tr><td>Etsy wooden electronics enclosure</td><td>Finished wood look in one part; many sellers cut holes to your sizes</td><td>Wood alone isn't water-tight: seal it with oil or varnish, and send the seller your measurements (Part 10)</td></tr>
+<tr><td>Plain black ABS box</td><td>Cheapest, ready now, gasketed lid</td><td>Looks like lab gear; pick flat sides and a screw-down lid, no clear lid</td></tr>
+<tr><td>3D-printed box, same inside size</td><td>Pump mount, standoffs and vents printed in place; wood-fill or matte filament looks good</td><td>Walls ≥ 2.5 mm; solid infill at the pump mount; PETG over PLA near water and warmth</td></tr>
+</table></div>
+<p>Wood, ABS and PETG all let Wi-Fi through. A metal box or metal cover would block it.</p>
+<div class="note"><b>Etsy search terms:</b> “wooden electronics enclosure custom”, “wood project box with lid”, “wooden cachepot box”. <b>Amazon / home store:</b> “small wooden crate”, “wooden planter box rectangular”: anything about 280 × 180 × 130 mm inside fits over the ABS box.</div>
+
+<h2 id="holes"><span class="step">Part 4</span>Holes and openings</h2>
+<p>Six openings. Every cable enters from below, so water runs off instead of in.</p>
+<div class="tablewrap"><table>
+<tr><th>Opening</th><th>Where</th><th>For</th><th>Size</th></tr>
+<tr><td>Pump motor hole + 2 bracket screw holes</td><td>Side wall, lower half</td><td>Pump: motor in, head out</td><td>Motor diameter + 1 mm; screws at the bracket spacing (measure)</td></tr>
+<tr><td>Cable gland (PG7)</td><td>Underneath</td><td>Soil sensor cable</td><td>12.5 mm hole</td></tr>
+<tr><td>Cable gland (PG7) or grommet</td><td>Underneath</td><td>DHT22 cable</td><td>12.5 mm hole</td></tr>
+<tr><td>Panel DC jack</td><td>Side, opposite the pump</td><td>12 V in</td><td>Per the jack (often 8 or 11 mm)</td></tr>
+<tr><td>USB-C panel extension</td><td>Side, opposite the pump</td><td>Reprogramming from the laptop</td><td>Per the extension's flange</td></tr>
+<tr><td>Vent slots</td><td>High on the side, under the lid's lip</td><td>L298N heat out</td><td>2–3 slots, 3 × 25 mm</td></tr>
+</table></div>
+<p>Drill small pilot holes first, then step up with a step drill bit. Plastic cracks if you start big. If you use a wooden cover, cut matching openings in it for the pump head, jack, USB and vents.</p>
+
+<h2 id="layout"><span class="step">Part 5</span>Inside layout</h2>
+<p>The pump motor takes the left end, the GIGA and sensor board the top, and the L298N sits under the vents with the VIN switch beside it.</p>
+<figure>
+<svg viewBox="0 0 760 464" role="img" aria-label="Only the pump head and sealed cables leave the box" font-size="13">
+<text x="24" y="28" font-size="15" font-weight="600" fill="var(--ink)">Only the pump head and sealed cables leave the box</text>
+<text x="24" y="48" font-size="11.5" fill="var(--soft)">Top view, lid off, not to scale</text>
+<rect x="140" y="88" width="480" height="300" rx="8" fill="none" stroke="var(--edge)" stroke-width="2"/>
+<text x="156" y="112" font-size="11.5" fill="var(--soft)">Black ABS box, about 250 × 150 × 100 mm</text>
+<g stroke="var(--edge)" stroke-width="3"><line x1="320" y1="88" x2="350" y2="88"/><line x1="365" y1="88" x2="395" y2="88"/><line x1="410" y1="88" x2="440" y2="88"/></g>
+<text x="380" y="78" text-anchor="middle" font-size="11.5" fill="var(--soft)">vent slots, high on the wall</text>
+<rect x="32" y="192" width="108" height="72" rx="8" fill="var(--accent-tint)" stroke="var(--accent)" stroke-width="2"/>
+<text x="86" y="222" text-anchor="middle" font-weight="600" fill="var(--ink)">Pump head</text>
+<text x="86" y="240" text-anchor="middle" font-size="11.5" fill="var(--ink)">tubing barbs</text>
+<text x="32" y="296" font-size="11.5" fill="var(--soft)">Water bag sits</text>
+<text x="32" y="312" font-size="11.5" fill="var(--soft)">apart and lower</text>
+<g fill="none" stroke="var(--edge)" stroke-width="1.25">
+<rect x="156" y="200" width="120" height="56" rx="8"/>
+<rect x="300" y="128" width="168" height="96" rx="8"/>
+<rect x="484" y="128" width="120" height="64" rx="8"/>
+<rect x="300" y="256" width="140" height="72" rx="8"/>
+<rect x="484" y="256" width="120" height="48" rx="8"/>
+<rect x="612" y="160" width="16" height="20"/>
+<rect x="612" y="330" width="16" height="20"/>
+<circle cx="360" cy="388" r="6"/><circle cx="560" cy="388" r="6"/>
+<line x1="360" y1="394" x2="360" y2="420"/><line x1="560" y1="394" x2="560" y2="420"/>
+</g>
+<text x="216" y="224" text-anchor="middle" font-weight="600" fill="var(--ink)">Pump motor</text>
+<text x="216" y="242" text-anchor="middle" font-size="11.5" fill="var(--soft)">on its bracket</text>
+<text x="384" y="168" text-anchor="middle" font-weight="600" fill="var(--ink)">GIGA R1</text>
+<text x="384" y="186" text-anchor="middle" font-size="11.5" fill="var(--soft)">on standoffs</text>
+<text x="544" y="154" text-anchor="middle" font-weight="600" fill="var(--ink)">Sensor board</text>
+<text x="544" y="172" text-anchor="middle" font-size="11.5" fill="var(--soft)">sensors plug in</text>
+<text x="370" y="286" text-anchor="middle" font-weight="600" fill="var(--ink)">L298N</text>
+<text x="370" y="304" text-anchor="middle" font-size="11.5" fill="var(--soft)">drives the pump</text>
+<text x="544" y="284" text-anchor="middle" font-weight="600" fill="var(--ink)">VIN switch</text>
+<text x="640" y="174" font-size="11.5" fill="var(--ink)">12 V adapter in</text>
+<text x="640" y="344" font-size="11.5" fill="var(--ink)">USB-C extension</text>
+<text x="360" y="440" text-anchor="middle" font-size="11.5" fill="var(--ink)">Soil sensor, to the pot</text>
+<text x="560" y="440" text-anchor="middle" font-size="11.5" fill="var(--ink)">DHT22, in room air</text>
+</svg>
+<figcaption>Both sensor cables leave through glands in the floor; power and USB enter on the wall opposite the pump, away from any drips.</figcaption>
+</figure>
+
+<h2 id="vin"><span class="step">Part 6</span>Powering the GIGA from 12 V</h2>
+<p>No new power part is needed: the GIGA's <b>VIN</b> pin accepts 6–24 V, so it can take 12 V straight from the L298N's screw terminals.</p>
+<ol>
+<li>Red wire: L298N <b>12V</b> screw → a small switch (or 2-pin plug) → GIGA <b>VIN</b>.</li>
+<li>Black wire: L298N <b>GND</b> screw → GIGA <b>GND</b>. The GND rail already joins them; a direct wire is sturdier.</li>
+<li>Use 22 AWG wire and crimp or solder both ends. No Dupont on the 12 V line.</li>
+</ol>
+<div class="warn"><b>Disconnect when the laptop is plugged in.</b> Turn the switch off (or pull the plug) before connecting USB-C, so the laptop and the adapter never feed the board together. Reprogram, unplug USB, then switch VIN back on.</div>
+<p>The build deck's rule “never use VIN” was written for USB-only power. Once this is wired it becomes “VIN only from the 12 V screw, through the switch.” The L298N's <b>5V</b> pin still connects to nothing.</p>
+
+<h2 id="cable"><span class="step">Part 7</span>Soil sensor cable</h2>
+<p>The cable must be at least 2 ft (60 cm). A 1 m (3.3 ft) extension clears that with slack for a drip loop, and the only joint outside the box is the sensor's own plug, which gets sealed.</p>
+<div class="tablewrap"><table>
+<tr><th>Way</th><th>How</th><th>Good</th><th>Watch out for</th></tr>
+<tr><td>Plug-in extension (simplest)</td><td>Search “JST PH2.0 3 pin extension cable 1m”</td><td>No soldering; easy to swap sensors</td><td>Check the sensor's plug is 2.0 mm pitch (PH2.0) before buying</td></tr>
+<tr><td>Soldered splice</td><td>Cut the sensor cable, solder in 1 m of 3-core 22 AWG cable, heat-shrink each joint</td><td>Strongest, smallest joint</td><td>Match the colours: VCC, GND, AOUT</td></tr>
+</table></div>
+<p>A 1 m cable at 3.3 V reads the same as the short one. Recheck the air reading (about 855) once after fitting it.</p>
+
+<h2 id="water"><span class="step">Part 8</span>Waterproofing</h2>
+<p>Seal the sensor's exposed metal with a thin coat plus heat-shrink rather than hot glue alone. Hot glue works, but it peels off the board over time.</p>
+<h3>Soil sensor top (above the white line)</h3>
+<ol>
+<li>Plug the cable in first.</li>
+<li>Paint the chip, the parts and the cut board edges with clear nail polish or conformal coating. Two thin coats; let each dry.</li>
+<li>Slide adhesive-lined 3:1 heat-shrink over the top of the sensor and the plug, and shrink it with a heat gun or a hair dryer on high.</li>
+<li>Keep everything below the white line bare. That part goes in the soil.</li>
+</ol>
+<p>Simpler option: a blob of hot glue over the plug and parts, kept above the line. Redo it if it lifts.</p>
+<h3>Everything else</h3>
+<ul>
+<li>Dupont joints only inside the box. Outside, every joint is soldered or a sealed plug.</li>
+<li>Cables enter from underneath through glands, with a drip loop (a U-bend lower than the hole) so water drips off before it reaches the box.</li>
+<li>The water bag sits lower than the pump, so a split tube drains back instead of siphoning across the shelf.</li>
+<li>Stand the box (and its wooden cover) on small feet or a tray, so a spill around the pots doesn't soak into the bottom.</li>
+</ul>
+
+<h2 id="shop"><span class="step">Part 9</span>Shopping list</h2>
+<p>Search terms are for Amazon unless noted. Check sizes against your measurements (Part 10) before ordering.</p>
+<div class="tablewrap"><table>
+<tr><th>Part</th><th>Search for</th><th>Qty</th><th>Notes</th></tr>
+<tr><td>Project box</td><td>“black ABS project box 250x150x100”</td><td>1</td><td>Replaces the 200 × 120 × 75 on the earlier list</td></tr>
+<tr><td>Wooden cover (looks)</td><td>Etsy: “wooden electronics enclosure custom” or “wooden cachepot box”; Amazon: “small wooden crate”</td><td>1</td><td>Optional; about 280 × 180 × 130 mm inside to fit over the box</td></tr>
+<tr><td>Cable glands</td><td>“PG7 cable gland nylon black”</td><td>1 pack</td><td>Fits 3–6.5 mm cable</td></tr>
+<tr><td>Soil cable extension</td><td>“JST PH2.0 3 pin extension cable 1m”</td><td>1</td><td>Or 1 m of 3-core 22 AWG cable to splice</td></tr>
+<tr><td>Adhesive heat-shrink</td><td>“adhesive lined heat shrink 3:1”</td><td>1 kit</td><td>For the sensor top and splices</td></tr>
+<tr><td>Conformal coat</td><td>“conformal coating pen” or clear nail polish</td><td>1</td><td>For the sensor electronics</td></tr>
+<tr><td>VIN switch</td><td>“mini toggle switch SPST 12V”</td><td>1</td><td>Or a 2-pin JST connector as a pull-apart plug</td></tr>
+<tr><td>Panel DC jack</td><td>“5.5x2.5 panel mount DC jack”</td><td>1</td><td>Matches the adapter's plug; replaces the loose screw-terminal jack</td></tr>
+<tr><td>USB-C panel extension</td><td>“USB C panel mount extension cable 30cm”</td><td>1</td><td>Data-capable, not charge-only</td></tr>
+<tr><td>Standoffs</td><td>“M3 nylon standoff kit”</td><td>1 kit</td><td>Lift the GIGA and L298N off the floor</td></tr>
+<tr><td>Solderable board</td><td>“solderable breadboard half size”</td><td>1</td><td>Replaces the breadboard in the box</td></tr>
+<tr><td>Headers</td><td>“male female pin header 2.54mm”</td><td>1 pack</td><td>So the cables plug into the solder board</td></tr>
+<tr><td>22 AWG wire</td><td>“22 AWG silicone wire red black”</td><td>1</td><td>12 V to VIN, and GND</td></tr>
+</table></div>
+
+<h2 id="measure"><span class="step">Part 10</span>Measurements needed</h2>
+<p>Four numbers decide the pump hole and the box size. Measure in mm and write them in (or print this page). An Etsy seller will need these too.</p>
+<div class="tablewrap"><table>
+<tr><th>Measurement</th><th>Used for</th><th>Value (mm)</th></tr>
+<tr><td>Pump motor diameter</td><td>Size of the wall hole</td><td class="blank"></td></tr>
+<tr><td>Bracket screw hole spacing, centre to centre</td><td>The two screw holes</td><td class="blank"></td></tr>
+<tr><td>Pump length from bracket to motor end</td><td>Room needed inside</td><td class="blank"></td></tr>
+<tr><td>Box inside length × width × height</td><td>Checking the layout fits</td><td class="blank"></td></tr>
+</table></div>
+
+<h2 id="order"><span class="step">Part 11</span>Build order</h2>
+<p>Test on the bench first, then box it. You can undo each step until you drill the holes.</p>
+<ul class="checks">
+<li><label><input type="checkbox">Finish the bench build and run the pump test on 12 V (build deck Step 24)</label></li>
+<li><label><input type="checkbox">Measure the pump and the box (Part 10)</label></li>
+<li><label><input type="checkbox">Lay the parts in the box, mark the holes, drill pilots, then step up</label></li>
+<li><label><input type="checkbox">Mount the pump through the wall and fit the standoffs</label></li>
+<li><label><input type="checkbox">Solder the sensor board: 3V3 and GND rails, A0 and pin 2 lines, headers for the cables</label></li>
+<li><label><input type="checkbox">Fit the panel DC jack, USB-C extension and glands</label></li>
+<li><label><input type="checkbox">Extend and seal the soil sensor cable</label></li>
+<li><label><input type="checkbox">Wire 12 V to VIN through the switch, and GND to GND</label></li>
+<li><label><input type="checkbox">Check every wire against build deck Step 21 before power</label></li>
+<li><label><input type="checkbox">Re-run the sensor test and pump test from inside the box</label></li>
+<li><label><input type="checkbox">Cut the wooden cover's openings, fit it, and run the watering program</label></li>
+</ul>
+</main>
+</body>
+</html>
