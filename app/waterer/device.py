@@ -1,0 +1,308 @@
+"""Talking to the GIGA over Wi-Fi, plus a simulated GIGA for trying the app without hardware.
+
+Both expose the same async methods: status, events, config, hold, run, stop, reset.
+"""
+
+import math
+import random
+import time
+
+import httpx
+
+
+class Clock:
+    """Wall-clock time, optionally sped up (simulator only)."""
+
+    def __init__(self, speed=1.0, start=None):
+        self.speed = speed
+        self.real0 = time.time()
+        self.t0 = start if start is not None else self.real0
+
+    def now(self):
+        return self.t0 + (time.time() - self.real0) * self.speed
+
+
+class ManualClock:
+    """A clock you set by hand, for generating history quickly."""
+
+    speed = 1.0
+
+    def __init__(self, t):
+        self.t = t
+
+    def now(self):
+        return self.t
+
+
+class DeviceError(Exception):
+    pass
+
+
+class HttpDevice:
+    """The real GIGA. Every call is a short HTTP GET to the sketch's tiny web server."""
+
+    def __init__(self, host, key=""):
+        self.host = host.strip()
+        self.key = key
+        self.client = httpx.AsyncClient(timeout=httpx.Timeout(3.0, connect=2.0))
+
+    @property
+    def base(self):
+        h = self.host
+        return h if h.startswith("http") else f"http://{h}"
+
+    async def _get(self, path, **params):
+        if self.key:
+            params["k"] = self.key
+        try:
+            r = await self.client.get(self.base + path, params=params)
+        except httpx.HTTPError as e:
+            raise DeviceError(f"can't reach the GIGA at {self.host}: {e.__class__.__name__}") from e
+        if r.status_code == 403:
+            raise DeviceError("the GIGA refused the key: check the key in Settings matches API_KEY")
+        if r.status_code != 200:
+            raise DeviceError(f"GIGA answered {r.status_code}")
+        return r.json()
+
+    async def status(self):
+        return await self._get("/status")
+
+    async def events(self, since):
+        return await self._get("/events", since=since)
+
+    async def config(self, **cfg):
+        params = {}
+        for k, v in cfg.items():
+            if isinstance(v, bool):
+                v = int(v)
+            params[k] = v
+        return await self._get("/config", **params)
+
+    async def hold(self, direction=1, speed=None):
+        p = {"dir": -1 if direction < 0 else 1}
+        if speed:
+            p["speed"] = int(speed)
+        return await self._get("/hold", **p)
+
+    async def run(self, ms, direction=1):
+        return await self._get("/run", ms=int(ms), dir=-1 if direction < 0 else 1)
+
+    async def stop(self):
+        return await self._get("/stop")
+
+    async def reset(self):
+        return await self._get("/reset")
+
+    async def close(self):
+        await self.client.aclose()
+
+
+# ---------------------------------------------------------------------------- simulator
+
+STATE_NAMES = ["wet", "dry_wait", "watering", "soak", "lockout"]
+WET, DRY_WAIT, WATERING, SOAK, LOCKOUT = range(5)
+
+
+class SimPlant:
+    """A made-up pot: dries faster when warm and dry air, slower in humid air; watering wets it."""
+
+    AIR, WATER = 855.0, 317.0
+
+    def __init__(self, seed=1):
+        self.rng = random.Random(seed)
+        self.soil = 470.0
+        self.pending = 0.0           # water still soaking in (counts)
+        self.true_per_s = 6.0        # counts per second of pumping at full speed
+
+    def env(self, t):
+        lt = time.localtime(t)
+        hour = lt.tm_hour + lt.tm_min / 60
+        doy = lt.tm_yday
+        season = math.sin(2 * math.pi * (doy - 110) / 365)          # warm mid-summer
+        temp = 21 + 4 * season + 3 * math.sin(2 * math.pi * (hour - 9) / 24)
+        hum = 50 - 8 * season - 10 * math.sin(2 * math.pi * (hour - 9) / 24)
+        # slow weather swings over a few days
+        weather = math.sin(t / (3.3 * 86400)) + 0.5 * math.sin(t / (1.7 * 86400))
+        rain = math.sin(t / (2.1 * 86400) + 1.3) + 0.6 * math.sin(t / (0.9 * 86400))   # humid spells
+        temp += 1.5 * weather
+        hum += -3 * weather + 9 * rain
+        return temp, max(15.0, min(95.0, hum))
+
+    def drying_rate(self, temp, hum):
+        """counts per hour"""
+        level = max(0.05, (self.AIR - self.soil) / (self.AIR - self.WATER))
+        return 7.0 * (1 + 0.07 * (temp - 21)) * (1.25 - 0.9 * hum / 100) * level ** 0.6
+
+    def step(self, t, dt, pump_speed_fwd):
+        temp, hum = self.env(t)
+        self.soil += self.drying_rate(temp, hum) * dt / 3600
+        if pump_speed_fwd > 0:
+            self.pending += self.true_per_s * pump_speed_fwd / 255 * dt
+        absorbed = self.pending * (1 - math.exp(-dt / 360))
+        self.pending -= absorbed
+        self.soil = max(self.WATER + 25, min(self.AIR, self.soil - absorbed))
+
+    def read(self, t):
+        temp, hum = self.env(t)
+        return (self.soil + self.rng.gauss(0, 2.5),
+                temp + self.rng.gauss(0, 0.15), hum + self.rng.gauss(0, 0.8))
+
+
+class SimGiga:
+    """The sketch's logic ported to Python, running against SimPlant."""
+
+    def __init__(self, clock, seed=1):
+        self.clock = clock
+        self.plant = SimPlant(seed)
+        self.boot = clock.now()
+        self.t = self.boot
+        self.cfg = {"dry": 640, "hold_ms": 0, "pump_ms": 30000, "soak_ms": 300000, "speed": 255,
+                    "max_temp": 35.0, "max_tries": 3, "auto": True}
+        self.state = WET
+        self.dry_since = 0
+        self.soak_start = 0
+        self.tries = 0
+        self.pumping = False
+        self.src = "-"
+        self.dir = 1
+        self.pump_start = 0
+        self.pump_until = 0
+        self.soil_at_start = 0
+        self.speed_now = 0
+        self.evlog = []
+        self.seq = 0
+        self.soil, self.temp, self.hum = self.plant.read(self.t)
+
+    def ms(self, t=None):
+        return int(((self.t if t is None else t) - self.boot) * 1000)
+
+    # -- pump
+    def _start(self, direction, speed, dur_ms, src):
+        if self.pumping:
+            self._stop()
+        self.pumping, self.src, self.dir = True, src, (1 if direction >= 0 else -1)
+        self.pump_start = self.ms()
+        self.pump_until = self.pump_start + dur_ms
+        self.soil_at_start = int(self.soil)
+        self.speed_now = speed
+
+    def _stop(self, at_ms=None):
+        if not self.pumping:
+            return
+        end = self.ms() if at_ms is None else at_ms
+        self.seq += 1
+        self.evlog.append({"seq": self.seq, "end_ms": end, "dur_ms": end - self.pump_start, "dir": self.dir,
+                            "src": self.src, "soil_before": self.soil_at_start})
+        self.evlog = self.evlog[-16:]
+        self.pumping, self.src = False, "-"
+
+    # -- control loop, same as the sketch
+    def _control(self):
+        c, now = self.cfg, self.ms()
+        dry = self.soil > c["dry"]
+        wet = self.soil < c["dry"] - 15
+        hot = self.temp is not None and self.temp > c["max_temp"]
+        if self.state == WET:
+            if dry:
+                self.state, self.dry_since = DRY_WAIT, now
+        elif self.state == DRY_WAIT:
+            if wet:
+                self.state, self.tries = WET, 0
+            elif c["auto"] and not hot and not self.pumping and now - self.dry_since >= c["hold_ms"]:
+                self._start(1, c["speed"], c["pump_ms"], "A")
+                self.tries, self.state = 1, WATERING
+        elif self.state == WATERING:
+            if not self.pumping or self.src != "A":
+                self.state, self.soak_start = SOAK, now
+        elif self.state == SOAK:
+            if now - self.soak_start >= c["soak_ms"]:
+                if not dry:
+                    self.state, self.tries = WET, 0
+                elif self.tries >= c["max_tries"]:
+                    self.state = LOCKOUT
+                elif c["auto"] and not hot and not self.pumping:
+                    self._start(1, c["speed"], c["pump_ms"], "A")
+                    self.tries += 1
+                    self.state = WATERING
+                else:
+                    self.state, self.dry_since = DRY_WAIT, now
+        elif self.state == LOCKOUT:
+            if wet:
+                self.state, self.tries = WET, 0
+
+    def advance(self, until=None):
+        until = self.clock.now() if until is None else until
+        while self.t < until:
+            step = 1.0 if self.pumping else 10.0
+            step = min(step, until - self.t)
+            fwd = self.speed_now if (self.pumping and self.dir > 0) else 0
+            self.plant.step(self.t, step, fwd)
+            self.t += step
+            if self.pumping and self.ms() >= self.pump_until:
+                self._stop(self.pump_until)
+            if self.pumping and self.src == "H" and self.ms() - self.pump_start > 60000 * self.clock.speed:
+                self._stop()
+            s, tt, h = self.plant.read(self.t)
+            self.soil = s if self.soil is None else 0.7 * self.soil + 0.3 * s
+            self.temp, self.hum = tt, h
+            self._control()
+
+    def _status(self):
+        now = self.ms()
+        return {
+            "id": "giga-waterer", "fw": "sim/1.0", "uptime_ms": now,
+            "soil": round(self.soil, 1), "soil_raw": int(self.soil), "temp": round(self.temp, 2),
+            "hum": round(self.hum, 1), "state": STATE_NAMES[self.state], "dry": self.soil > self.cfg["dry"],
+            "dry_for_ms": now - self.dry_since if self.state == DRY_WAIT else 0, "tries": self.tries,
+            "pumping": self.pumping, "pump_src": self.src, "pump_dir": self.dir,
+            "pump_left_ms": max(0, self.pump_until - now) if self.pumping else 0,
+            "last_seq": self.seq, "rssi": -55, "cfg": dict(self.cfg),
+        }
+
+    # -- the same API as HttpDevice
+    async def status(self):
+        self.advance()
+        return self._status()
+
+    async def events(self, since):
+        self.advance()
+        return {"uptime_ms": self.ms(), "events": [e for e in self.evlog if e["seq"] > since]}
+
+    async def config(self, **cfg):
+        self.advance()
+        for k, v in cfg.items():
+            if k in self.cfg:
+                self.cfg[k] = bool(int(v)) if k == "auto" else type(self.cfg[k])(v)
+        if not self.cfg["auto"] and self.pumping and self.src == "A":
+            self._stop()
+        return self._status()
+
+    async def hold(self, direction=1, speed=None):
+        self.advance()
+        d = -1 if direction < 0 else 1
+        if self.pumping and self.src == "H" and self.dir == d:
+            if self.ms() - self.pump_start < 60000 * self.clock.speed:
+                self.pump_until = self.ms() + int(700 * self.clock.speed)
+        else:
+            self._start(d, speed or self.cfg["speed"], int(700 * self.clock.speed), "H")
+        return self._status()
+
+    async def run(self, ms, direction=1):
+        self.advance()
+        self._start(direction, self.cfg["speed"], int(min(ms, 120000)), "M")
+        return self._status()
+
+    async def stop(self):
+        self.advance()
+        self._stop()
+        return self._status()
+
+    async def reset(self):
+        self.advance()
+        self.tries = 0
+        self.state = DRY_WAIT if self.soil > self.cfg["dry"] else WET
+        self.dry_since = self.ms()
+        return self._status()
+
+    async def close(self):
+        pass

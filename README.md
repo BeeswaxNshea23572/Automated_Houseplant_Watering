@@ -15,6 +15,16 @@ Two beginner slide decks for the Arduino GIGA R1, plus every sketch they use.
 - **Packing plan:** `docs/packing-plan.html` covers boxing the build: box choice, holes, layout, 12 V to VIN, the longer soil-sensor cable, waterproofing and a shopping list.
 - **Rebuild after editing:** `python3 tools/build_html.py`
 
+## Laptop app (GIGA Waterer dashboard)
+
+`app/` is a dashboard for Ubuntu and macOS that talks to the GIGA over your Wi-Fi: live and history charts, correlation plots, a drying model that refits itself, hold-to-pump and reverse controls, feedback that the model learns from, and an alert when pumping doesn't wet the soil. Try it without hardware:
+
+```bash
+cd app && ./run.sh --sim
+```
+
+Setup and details: **[app/README.md](app/README.md)**.
+
 ## Sketches
 
 Open any `.ino` file in the Arduino IDE (board: **Arduino Giga R1**, from the *Arduino Mbed OS Giga Boards* package).
@@ -30,6 +40,7 @@ Open any `.ino` file in the Arduino IDE (board: **Arduino Giga R1**, from the *A
 | `sketches/dht22_test` | Watering: step 23 (needs *DHT sensor library* by Adafruit) |
 | `sketches/sensor_test` | Both sensors at once (soil + DHT22), USB only |
 | `sketches/plant_watering` | Watering: steps 26 to 28 (the final program) |
+| `sketches/plant_watering_wifi` | The final program plus Wi-Fi, for the laptop app (copy `arduino_secrets.example.h` to `arduino_secrets.h` first) |
 
 ## Build status
 
@@ -63,5 +74,6 @@ decks/<name>/deck.css     shared styles
 decks/<name>/slides/*.html one <section> per slide
 dist/                     built standalone viewers
 sketches/                 Arduino sketches
+app/                      laptop dashboard (Python, runs on Ubuntu and macOS)
 tools/build_html.py       builds dist/
 ```

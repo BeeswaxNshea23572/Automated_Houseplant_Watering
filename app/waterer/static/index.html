@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GIGA Waterer</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2c-1.6 2.2-2.4 3.4-2.4 4.4a2.4 2.4 0 0 0 4.8 0c0-1-.8-2.2-2.4-4.4z' fill='%2300767B'/><path d='M16 18v-8' stroke='%233E8E4F' stroke-width='1.8'/><path d='M16 13c1-4 5-6 9-5-1 4-5 6-9 5zM16 15c-1-4-5-6-9-5 1 4 5 6 9 5z' fill='%233E8E4F'/><path d='M8 17h16v3.2H8zM9.5 20.2h13L21 29H11z' fill='%23C2662D'/></svg>">
+<link rel="stylesheet" href="/static/style.css">
+<script src="/plotly.min.js"></script>
+</head>
+<body>
+<header>
+  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2c-1.6 2.2-2.4 3.4-2.4 4.4a2.4 2.4 0 0 0 4.8 0c0-1-.8-2.2-2.4-4.4z" fill="var(--accent)"/><path d="M16 18v-8" stroke="var(--leaf)" stroke-width="1.8" stroke-linecap="round"/><path d="M16 13c1-4 5-6 9-5-1 4-5 6-9 5z" fill="var(--leaf)"/><path d="M16 15c-1-4-5-6-9-5 1 4 5 6 9 5z" fill="var(--leaf)"/><rect x="8" y="17" width="16" height="3.2" rx="1" fill="var(--pot)"/><path d="M9.5 20.2h13L21 29H11z" fill="var(--pot)"/></svg>
+  <h1>GIGA Waterer</h1>
+  <span id="conn" class="pill">connecting…</span>
+  <span id="simBadge" class="pill sim" hidden>simulator</span>
+  <span class="grow"></span>
+  <button id="openSettings" class="ghost">Settings</button>
+</header>
+
+<main>
+  <section id="alerts" hidden></section>
+
+  <section class="hero">
+    <div class="plantcard">
+      <svg id="plant" viewBox="0 0 200 232" role="img" aria-label="Plant whose leaves droop as the soil dries">
+        <g class="drops">
+          <path d="M70 4c-3 4-5 7-5 9a5 5 0 0 0 10 0c0-2-2-5-5-9z"/>
+          <path d="M100 0c-3 4-5 7-5 9a5 5 0 0 0 10 0c0-2-2-5-5-9z"/>
+          <path d="M130 4c-3 4-5 7-5 9a5 5 0 0 0 10 0c0-2-2-5-5-9z"/>
+        </g>
+        <g class="sway">
+          <path class="stem" d="M100 158C101 130 97 100 100 62"/>
+          <g class="leaf" style="--x:100px;--y:138px;--s:1;--k:1"><path d="M0 0C14-16 44-18 58-4 44 9 15 10 0 0Z"/><path class="vein" d="M3-1C20-6 38-7 54-4"/></g>
+          <g class="leaf" style="--x:100px;--y:124px;--s:-1;--k:.95"><path d="M0 0C14-16 44-18 58-4 44 9 15 10 0 0Z"/><path class="vein" d="M3-1C20-6 38-7 54-4"/></g>
+          <g class="leaf" style="--x:99px;--y:104px;--s:1;--k:.82;--b:28deg"><path d="M0 0C14-16 44-18 58-4 44 9 15 10 0 0Z"/><path class="vein" d="M3-1C20-6 38-7 54-4"/></g>
+          <g class="leaf" style="--x:99px;--y:88px;--s:-1;--k:.74;--b:30deg"><path d="M0 0C14-16 44-18 58-4 44 9 15 10 0 0Z"/><path class="vein" d="M3-1C20-6 38-7 54-4"/></g>
+          <g class="leaf" style="--x:100px;--y:64px;--s:1;--k:.5;--b:62deg"><path d="M0 0C14-16 44-18 58-4 44 9 15 10 0 0Z"/></g>
+          <g class="leaf" style="--x:100px;--y:64px;--s:-1;--k:.5;--b:62deg"><path d="M0 0C14-16 44-18 58-4 44 9 15 10 0 0Z"/></g>
+        </g>
+        <ellipse id="plantSoil" cx="100" cy="158" rx="46" ry="6"/>
+        <rect class="pot" x="50" y="154" width="100" height="16" rx="4"/>
+        <path class="pot" d="M58 170h84l-10 50a6 6 0 0 1-6 5H74a6 6 0 0 1-6-5z"/>
+        <path class="potshade" d="M58 170h84l-1.6 8H59.6z"/>
+        <circle class="eye" cx="88" cy="190" r="3.2"/><circle class="eye" cx="112" cy="190" r="3.2"/>
+        <circle class="cheek" cx="80" cy="198" r="4"/><circle class="cheek" cx="120" cy="198" r="4"/>
+        <path id="plantMouth" class="mouth" d="M91 198Q100 206 109 198"/>
+      </svg>
+      <div class="plantinfo">
+        <span class="lbl">Soil moisture</span>
+        <b id="tSoil">–</b>
+        <span id="plantMood" class="mood">–</span>
+        <div class="meter" aria-hidden="true"><span id="meterFill"></span><i id="meterDry" title="dry threshold"></i><i id="meterWet" title="wet target"></i></div>
+        <span id="tSoilSub" class="sub"></span>
+      </div>
+    </div>
+    <div class="tiles">
+      <div class="tile"><span class="lbl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>Temperature</span><b id="tTemp">–</b><span class="sub">DHT22</span></div>
+      <div class="tile"><span class="lbl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 16.6A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25M8 19v1M8 14v1M16 19v1M16 14v1M12 21v1M12 16v1"/></svg>Humidity</span><b id="tHum">–</b><span class="sub">DHT22</span></div>
+      <div class="tile"><span class="lbl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20h10M10 20c5.5-2.5.8-6.4 3-10M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8zM14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg>State</span><b id="tState">–</b><span id="tStateSub" class="sub"></span></div>
+      <div class="tile"><span class="lbl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h10v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM14 13l6-5M19 6l2 3M7 10V7.5A2.5 2.5 0 0 1 9.5 5h1"/></svg>Next watering</span><b id="tNext">–</b><span id="tNextSub" class="sub"></span></div>
+      <div class="tile"><span class="lbl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg>Last watering</span><b id="tLast">–</b><span id="tLastSub" class="sub"></span></div>
+      <div class="tile"><span class="lbl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>Wi-Fi signal</span><b id="tSig">–</b><span id="tSigSub" class="sub"></span></div>
+    </div>
+  </section>
+
+  <section class="cols">
+    <div class="card">
+      <h2>Pump</h2>
+      <div class="dir" role="radiogroup" aria-label="Pump direction">
+        <label><input type="radio" name="dir" value="1" checked> Forward: water the plant</label>
+        <label><input type="radio" name="dir" value="-1"> Reverse: pull water back</label>
+      </div>
+      <p class="hint"><b>This pump runs both ways.</b> Reverse sucks water back out of the tubing into the bag:
+        use it to empty the line before refilling or moving the plant, or to stop a drip. The direction applies to
+        the buttons below; automatic watering always runs forward.</p>
+      <button id="hold" class="hold"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.7s-6 6.3-6 10.3a6 6 0 0 0 12 0c0-4-6-10.3-6-10.3z"/></svg><span id="holdText">Hold to pump</span></button>
+      <p class="hint">The pump runs only while you hold the button (mouse, touch, or Space). Let go and it stops
+        within a second, even if the Wi-Fi drops. Longest single press: 60 s.</p>
+      <div class="row">
+        <label class="inline">Run for <input id="runSecs" type="number" min="1" max="120" value="5" step="1"> s</label>
+        <button id="run">Run</button>
+        <button id="stop" class="danger">Stop</button>
+        <button id="reset" class="ghost" title="Clears the 'still dry after the maximum tries' stop">Clear stop</button>
+      </div>
+      <p id="pumpMsg" class="msg"></p>
+    </div>
+
+    <div class="card">
+      <h2>Watering settings</h2>
+      <p class="hint">The GIGA waters when the soil reading has stayed above <b>Dry at</b> for the <b>dry period</b>,
+        then pumps for the <b>pump time</b>. It keeps working even when this app is closed.</p>
+      <div class="grid2">
+        <label>Dry at (reading) <input id="cDry" type="number" min="100" max="1023"></label>
+        <label>Dry period (minutes) <input id="cHold" type="number" min="0" step="5"></label>
+        <label>Pump time (s) <input id="cPump" type="number" min="1" max="120" step="1"></label>
+        <label>Soak wait (minutes) <input id="cSoak" type="number" min="1" max="360"></label>
+        <label>Max temperature (°C) <input id="cTemp" type="number" min="5" max="60" step="0.5"></label>
+        <label>Max tries in a row <input id="cTries" type="number" min="1" max="10"></label>
+        <label>Pump speed (60–255) <input id="cSpeed" type="number" min="60" max="255"></label>
+        <label class="check"><input id="cAuto" type="checkbox"> Automatic watering on</label>
+      </div>
+      <div class="row"><button id="saveCtrl">Save settings</button><span id="ctrlMsg" class="msg"></span></div>
+    </div>
+
+    <div class="card">
+      <h2>How's the plant doing?</h2>
+      <p class="hint">Change the watering by a percentage. Each change is logged, judged automatically after
+        <span id="evalDays">7</span> days, and you can mark it as worked or didn't work. The model learns from these.</p>
+      <div class="grid2">
+        <label>Change
+          <select id="fKind"><option value="amount">amount per watering</option><option value="frequency">how often</option></select></label>
+        <label>By (%) <input id="fPct" type="number" value="20" step="5"></label>
+      </div>
+      <p class="hint">Positive = more water / more often. Negative = less.</p>
+      <label class="full">Note (optional) <input id="fNote" type="text" maxlength="300" placeholder="e.g. leaves drooping by evening"></label>
+      <div class="row"><button id="fApply">Apply change</button><span id="fMsg" class="msg"></span></div>
+    </div>
+  </section>
+
+  <section class="card wide">
+    <div class="head"><h2>Live</h2><span class="hint">every few seconds, since the app started</span></div>
+    <div id="liveChart" class="chart short"></div>
+  </section>
+
+  <section class="card wide">
+    <div class="head"><h2>History</h2>
+      <div class="seg" id="range"><button data-h="24">24 h</button><button data-h="168" class="on">7 days</button><button data-h="720">30 days</button><button data-h="2160">90 days</button></div>
+    </div>
+    <div id="histChart" class="chart"></div>
+  </section>
+
+  <section class="card wide">
+    <div class="head"><h2>Correlations</h2>
+      <div class="seg" id="corrRange"><button data-d="7">7 days</button><button data-d="30" class="on">30 days</button><button data-d="90">90 days</button></div>
+    </div>
+    <p class="hint">Hourly averages. "Drying rate" is how fast the soil reading rose in hours with no watering nearby;
+      soil moisture itself mostly reflects when the pump last ran.</p>
+    <div class="cols2">
+      <div id="corrHeat" class="chart"></div>
+      <div id="corrScatter" class="chart"></div>
+    </div>
+  </section>
+
+  <section class="card wide">
+    <div class="head"><h2>Model</h2>
+      <div class="row tight"><button id="refit" class="ghost">Refit now</button><button id="applyRec">Apply recommendation</button></div>
+    </div>
+    <div id="modelSummary" class="summary"></div>
+    <div class="cols2">
+      <div id="mEffects" class="chart"></div>
+      <div id="mPred" class="chart"></div>
+      <div id="mPartial" class="chart"></div>
+      <div id="mSeason" class="chart"></div>
+      <div id="mResponse" class="chart"></div>
+      <div id="mHistory" class="chart"></div>
+    </div>
+  </section>
+
+  <section class="card wide">
+    <div class="head"><h2>Changes and results</h2><span id="prefText" class="hint"></span></div>
+    <div class="tablewrap"><table id="adjTable"><thead><tr><th>When</th><th>Change</th><th>By</th><th>Before → after</th><th>Auto check</th><th>Your verdict</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <footer><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M7 20h10M10 20c5.5-2.5.8-6.4 3-10M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8zM14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg> The GIGA keeps watering even when this app is closed.</footer>
+</main>
+
+<dialog id="settings">
+  <form method="dialog" id="settingsForm">
+    <h2>Settings</h2>
+    <fieldset><legend>GIGA connection</legend>
+      <label class="full">Address (IP shown in the Serial Monitor) <input id="sHost" placeholder="e.g. 192.168.1.57"></label>
+      <div class="row"><button type="button" id="scan" class="ghost">Find my GIGA</button><span id="scanMsg" class="msg"></span></div>
+      <label class="full">Key (API_KEY in arduino_secrets.h) <input id="sKey"></label>
+    </fieldset>
+    <fieldset><legend>Soil sensor calibration</legend>
+      <div class="grid3">
+        <label>In air <input id="sAir" type="number"></label>
+        <label>In water <input id="sWater" type="number"></label>
+        <label>Wet target <input id="sWet" type="number" title="The reading a good watering should reach"></label>
+      </div>
+    </fieldset>
+    <fieldset><legend>Alerts</legend>
+      <div class="grid2">
+        <label>Check soil got wetter after (min) <input id="sCheck" type="number" min="5" max="240"></label>
+        <label>Smallest drop that counts <input id="sDrop" type="number" min="1" max="200"></label>
+        <label>Alert if offline for (min) <input id="sOffline" type="number" min="1" max="120"></label>
+        <label class="check"><input id="sNotify" type="checkbox"> Desktop pop-ups</label>
+      </div>
+      <button type="button" id="browserNotify" class="ghost">Allow browser notifications</button>
+    </fieldset>
+    <fieldset><legend>Data and model</legend>
+      <div class="grid2">
+        <label>Keep data for (days, max 90) <input id="sKeep" type="number" min="1" max="90"></label>
+        <label>Refit every (hours) <input id="sRefit" type="number" min="0.5" max="168" step="0.5"></label>
+        <label>Judge changes after (days) <input id="sEval" type="number" min="1" max="30"></label>
+        <label class="check"><input id="sAutoApply" type="checkbox"> Let the model adjust pump and dry period after each refit</label>
+      </div>
+      <a href="/api/export.csv" class="link">Download all readings (CSV)</a>
+    </fieldset>
+    <fieldset id="simBox" hidden><legend>Simulator</legend>
+      <label class="check"><input id="simEmpty" type="checkbox"> Pretend the water bag is empty (to test the alert)</label>
+    </fieldset>
+    <div class="row end"><span id="sMsg" class="msg"></span><button value="cancel" class="ghost">Close</button><button type="button" id="saveSettings">Save</button></div>
+  </form>
+</dialog>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
