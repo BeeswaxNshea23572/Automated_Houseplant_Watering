@@ -1,0 +1,18 @@
+<section id="final3" class="alt">
+<div class="prog"></div><div class="progbar" style="width:1226px"></div>
+<p class="eyebrow">Step 14 of 19 · Final program, part 3 of 4</p>
+<h2>Your own pump instructions</h2>
+<div class="row">
+<p class="code" style="width:800px;box-sizing:border-box">void pumpOn() {<br>&#160;&#160;digitalWrite(IN2, LOW);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 1</span><br>&#160;&#160;analogWrite(IN1, PUMP_SPEED);&#160;&#160;&#160;&#160;<span class="c">// 2</span><br>}<br><br>void pumpOff() {<br>&#160;&#160;analogWrite(IN1, 0);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 3</span><br>&#160;&#160;digitalWrite(IN2, LOW);<br>}<br><br>void waterOnce() {<br>&#160;&#160;pumpOn();&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 4</span><br>&#160;&#160;delay(PUMP_MS);<br>&#160;&#160;pumpOff();<br>}</p>
+<div class="grow stack">
+<div class="why"><h3>What’s a function?</h3><p class="ctext">A named block of steps. Write it once, then run all of it with one line, like <b>waterOnce();</b>. <b>void</b> means it does a job but hands nothing back.</p></div>
+<div class="legs">
+<div class="leg"><p class="legn">1</p><p class="legt">IN2 LOW: pump turns the forward way.</p></div>
+<div class="leg"><p class="legn">2</p><p class="legt">IN1 at PUMP_SPEED: the pump runs (255 = full speed).</p></div>
+<div class="leg"><p class="legn">3</p><p class="legt">IN1 at 0 and IN2 LOW: both inputs off, so the pump stops.</p></div>
+<div class="leg"><p class="legn">4</p><p class="legt"><b>waterOnce</b>: on, wait PUMP_MS (30 s), off. One watering.</p></div>
+</div>
+</div>
+</div>
+<aside>These are the same commands as the pump test in Step 11, just given names. Naming them keeps loop() short and easy to read.</aside>
+</section>

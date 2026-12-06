@@ -14,7 +14,7 @@
   --orange: #F08A3C;
   --head: 'Rubik', Arial, sans-serif;
   --body: 'Nunito Sans', Arial, sans-serif;
-  --mono: 'JetBrains Mono', 'Courier New', monospace;
+  --mono: 'Source Code Pro', 'Courier New', monospace;
 }
 
 body { font-family: var(--body); }

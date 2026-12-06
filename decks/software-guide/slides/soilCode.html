@@ -1,0 +1,22 @@
+<section id="soilCode" class="alt">
+<div class="prog"></div><div class="progbar" style="width:701px"></div>
+<p class="eyebrow">Step 8 of 19 · Test 1 · USB only</p>
+<h2>Test the soil sensor</h2>
+<div class="row">
+<div style="width:760px" class="stack">
+<p class="code">void setup() {&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 1</span><br>&#160;&#160;Serial.begin(115200);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 2</span><br>}<br><br>void loop() {&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 3</span><br>&#160;&#160;Serial.println(analogRead(A0));&#160;<span class="c">// 4</span><br>&#160;&#160;delay(500);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 5</span><br>}</p>
+<ol class="steps">
+<li><b>File › New</b>, delete what’s there, type this in. Or open <b>sketches/soil_sensor_test</b> from the repo.</li>
+<li>Click <b>→ Upload</b>, then <b>Tools › Serial Monitor</b> (Step 9).</li>
+</ol>
+</div>
+<div class="grow legs">
+<div class="leg"><p class="legn">1</p><p class="legt"><b>setup()</b> runs once at start-up.</p></div>
+<div class="leg"><p class="legn">2</p><p class="legt"><b>Serial.begin(115200)</b> opens the text link to your laptop at 115200 “baud” (its speed). The Serial Monitor must be set to the same number.</p></div>
+<div class="leg"><p class="legn">3</p><p class="legt"><b>loop()</b> repeats forever.</p></div>
+<div class="leg"><p class="legn">4</p><p class="legt"><b>analogRead(A0)</b> measures the voltage on pin A0 as a number from 0 to 1023. <b>Serial.println</b> prints it on a new line.</p></div>
+<div class="leg"><p class="legn">5</p><p class="legt"><b>delay(500)</b> waits half a second, so you get two readings a second.</p></div>
+</div>
+</div>
+<aside>The // 1 to // 5 comments are only there to match the explanations: you can leave them out. Wetter soil gives a lower number, drier soil a higher one.</aside>
+</section>

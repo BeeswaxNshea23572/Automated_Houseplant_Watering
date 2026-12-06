@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GIGA Watering Software Guide</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;700&display=swap">
+<style>
+:root {
+  --night: #0F2A2E;
+  --night2: #173A3F;
+  --paper: #F6F4EE;
+  --paper2: #ECE8DC;
+  --card: #FCFBF7;
+  --line: #DDD7C8;
+  --ink: #14272A;
+  --soft: #4A5A5C;
+  --light: #EAF2F0;
+  --lightsoft: #BFD8D5;
+  --teal: #00979D;
+  --tealdk: #00767B;
+  --orange: #F08A3C;
+  --head: 'Rubik', Arial, sans-serif;
+  --body: 'Nunito Sans', Arial, sans-serif;
+  --mono: 'Source Code Pro', 'Courier New', monospace;
+}
+
+body { font-family: var(--body); }
+
+section {
+  box-sizing: border-box;
+  padding: 128px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 32px;
+  line-height: 1.4;
+  display: flex;
+  flex-direction: column;
+}
+section.alt { background: var(--paper2); }
+section.dark { background: var(--night); color: var(--light); }
+section.accent { background: var(--orange); color: var(--ink); }
+section.center { justify-content: center; }
+
+h1, h2, h3 { font-family: var(--head); margin: 0; }
+h1 { font-size: 120px; font-weight: 700; line-height: 1.05; }
+h2 { font-size: 64px; font-weight: 600; line-height: 1.1; margin-bottom: 24px; }
+h3 { font-size: 32px; font-weight: 600; line-height: 1.25; }
+p { margin: 0; font-size: 32px; line-height: 1.4; }
+ul, ol { margin: 0; padding-left: 40px; font-size: 32px; line-height: 1.4; }
+li { margin-bottom: 12px; }
+
+.prog { position: absolute; left: 128px; top: 72px; width: 1664px; height: 8px; border-radius: 4px; background: #DDD7C8; }
+.dark .prog, .accent .prog { background: #2C5359; }
+.progbar { position: absolute; left: 128px; top: 72px; height: 8px; border-radius: 4px; background: var(--teal); }
+.accent .progbar { background: var(--ink); }
+
+.eyebrow { font-size: 24px; font-weight: 700; letter-spacing: 2px; color: var(--tealdk); margin-bottom: 12px; }
+.dark .eyebrow { color: var(--orange); }
+.accent .eyebrow { color: var(--ink); }
+
+.lead { font-size: 44px; line-height: 1.3; }
+.small { font-size: 24px; line-height: 1.45; }
+.soft { color: var(--soft); }
+.dark .soft { color: var(--lightsoft); }
+.mt { margin-top: 24px; }
+
+.row { display: flex; gap: 48px; align-items: flex-start; }
+.grow { flex: 1; }
+.stack { display: flex; flex-direction: column; gap: 18px; }
+.cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+.cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 28px; }
+
+.card { background: var(--card); border: 2px solid var(--line); border-radius: 24px; padding: 28px 32px; display: flex; flex-direction: column; gap: 10px; }
+.dark .card { background: var(--night2); border-color: #2C5359; }
+.alt .card { background: var(--paper); }
+.card .ctext { font-size: 24px; line-height: 1.45; color: var(--soft); }
+.dark .card .ctext { color: var(--lightsoft); }
+.card .icon { width: 44px; height: 44px; color: var(--tealdk); }
+.dark .card .icon { color: var(--orange); }
+
+.code { font-family: var(--mono); font-size: 24px; line-height: 1.4; background: var(--night); color: var(--light); padding: 32px 40px; border-radius: 24px; }
+.tight { line-height: 1.3; }
+.code .c { color: #8DB0AC; }
+.code .k { color: #F5A766; }
+.cmd { font-family: var(--mono); font-size: 24px; line-height: 1.4; background: var(--night); color: var(--light); padding: 14px 22px; border-radius: 12px; }
+
+.steps { font-size: 24px; line-height: 1.4; padding-left: 36px; }
+.steps li { margin-bottom: 10px; }
+.why { background: var(--card); border: 2px solid var(--line); border-radius: 20px; padding: 20px 26px; display: flex; flex-direction: column; gap: 6px; }
+.alt .why { background: var(--paper); }
+.why .ctext { font-size: 24px; line-height: 1.4; color: var(--soft); }
+
+.note { font-size: 24px; line-height: 1.45; padding: 18px 26px; border-radius: 16px; background: var(--paper2); color: var(--ink); }
+.alt .note { background: var(--card); }
+.warn { background: #FBE3D0; }
+.alt .warn { background: #FBE3D0; }
+
+.leg { display: flex; gap: 18px; align-items: flex-start; }
+.legn { flex: none; width: 44px; height: 44px; border-radius: 22px; background: var(--orange); color: var(--ink); font-family: var(--head); font-weight: 700; font-size: 24px; line-height: 44px; text-align: center; }
+.legt { font-size: 24px; line-height: 1.4; padding-top: 4px; }
+.legs { display: flex; flex-direction: column; gap: 16px; }
+
+table { font-size: 24px; line-height: 1.35; color: var(--ink); width: 100%; }
+tr.hd { background: var(--paper2); }
+.alt tr.hd { background: var(--card); }
+
+.rise { animation: rise 700ms cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 120ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0px); } }
+
+
+html, body { margin: 0; height: 100%; background: #0b1416; overflow: hidden; }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+#stage > section { position: absolute; inset: 0; width: 1920px; height: 1080px; display: none; }
+#stage > section.on { display: flex; }
+section aside { display: none; }
+x-icon { display: inline-block; background: currentColor; border-radius: 50%; opacity: .85; }
+x-shape { display: block; }
+x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 60% 100%, 60% 70%, 0 70%); }
+#hud { position: fixed; right: 16px; bottom: 12px; font: 14px system-ui, sans-serif; color: #bfd8d5; }
+@media print {
+  html, body { overflow: visible; background: none; }
+  #stage { position: static; transform: none !important; }
+  #stage > section { position: relative; display: flex !important; page-break-after: always; }
+  #hud { display: none; }
+}
+
+</style>
+</head>
+<body>
+<div id="stage">
+<section id="cover" class="dark center" data-transition="fade">
+<div style="width:1300px">
+<p class="eyebrow">Automatic plant watering · Arduino GIGA R1</p>
+<h1>The software<br>guide</h1>
+<p class="lead soft" style="margin-top:32px">Install the Arduino app, connect the board, then every line of code explained.</p>
+<p class="small" style="margin-top:48px">Linux setup · test sketches · the complete watering program</p>
+</div>
+<aside>Use this alongside the build deck. It covers everything you do on the laptop: installing the software, connecting the GIGA, each test sketch and the final program, with every part explained. To keep a copy, use Share › Export to download it as a PDF or PowerPoint file.</aside>
+</section>
+<section id="plan">
+<div class="prog"></div><div class="progbar" style="width:88px"></div>
+<p class="eyebrow">Step 1 of 19 · Get ready</p>
+<h2>What you’ll do, in order</h2>
+<div class="cols3">
+<div class="card rise" style="--i:0"><x-icon name="Settings" class="icon"></x-icon><h3>1 · Set up (Steps 3–6)</h3><p class="ctext">Install the Arduino IDE on your Linux laptop, add the GIGA, connect it with a USB-C data cable, and test with Blink.</p></div>
+<div class="card rise" style="--i:1"><x-icon name="Search" class="icon"></x-icon><h3>2 · Test (Steps 7–11)</h3><p class="ctext">Learn how Arduino code reads, then run three short test sketches: soil sensor, DHT22 and pump.</p></div>
+<div class="card rise" style="--i:2"><x-icon name="Code" class="icon"></x-icon><h3>3 · Run (Steps 12–19)</h3><p class="ctext">The final watering program, explained part by part, then in full. Upload it, tune it, fix problems.</p></div>
+</div>
+<div class="cols2 mt">
+<div class="why"><h3>You’ll need</h3><p class="ctext">Your Linux laptop with internet · a USB-C <b>data</b> cable · the GIGA, wired as in the build deck · the 12 V adapter for the pump test only.</p></div>
+<div class="why"><h3>Every sketch is also in your repo</h3><p class="ctext">github.com/BeeswaxNshea23572/Automated_Houseplant_Watering, in the <b>sketches</b> folder, so you can open them instead of typing.</p></div>
+</div>
+<aside>You can do Steps 1 to 10 now, with only the USB cable. The pump test (Step 11) and the final program need the 12 V adapter connected to the L298N.</aside>
+</section>
+<section id="safe" class="dark">
+<div class="prog"></div><div class="progbar" style="width:175px"></div>
+<p class="eyebrow">Step 2 of 19 · Get ready</p>
+<h2>Where to set the GIGA so it stays safe</h2>
+<div class="cols3">
+<div class="card rise" style="--i:0"><x-icon name="Lock" class="icon"></x-icon><h3>Keep it in its clear case</h3><p class="ctext">The plastic base covers the pins underneath, so nothing on the table can touch them.</p></div>
+<div class="card rise" style="--i:1"><x-icon name="Home" class="icon"></x-icon><h3>Dry, non-metal surface</h3><p class="ctext">A wooden table, a book, cardboard or a plastic cutting board. Paper on a wooden desk is fine.</p></div>
+<div class="card rise" style="--i:2"><x-icon name="Warning" class="icon"></x-icon><h3>Never on metal</h3><p class="ctext">Not on a laptop (many are aluminium), a metal desk, foil or a baking tray. Metal can short the pins.</p></div>
+<div class="card rise" style="--i:3"><x-icon name="Search" class="icon"></x-icon><h3>Clear the table first</h3><p class="ctext">Remove loose screws, wire snips, staples, paper clips and coins. Keep drinks and water away.</p></div>
+<div class="card rise" style="--i:4"><x-icon name="Link" class="icon"></x-icon><h3>Give the cable slack</h3><p class="ctext">Set the board beside the laptop, so a tug on the USB cable can’t drag it off the table.</p></div>
+<div class="card rise" style="--i:5"><x-icon name="Lightning" class="icon"></x-icon><h3>Unplug before rewiring</h3><p class="ctext">Pull the USB cable out before moving any wire. In dry weather, touch a metal tap first to lose static.</p></div>
+</div>
+<aside>The GIGA’s underside has many exposed solder points. Anything metal that bridges two of them while it is powered can damage the board, which is why the case and a clear, dry, non-metal surface matter most.</aside>
+</section>
+<section id="install">
+<div class="prog"></div><div class="progbar" style="width:263px"></div>
+<p class="eyebrow">Step 3 of 19 · Set up</p>
+<h2>Install the Arduino IDE on Linux</h2>
+<div class="cols2">
+<div class="stack">
+<h3>Easiest: the ZIP version</h3>
+<ol class="steps">
+<li>Go to <b>arduino.cc/en/software</b> and download <b>Linux ZIP file 64 bits</b>.</li>
+<li>In your Downloads folder, right-click the file › <b>Extract Here</b>.</li>
+<li>Open the new folder and double-click <b>arduino-ide</b>. Or, in a terminal in that folder:</li>
+</ol>
+<p class="cmd">./arduino-ide</p>
+<p class="note">If it complains about a “sandbox”, start it with: <b>./arduino-ide --no-sandbox</b></p>
+</div>
+<div class="stack">
+<h3>Or: the AppImage you downloaded</h3>
+<ol class="steps">
+<li>Make it runnable: right-click › Properties › Permissions › tick <b>Allow executing file as program</b>.</li>
+<li>Still won’t open? Run it in a terminal to see why. A FUSE error on Ubuntu 24.04 is fixed with:</li>
+</ol>
+<p class="cmd">sudo apt install libfuse2t64</p>
+<ol class="steps" start="3">
+<li>On Ubuntu 22.04 the package is <b>libfuse2</b> instead. A sandbox error: add <b>--no-sandbox</b> after the file name.</li>
+</ol>
+</div>
+</div>
+<aside>Both versions are the same program. The ZIP needs no extra packages, which is why it’s the easier route. Windows and Mac users get a normal installer from the same page.</aside>
+</section>
+<section id="board">
+<div class="prog"></div><div class="progbar" style="width:350px"></div>
+<p class="eyebrow">Step 4 of 19 · Set up</p>
+<h2>Add the GIGA and give Linux permission</h2>
+<div class="cols2">
+<div class="stack">
+<h3>In the Arduino IDE (once)</h3>
+<ol class="steps">
+<li>Open <b>Tools › Board › Boards Manager</b> (or the board icon on the left).</li>
+<li>Type <b>giga</b> in the search box.</li>
+<li>Click <b>Install</b> on <b>Arduino Mbed OS Giga Boards</b>. Wait until it says installed.</li>
+<li>Close the IDE.</li>
+</ol>
+<div class="why"><h3>Why</h3><p class="ctext">The IDE doesn’t know the GIGA out of the box. This package teaches it how to build code for the GIGA’s chip and send it over USB.</p></div>
+</div>
+<div class="stack">
+<h3>In a terminal (once)</h3>
+<p class="small">Let your user account use serial ports:</p>
+<p class="cmd">sudo usermod -aG dialout $USER</p>
+<p class="small">Add the GIGA’s USB rules (installed by the package):</p>
+<p class="cmd">sudo ~/.arduino15/packages/arduino/<br>hardware/mbed_giga/*/post_install.sh</p>
+<p class="note"><b>Then log out of your computer and back in.</b> The permission change only takes effect after that.</p>
+</div>
+</div>
+<aside>The second command is one line: type it without the line break. Without these two commands, Linux hides the GIGA from the IDE or refuses with “permission denied” when you upload.</aside>
+</section>
+<section id="cable">
+<div class="prog"></div><div class="progbar" style="width:438px"></div>
+<p class="eyebrow">Step 5 of 19 · Set up</p>
+<h2>Connect the GIGA to your laptop</h2>
+<div class="row">
+<div style="width:900px" class="stack">
+<table>
+<tr class="hd"><th style="width:46%">Your laptop has</th><th>Use this cable</th></tr>
+<tr><td>USB-C ports (small, oval)</td><td>USB-C to USB-C</td></tr>
+<tr><td>Only USB-A ports (rectangular)</td><td>USB-A to USB-C</td></tr>
+</table>
+<p class="note warn"><b>It must be a data cable.</b> Many cables that came with headphones or power banks only charge, and the laptop will never see the board. A phone’s sync cable usually works.</p>
+<ol class="steps">
+<li>Plug the small USB-C end into the GIGA’s <b>USB-C port</b>: the oval one on the same edge as the antenna connector.</li>
+<li>Plug the other end into the laptop.</li>
+<li>A small green power LED lights on the GIGA.</li>
+</ol>
+</div>
+<div class="grow stack">
+<div class="why"><h3>Not the big port</h3><p class="ctext">The GIGA’s large rectangular USB-A port is for keyboards and USB sticks. It can’t talk to your laptop.</p></div>
+<div class="why"><h3>USB is enough for now</h3><p class="ctext">The cable powers the GIGA and both sensors. The 12 V adapter only powers the pump, so leave it unplugged until Step 11.</p></div>
+</div>
+</div>
+<aside>If nothing lights up, try another cable or another USB port on the laptop before anything else.</aside>
+</section>
+<section id="blink" class="alt">
+<div class="prog"></div><div class="progbar" style="width:525px"></div>
+<p class="eyebrow">Step 6 of 19 · Set up</p>
+<h2>Pick the board and port, then test with Blink</h2>
+<div class="cols2">
+<div class="stack">
+<ol class="steps">
+<li>Open the IDE. Choose <b>Tools › Board › Arduino Mbed OS Giga Boards › Arduino Giga R1</b>.</li>
+<li>Choose <b>Tools › Port</b>, then the entry that mentions the GIGA, usually <b>/dev/ttyACM0</b>.</li>
+<li>Open <b>File › Examples › 01.Basics › Blink</b>.</li>
+<li>Click the <b>→ Upload</b> arrow at the top left. The first build takes a minute.</li>
+<li>When it says <b>Done uploading</b>, the GIGA’s LED blinks once a second. Your setup works.</li>
+</ol>
+</div>
+<div class="stack">
+<div class="why"><h3>Upload fails or no port?</h3><p class="ctext">1. Try another cable: a charge-only cable is the usual cause.<br>2. <b>Double-press the RESET button</b> on the GIGA. Its LED pulses: it’s waiting for code. Pick the port again and re-upload.<br>3. Did you log out and back in after Step 4?</p></div>
+<div class="why"><h3>What just happened</h3><p class="ctext">The IDE turned the Blink code into instructions for the GIGA’s chip (“compiling”), then sent them over USB. The GIGA runs them by itself from now on, until you upload something else.</p></div>
+</div>
+</div>
+<aside>You only pick the board once. The port can change name if you unplug the board or double-press RESET, so check Tools › Port whenever an upload can’t find the board.</aside>
+</section>
+<section id="basics">
+<div class="prog"></div><div class="progbar" style="width:613px"></div>
+<p class="eyebrow">Step 7 of 19 · Understand the code</p>
+<h2>How to read Arduino code</h2>
+<table>
+<tr class="hd"><th style="width:30%">You’ll see</th><th>What it means</th></tr>
+<tr><td>void setup() { … }</td><td>Runs once, when the board powers up or resets</td></tr>
+<tr><td>void loop() { … }</td><td>Runs again and again, forever</td></tr>
+<tr><td>;   and   { }</td><td>A ; ends every instruction. { } wrap a block that belongs together</td></tr>
+<tr><td>// some words</td><td>A comment: a note for you. The board ignores it</td></tr>
+<tr><td>int · long · float · bool</td><td>Kinds of value: whole number · big whole number · decimal · true/false</td></tr>
+<tr><td>const</td><td>A setting that never changes while the program runs</td></tr>
+<tr><td>=   versus   ==</td><td>= stores a value. == asks “are these equal?”</td></tr>
+<tr><td>&amp;&amp;   ||   !</td><td>and · or · not</td></tr>
+<tr><td>if ( … ) { } else { }</td><td>Do one block if something is true, the other block if not</td></tr>
+<tr><td>delay(1000)</td><td>Wait 1000 milliseconds, which is 1 second</td></tr>
+<tr><td>Serial.println(x)</td><td>Send x as text to the Serial Monitor on your laptop</td></tr>
+</table>
+<p class="small soft mt">Capital letters matter: <b>digitalWrite</b> works, <b>digitalwrite</b> doesn’t. Most errors are a missing ; or a wrong capital.</p>
+<aside>A program for an Arduino is called a sketch. Every sketch has setup and loop. Keep this slide open while reading the rest of the deck.</aside>
+</section>
+<section id="soilCode" class="alt">
+<div class="prog"></div><div class="progbar" style="width:701px"></div>
+<p class="eyebrow">Step 8 of 19 · Test 1 · USB only</p>
+<h2>Test the soil sensor</h2>
+<div class="row">
+<div style="width:760px" class="stack">
+<p class="code">void setup() {&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 1</span><br>&#160;&#160;Serial.begin(115200);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 2</span><br>}<br><br>void loop() {&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 3</span><br>&#160;&#160;Serial.println(analogRead(A0));&#160;<span class="c">// 4</span><br>&#160;&#160;delay(500);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 5</span><br>}</p>
+<ol class="steps">
+<li><b>File › New</b>, delete what’s there, type this in. Or open <b>sketches/soil_sensor_test</b> from the repo.</li>
+<li>Click <b>→ Upload</b>, then <b>Tools › Serial Monitor</b> (Step 9).</li>
+</ol>
+</div>
+<div class="grow legs">
+<div class="leg"><p class="legn">1</p><p class="legt"><b>setup()</b> runs once at start-up.</p></div>
+<div class="leg"><p class="legn">2</p><p class="legt"><b>Serial.begin(115200)</b> opens the text link to your laptop at 115200 “baud” (its speed). The Serial Monitor must be set to the same number.</p></div>
+<div class="leg"><p class="legn">3</p><p class="legt"><b>loop()</b> repeats forever.</p></div>
+<div class="leg"><p class="legn">4</p><p class="legt"><b>analogRead(A0)</b> measures the voltage on pin A0 as a number from 0 to 1023. <b>Serial.println</b> prints it on a new line.</p></div>
+<div class="leg"><p class="legn">5</p><p class="legt"><b>delay(500)</b> waits half a second, so you get two readings a second.</p></div>
+</div>
+</div>
+<aside>The // 1 to // 5 comments are only there to match the explanations: you can leave them out. Wetter soil gives a lower number, drier soil a higher one.</aside>
+</section>
+<section id="serial">
+<div class="prog"></div><div class="progbar" style="width:788px"></div>
+<p class="eyebrow">Step 9 of 19 · Test 1 · USB only</p>
+<h2>Use the Serial Monitor to find your DRY number</h2>
+<div class="cols2">
+<div class="stack">
+<ol class="steps">
+<li>Click <b>Tools › Serial Monitor</b> (or the magnifier icon, top right). A panel opens at the bottom.</li>
+<li>In its speed menu, choose <b>115200 baud</b>, to match <b>Serial.begin(115200)</b>.</li>
+<li>Numbers scroll past, two a second.</li>
+<li>Move the sensor through the four places on the right. Wait a few seconds in each and write down the number it settles on.</li>
+</ol>
+<p class="note">Gibberish instead of numbers? The speed doesn’t match: set it to 115200.</p>
+<p class="note">Try <b>Tools › Serial Plotter</b> too: it draws the numbers as a live graph.</p>
+</div>
+<div class="stack">
+<table style="font-size:26px">
+<tr class="hd"><th style="width:64%">Where the sensor is</th><th>Your reading</th></tr>
+<tr><td>In the air (bone dry)</td><td>______</td></tr>
+<tr><td>In dry soil that needs water</td><td>______</td></tr>
+<tr><td>In soil just after watering</td><td>______</td></tr>
+<tr><td>In a glass of water, up to the line</td><td>______</td></tr>
+</table>
+<div class="why"><h3>Your DRY number</h3><p class="ctext">Pick a number a little below your dry-soil reading. Example: dry soil reads 620 → DRY = 600. You’ll type it into the final program in Step 12.</p></div>
+</div>
+</div>
+<aside>The Serial Monitor is your main debugging tool. Whenever something seems wrong, print the values you care about and look at them.</aside>
+</section>
+<section id="dhtCode" class="alt">
+<div class="prog"></div><div class="progbar" style="width:876px"></div>
+<p class="eyebrow">Step 10 of 19 · Test 2 · USB only</p>
+<h2>Test the DHT22 temperature sensor</h2>
+<div class="row">
+<p class="code" style="width:760px;box-sizing:border-box">#include &lt;DHT.h&gt;<span>&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</span><span class="c">// 1</span><br><br>DHT dht(2, DHT22);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 2</span><br><br>void setup() {<br>&#160;&#160;Serial.begin(115200);<br>&#160;&#160;dht.begin();&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 3</span><br>}<br><br>void loop() {<br>&#160;&#160;Serial.print(dht.readTemperature());&#160;&#160;<span class="c">// 4</span><br>&#160;&#160;Serial.print(" C&#160;&#160;");<br>&#160;&#160;Serial.print(dht.readHumidity());&#160;&#160;&#160;&#160;&#160;<span class="c">// 4</span><br>&#160;&#160;Serial.println(" %");<br>&#160;&#160;delay(2000);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 5</span><br>}</p>
+<div class="grow stack">
+<div class="why"><h3>First, install the library (once)</h3><p class="ctext"><b>Tools › Manage Libraries</b> › search <b>DHT sensor library</b> › install the one <b>by Adafruit</b> › click <b>Install all</b> when asked about extra libraries.</p></div>
+<div class="legs">
+<div class="leg"><p class="legn">1</p><p class="legt"><b>#include</b> pulls in the library: ready-made code that decodes the DHT22’s signal.</p></div>
+<div class="leg"><p class="legn">2</p><p class="legt">Creates a sensor called <b>dht</b> on pin <b>2</b>, model <b>DHT22</b>.</p></div>
+<div class="leg"><p class="legn">3</p><p class="legt"><b>dht.begin()</b> wakes the sensor up.</p></div>
+<div class="leg"><p class="legn">4</p><p class="legt">Reads temperature (°C) and humidity (%) and prints them on one line.</p></div>
+<div class="leg"><p class="legn">5</p><p class="legt">Waits 2 s: the DHT22 can’t measure faster than that.</p></div>
+</div>
+<p class="small soft">Upload, open the Serial Monitor at 115200. <b>nan</b> means no reading: check the DHT22’s wires and pin 2.</p>
+</div>
+</div>
+<aside>Breathe on the sensor and the humidity jumps: a quick way to see it working. This sketch is in the repo as sketches/dht22_test.</aside>
+</section>
+<section id="pumpCode">
+<div class="prog"></div><div class="progbar" style="width:963px"></div>
+<p class="eyebrow">Step 11 of 19 · Test 3 · needs the 12 V adapter</p>
+<h2>Test the pump</h2>
+<div class="row">
+<div style="width:760px" class="stack">
+<p class="code">const int IN1 = 9;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 1</span><br>const int IN2 = 8;<br><br>void setup() {<br>&#160;&#160;pinMode(IN1, OUTPUT);&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 2</span><br>&#160;&#160;pinMode(IN2, OUTPUT);<br>&#160;&#160;digitalWrite(IN2, LOW);&#160;&#160;&#160;&#160;<span class="c">// 3</span><br>}<br><br>void loop() {<br>&#160;&#160;analogWrite(IN1, 255);&#160;&#160;&#160;&#160;&#160;<span class="c">// 4 pump on</span><br>&#160;&#160;delay(60000);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">//&#160;&#160;&#160;1 minute</span><br>&#160;&#160;analogWrite(IN1, 0);&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 5 pump off</span><br>&#160;&#160;delay(10000);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">//&#160;&#160;&#160;wait 10 s</span><br>}</p>
+<p class="note warn">Only once the 12 V adapter is wired to the L298N and the pump is connected.</p>
+</div>
+<div class="grow stack">
+<div class="legs">
+<div class="leg"><p class="legn">1</p><p class="legt">Names for pins <b>9</b> and <b>8</b>, which go to the L298N’s IN1 and IN2.</p></div>
+<div class="leg"><p class="legn">2</p><p class="legt"><b>pinMode(…, OUTPUT)</b>: these pins send signals out.</p></div>
+<div class="leg"><p class="legn">3</p><p class="legt">IN2 held <b>LOW</b> sets the pump’s direction.</p></div>
+<div class="leg"><p class="legn">4</p><p class="legt"><b>analogWrite(IN1, 255)</b>: full speed (PWM, 0–255), for 60 000 ms = 1 minute.</p></div>
+<div class="leg"><p class="legn">5</p><p class="legt"><b>analogWrite(IN1, 0)</b> stops it. Wait 10 s, then loop repeats.</p></div>
+</div>
+<div class="why"><h3>Measure your flow</h3><p class="ctext">Inlet tube in a cup of water, outlet in a measuring cup. Catch one full 1-minute run: that’s your mL per minute. Water from the wrong tube? Unplug both supplies, swap the pump’s wires on OUT1 and OUT2.</p></div>
+</div>
+</div>
+<aside>Order: upload with USB first, then plug the 12 V adapter into the wall. Unplug the adapter when you finish. The first run only fills the tube; measure from the second.</aside>
+</section>
+<section id="final1" class="alt">
+<div class="prog"></div><div class="progbar" style="width:1051px"></div>
+<p class="eyebrow">Step 12 of 19 · Final program, part 1 of 4</p>
+<h2>Pins and settings</h2>
+<div class="row">
+<p class="code" style="width:820px;box-sizing:border-box">#include &lt;DHT.h&gt;<br><br>const int SOIL&#160;&#160;&#160;&#160;= A0;<br>const int IN1&#160;&#160;&#160;&#160;&#160;= 9;<br>const int IN2&#160;&#160;&#160;&#160;&#160;= 8;<br>const int DHT_PIN = 2;<br><br>const int&#160;&#160;&#160;DRY&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;= 600;<br>const int&#160;&#160;&#160;PUMP_SPEED = 255;<br>const long&#160;&#160;PUMP_MS&#160;&#160;&#160;&#160;= 30000;<br>const long&#160;&#160;SOAK_MS&#160;&#160;&#160;&#160;= 60000;<br>const long&#160;&#160;CHECK_MS&#160;&#160;&#160;= 60000;<br>const float MAX_TEMP&#160;&#160;&#160;= 35.0;<br>const int&#160;&#160;&#160;MAX_TRIES&#160;&#160;= 5;<br><br>DHT dht(DHT_PIN, DHT22);<br>int tries = 0;</p>
+<table class="grow" style="font-size:24px">
+<tr class="hd"><th style="width:32%">Name</th><th>What it does</th></tr>
+<tr><td>SOIL … DHT_PIN</td><td>Which GIGA pin each wire uses</td></tr>
+<tr><td>DRY</td><td>Your number from Step 9. Above it = dry</td></tr>
+<tr><td>PUMP_SPEED</td><td>0–255. 255 is full speed</td></tr>
+<tr><td>PUMP_MS</td><td>Watering time: 30000 ms = 30 s ≈ 40 mL</td></tr>
+<tr><td>SOAK_MS</td><td>Wait after watering for it to soak in</td></tr>
+<tr><td>CHECK_MS</td><td>Time between checks: 1 minute</td></tr>
+<tr><td>MAX_TEMP</td><td>Skip watering above 35 °C</td></tr>
+<tr><td>MAX_TRIES</td><td>Give up after 5 waterings in a row</td></tr>
+<tr><td>DHT dht(…)</td><td>The DHT22 sensor, as in Step 10</td></tr>
+<tr><td>int tries</td><td>Counts waterings in a row; starts at 0</td></tr>
+</table>
+</div>
+<aside>Start a new sketch (File › New), delete what’s in it, and type parts 1 to 4 in order. Or open sketches/plant_watering from the repo. Change DRY to your own number before uploading. To water more precisely: PUMP_MS = mL you want ÷ your mL per minute × 60000.</aside>
+</section>
+<section id="final2" class="alt">
+<div class="prog"></div><div class="progbar" style="width:1138px"></div>
+<p class="eyebrow">Step 13 of 19 · Final program, part 2 of 4</p>
+<h2>Start-up: setup()</h2>
+<div class="row">
+<p class="code" style="width:760px;box-sizing:border-box">void setup() {<br>&#160;&#160;Serial.begin(115200);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 1</span><br>&#160;&#160;pinMode(IN1, OUTPUT);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 2</span><br>&#160;&#160;pinMode(IN2, OUTPUT);<br>&#160;&#160;pumpOff();&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 3</span><br>&#160;&#160;pinMode(LEDR, OUTPUT);&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 4</span><br>&#160;&#160;digitalWrite(LEDR, HIGH);<br>&#160;&#160;dht.begin();&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 5</span><br>}</p>
+<div class="grow legs">
+<div class="leg"><p class="legn">1</p><p class="legt">Open the text link to your laptop, so the Serial Monitor can show readings.</p></div>
+<div class="leg"><p class="legn">2</p><p class="legt">Pins 9 and 8 (IN1, IN2) will send signals out to the L298N.</p></div>
+<div class="leg"><p class="legn">3</p><p class="legt"><b>Pump off first</b>, before anything else, so a reset or power cut never leaves it running. pumpOff() is written in part 3: the IDE finds it anywhere in the sketch.</p></div>
+<div class="leg"><p class="legn">4</p><p class="legt"><b>LEDR</b> is the GIGA’s built-in red LED, used as a warning light. It’s wired backwards: HIGH = off, LOW = on. So this starts with it off.</p></div>
+<div class="leg"><p class="legn">5</p><p class="legt">Start the DHT22.</p></div>
+</div>
+</div>
+<aside>setup() only runs once, each time the board starts. Everything that needs doing every minute lives in loop(), in part 4.</aside>
+</section>
+<section id="final3" class="alt">
+<div class="prog"></div><div class="progbar" style="width:1226px"></div>
+<p class="eyebrow">Step 14 of 19 · Final program, part 3 of 4</p>
+<h2>Your own pump instructions</h2>
+<div class="row">
+<p class="code" style="width:800px;box-sizing:border-box">void pumpOn() {<br>&#160;&#160;digitalWrite(IN2, LOW);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 1</span><br>&#160;&#160;analogWrite(IN1, PUMP_SPEED);&#160;&#160;&#160;&#160;<span class="c">// 2</span><br>}<br><br>void pumpOff() {<br>&#160;&#160;analogWrite(IN1, 0);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 3</span><br>&#160;&#160;digitalWrite(IN2, LOW);<br>}<br><br>void waterOnce() {<br>&#160;&#160;pumpOn();&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 4</span><br>&#160;&#160;delay(PUMP_MS);<br>&#160;&#160;pumpOff();<br>}</p>
+<div class="grow stack">
+<div class="why"><h3>What’s a function?</h3><p class="ctext">A named block of steps. Write it once, then run all of it with one line, like <b>waterOnce();</b>. <b>void</b> means it does a job but hands nothing back.</p></div>
+<div class="legs">
+<div class="leg"><p class="legn">1</p><p class="legt">IN2 LOW: pump turns the forward way.</p></div>
+<div class="leg"><p class="legn">2</p><p class="legt">IN1 at PUMP_SPEED: the pump runs (255 = full speed).</p></div>
+<div class="leg"><p class="legn">3</p><p class="legt">IN1 at 0 and IN2 LOW: both inputs off, so the pump stops.</p></div>
+<div class="leg"><p class="legn">4</p><p class="legt"><b>waterOnce</b>: on, wait PUMP_MS (30 s), off. One watering.</p></div>
+</div>
+</div>
+</div>
+<aside>These are the same commands as the pump test in Step 11, just given names. Naming them keeps loop() short and easy to read.</aside>
+</section>
+<section id="final4" class="alt">
+<div class="prog"></div><div class="progbar" style="width:1314px"></div>
+<p class="eyebrow">Step 15 of 19 · Final program, part 4 of 4</p>
+<h2>The decision loop</h2>
+<div class="row">
+<p class="code tight" style="width:840px;box-sizing:border-box">void loop() {<br>&#160;&#160;int soil = analogRead(SOIL);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 1</span><br>&#160;&#160;float temp = dht.readTemperature();<br>&#160;&#160;Serial.print(soil); Serial.print("&#160;&#160;");&#160;&#160;&#160;<span class="c">// 2</span><br>&#160;&#160;Serial.println(temp);<br>&#160;&#160;bool dry = soil &gt; DRY;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 3</span><br>&#160;&#160;bool tooHot = !isnan(temp) &amp;&amp; temp &gt; MAX_TEMP;<br>&#160;&#160;if (dry &amp;&amp; !tooHot &amp;&amp; tries &lt; MAX_TRIES) {&#160;&#160;<span class="c">// 4</span><br>&#160;&#160;&#160;&#160;waterOnce();<br>&#160;&#160;&#160;&#160;tries = tries + 1;<br>&#160;&#160;&#160;&#160;delay(SOAK_MS);<br>&#160;&#160;} else if (dry &amp;&amp; tries == MAX_TRIES) {&#160;&#160;&#160;<span class="c">// 5</span><br>&#160;&#160;&#160;&#160;digitalWrite(LEDR, LOW);<br>&#160;&#160;} else if (!dry) {&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 6</span><br>&#160;&#160;&#160;&#160;tries = 0;<br>&#160;&#160;&#160;&#160;digitalWrite(LEDR, HIGH);<br>&#160;&#160;}<br>&#160;&#160;delay(CHECK_MS);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 7</span><br>}</p>
+<div class="grow legs">
+<div class="leg"><p class="legn">1</p><p class="legt"><b>Read</b> the soil (higher = drier) and the air temperature.</p></div>
+<div class="leg"><p class="legn">2</p><p class="legt"><b>Print</b> both on one line in the Serial Monitor.</p></div>
+<div class="leg"><p class="legn">3</p><p class="legt"><b>dry</b> is true when the soil reads above DRY. <b>tooHot</b> is true only for a real reading over 35 °C (isnan catches a failed reading).</p></div>
+<div class="leg"><p class="legn">4</p><p class="legt">Dry, not too hot, tries left? <b>Water once</b>, count it, wait to soak in.</p></div>
+<div class="leg"><p class="legn">5</p><p class="legt">Still dry after 5 waterings? Something’s wrong (empty bag?): <b>red LED on</b>, stop watering.</p></div>
+<div class="leg"><p class="legn">6</p><p class="legt">Soil wet? <b>Reset the count</b>, red LED off.</p></div>
+<div class="leg"><p class="legn">7</p><p class="legt"><b>Wait a minute</b>, then loop starts over.</p></div>
+</div>
+</div>
+<aside>If the DHT22 ever fails, temp becomes “nan” (not a number), tooHot stays false, and watering carries on normally. After the red LED comes on, refill the bag and press RESET to start counting again.</aside>
+</section>
+<section id="full1" class="dark">
+<div class="prog"></div><div class="progbar" style="width:1401px"></div>
+<p class="eyebrow">Step 16 of 19 · Complete program, page 1 of 2 · left column first</p>
+<h2>The whole program</h2>
+<div class="cols2">
+<p class="code tight" style="background:#173A3F">#include &lt;DHT.h&gt;<br><br>const int SOIL&#160;&#160;&#160;&#160;= A0;<br>const int IN1&#160;&#160;&#160;&#160;&#160;= 9;<br>const int IN2&#160;&#160;&#160;&#160;&#160;= 8;<br>const int DHT_PIN = 2;<br><br>const int&#160;&#160;&#160;DRY&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;= 600;<br>const int&#160;&#160;&#160;PUMP_SPEED = 255;<br>const long&#160;&#160;PUMP_MS&#160;&#160;&#160;&#160;= 30000;<br>const long&#160;&#160;SOAK_MS&#160;&#160;&#160;&#160;= 60000;<br>const long&#160;&#160;CHECK_MS&#160;&#160;&#160;= 60000;<br>const float MAX_TEMP&#160;&#160;&#160;= 35.0;<br>const int&#160;&#160;&#160;MAX_TRIES&#160;&#160;= 5;<br><br>DHT dht(DHT_PIN, DHT22);<br>int tries = 0;</p>
+<p class="code tight" style="background:#173A3F">void setup() {<br>&#160;&#160;Serial.begin(115200);<br>&#160;&#160;pinMode(IN1, OUTPUT);<br>&#160;&#160;pinMode(IN2, OUTPUT);<br>&#160;&#160;pumpOff();<br>&#160;&#160;pinMode(LEDR, OUTPUT);<br>&#160;&#160;digitalWrite(LEDR, HIGH);<br>&#160;&#160;dht.begin();<br>}<br><br>void pumpOn() {<br>&#160;&#160;digitalWrite(IN2, LOW);<br>&#160;&#160;analogWrite(IN1, PUMP_SPEED);<br>}<br><br>void pumpOff() {<br>&#160;&#160;analogWrite(IN1, 0);<br>&#160;&#160;digitalWrite(IN2, LOW);<br>}</p>
+</div>
+<aside>Type the four blocks into one sketch in this order: this page’s left column, then its right column, then page 2’s left and right columns. Change DRY to your own number. The same program, with comments, is in your repo as sketches/plant_watering/plant_watering.ino: opening that file is quicker than typing.</aside>
+</section>
+<section id="full2" class="dark">
+<div class="prog"></div><div class="progbar" style="width:1489px"></div>
+<p class="eyebrow">Step 17 of 19 · Complete program, page 2 of 2 · left column first</p>
+<h2>The whole program, continued</h2>
+<div class="cols2">
+<div class="stack">
+<p class="code tight" style="background:#173A3F">void waterOnce() {<br>&#160;&#160;pumpOn();<br>&#160;&#160;delay(PUMP_MS);<br>&#160;&#160;pumpOff();<br>}</p>
+<div class="card"><h3>How to use it</h3><p class="ctext">1. <b>File › New</b>, delete what’s there.<br>2. Type page 1 (left, right), then this page (left, right). Or open <b>plant_watering.ino</b> from the repo.<br>3. Set <b>DRY</b> to your number from Step 9.<br>4. <b>File › Save</b>, then <b>→ Upload</b> (Step 18).</p></div>
+</div>
+<p class="code tight" style="background:#173A3F">void loop() {<br>&#160;&#160;int soil = analogRead(SOIL);<br>&#160;&#160;float temp = dht.readTemperature();<br>&#160;&#160;Serial.print(soil); Serial.print("&#160;&#160;");<br>&#160;&#160;Serial.println(temp);<br>&#160;&#160;bool dry = soil &gt; DRY;<br>&#160;&#160;bool tooHot = !isnan(temp) &amp;&amp; temp &gt; MAX_TEMP;<br>&#160;&#160;if (dry &amp;&amp; !tooHot &amp;&amp; tries &lt; MAX_TRIES) {<br>&#160;&#160;&#160;&#160;waterOnce();<br>&#160;&#160;&#160;&#160;tries = tries + 1;<br>&#160;&#160;&#160;&#160;delay(SOAK_MS);<br>&#160;&#160;} else if (dry &amp;&amp; tries == MAX_TRIES) {<br>&#160;&#160;&#160;&#160;digitalWrite(LEDR, LOW);<br>&#160;&#160;} else if (!dry) {<br>&#160;&#160;&#160;&#160;tries = 0;<br>&#160;&#160;&#160;&#160;digitalWrite(LEDR, HIGH);<br>&#160;&#160;}<br>&#160;&#160;delay(CHECK_MS);<br>}</p>
+</div>
+<aside>Spaces and line breaks don’t matter to the GIGA, but every bracket, semicolon and capital letter does. If the IDE reports an error, it highlights the line: compare it carefully with this page.</aside>
+</section>
+<section id="run">
+<div class="prog"></div><div class="progbar" style="width:1576px"></div>
+<p class="eyebrow">Step 18 of 19 · Run</p>
+<h2>Upload, run and fine-tune</h2>
+<div class="row">
+<div style="width:860px" class="stack">
+<ol class="steps">
+<li>With the GIGA on USB, click <b>→ Upload</b>. Wait for <b>Done uploading</b>.</li>
+<li>Plug the 12 V adapter into the wall.</li>
+<li>Open the Serial Monitor at <b>115200</b>. Each minute you’ll see a line like <b>612&#160;&#160;21.40</b>: the soil reading, then °C.</li>
+<li>When the soil reads above DRY, the pump runs for 30 s, then waits a minute for it to soak in.</li>
+<li>Watch it for a few days with a tray under the pot.</li>
+<li>Happy? Power the GIGA from a USB phone charger instead of the laptop. The program starts by itself.</li>
+</ol>
+</div>
+<div class="grow stack">
+<table>
+<tr class="hd"><th style="width:46%">If…</th><th>Change, then upload again</th></tr>
+<tr><td>Soil stays too wet</td><td>Raise DRY</td></tr>
+<tr><td>Soil gets too dry</td><td>Lower DRY</td></tr>
+<tr><td>Too much water</td><td>Lower PUMP_MS</td></tr>
+<tr><td>Too little water</td><td>Raise PUMP_MS</td></tr>
+<tr><td>Red LED on</td><td>Refill the bag, press RESET</td></tr>
+</table>
+<p class="small soft">Change one setting at a time. Settings live at the top of the program (part 1).</p>
+</div>
+</div>
+<aside>Uploading again simply replaces the old program. The GIGA keeps the last program you uploaded even when unplugged, and runs it whenever it gets power.</aside>
+</section>
+<section id="fixes">
+<div class="prog"></div><div class="progbar" style="width:1664px"></div>
+<p class="eyebrow">Step 19 of 19 · Fix</p>
+<h2>Software problems and fixes</h2>
+<table style="font-size:24px">
+<tr class="hd"><th style="width:32%">Problem</th><th>Try this</th></tr>
+<tr><td>The IDE won’t open</td><td>Use the ZIP version and run ./arduino-ide --no-sandbox (Step 3)</td></tr>
+<tr><td>No port under Tools › Port</td><td>A data cable, not charge-only. Did you log out and back in after Step 4?</td></tr>
+<tr><td>“Permission denied” on upload</td><td>Run the two commands from Step 4, then log out and back in</td></tr>
+<tr><td>Upload fails or times out</td><td>Double-press RESET (the LED pulses), re-pick the port, upload again</td></tr>
+<tr><td>“DHT.h: No such file”</td><td>Install “DHT sensor library” by Adafruit (Step 10)</td></tr>
+<tr><td>“expected ‘;’” or “not declared”</td><td>A missing ; or a wrong capital letter on the highlighted line</td></tr>
+<tr><td>Serial Monitor shows gibberish</td><td>Set its speed to 115200</td></tr>
+<tr><td>Temperature shows nan</td><td>Check the DHT22’s three wires and pin 2. Watering still works</td></tr>
+<tr><td>Soil number never changes</td><td>Sensor AOUT in A0? VCC on the 3.3 V rail?</td></tr>
+<tr><td>Pump never runs</td><td>12 V adapter plugged in? Shared GND wire? IN1 on pin 9?</td></tr>
+</table>
+<aside>When something doesn’t work, change one thing at a time and test again. The Serial Monitor tells you what the board sees: if the numbers look right, the problem is wiring or plumbing.</aside>
+</section>
+<section id="close" class="dark center">
+<p class="eyebrow">You’re set</p>
+<h1 style="width:1500px">Upload it.<br>Watch it water.</h1>
+<p class="lead soft" style="margin-top:40px;width:1400px">Keep this guide: Share › Export downloads it as a PDF or PowerPoint file.</p>
+<p class="small" style="margin-top:48px">All the sketches: github.com/BeeswaxNshea23572/Automated_Houseplant_Watering</p>
+<aside>The build deck covers the wiring and the box. This guide covers everything on the laptop. Both decks and every sketch are in the GitHub repo.</aside>
+</section>
+</div>
+<div id="hud"></div>
+<script>
+const slides = [...document.querySelectorAll('#stage > section')];
+const hud = document.getElementById('hud');
+let i = Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.replace('#slide-', '')) || 1) - 1));
+function show(n) {
+  i = Math.max(0, Math.min(slides.length - 1, n));
+  slides.forEach((s, k) => s.classList.toggle('on', k === i));
+  hud.textContent = (i + 1) + ' / ' + slides.length + '  ·  ← → to move';
+  history.replaceState(null, '', '#slide-' + (i + 1));
+}
+function fit() {
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  const st = document.getElementById('stage');
+  st.style.transform = 'scale(' + s + ')';
+  st.style.left = (innerWidth - 1920 * s) / 2 + 'px';
+  st.style.top = (innerHeight - 1080 * s) / 2 + 'px';
+}
+addEventListener('keydown', e => {
+  if (['ArrowRight', 'PageDown', ' '].includes(e.key)) show(i + 1);
+  if (['ArrowLeft', 'PageUp'].includes(e.key)) show(i - 1);
+  if (e.key === 'Home') show(0);
+  if (e.key === 'End') show(slides.length - 1);
+});
+addEventListener('click', e => show(e.clientX > innerWidth / 2 ? i + 1 : i - 1));
+addEventListener('resize', fit);
+fit(); show(i);
+</script>
+</body>
+</html>

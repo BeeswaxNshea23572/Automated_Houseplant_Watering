@@ -1,0 +1,16 @@
+<section id="final2" class="alt">
+<div class="prog"></div><div class="progbar" style="width:1138px"></div>
+<p class="eyebrow">Step 13 of 19 · Final program, part 2 of 4</p>
+<h2>Start-up: setup()</h2>
+<div class="row">
+<p class="code" style="width:760px;box-sizing:border-box">void setup() {<br>&#160;&#160;Serial.begin(115200);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 1</span><br>&#160;&#160;pinMode(IN1, OUTPUT);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 2</span><br>&#160;&#160;pinMode(IN2, OUTPUT);<br>&#160;&#160;pumpOff();&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 3</span><br>&#160;&#160;pinMode(LEDR, OUTPUT);&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 4</span><br>&#160;&#160;digitalWrite(LEDR, HIGH);<br>&#160;&#160;dht.begin();&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 5</span><br>}</p>
+<div class="grow legs">
+<div class="leg"><p class="legn">1</p><p class="legt">Open the text link to your laptop, so the Serial Monitor can show readings.</p></div>
+<div class="leg"><p class="legn">2</p><p class="legt">Pins 9 and 8 (IN1, IN2) will send signals out to the L298N.</p></div>
+<div class="leg"><p class="legn">3</p><p class="legt"><b>Pump off first</b>, before anything else, so a reset or power cut never leaves it running. pumpOff() is written in part 3: the IDE finds it anywhere in the sketch.</p></div>
+<div class="leg"><p class="legn">4</p><p class="legt"><b>LEDR</b> is the GIGA’s built-in red LED, used as a warning light. It’s wired backwards: HIGH = off, LOW = on. So this starts with it off.</p></div>
+<div class="leg"><p class="legn">5</p><p class="legt">Start the DHT22.</p></div>
+</div>
+</div>
+<aside>setup() only runs once, each time the board starts. Everything that needs doing every minute lives in loop(), in part 4.</aside>
+</section>

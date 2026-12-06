@@ -1,0 +1,21 @@
+<section id="basics">
+<div class="prog"></div><div class="progbar" style="width:613px"></div>
+<p class="eyebrow">Step 7 of 19 · Understand the code</p>
+<h2>How to read Arduino code</h2>
+<table>
+<tr class="hd"><th style="width:30%">You’ll see</th><th>What it means</th></tr>
+<tr><td>void setup() { … }</td><td>Runs once, when the board powers up or resets</td></tr>
+<tr><td>void loop() { … }</td><td>Runs again and again, forever</td></tr>
+<tr><td>;   and   { }</td><td>A ; ends every instruction. { } wrap a block that belongs together</td></tr>
+<tr><td>// some words</td><td>A comment: a note for you. The board ignores it</td></tr>
+<tr><td>int · long · float · bool</td><td>Kinds of value: whole number · big whole number · decimal · true/false</td></tr>
+<tr><td>const</td><td>A setting that never changes while the program runs</td></tr>
+<tr><td>=   versus   ==</td><td>= stores a value. == asks “are these equal?”</td></tr>
+<tr><td>&amp;&amp;   ||   !</td><td>and · or · not</td></tr>
+<tr><td>if ( … ) { } else { }</td><td>Do one block if something is true, the other block if not</td></tr>
+<tr><td>delay(1000)</td><td>Wait 1000 milliseconds, which is 1 second</td></tr>
+<tr><td>Serial.println(x)</td><td>Send x as text to the Serial Monitor on your laptop</td></tr>
+</table>
+<p class="small soft mt">Capital letters matter: <b>digitalWrite</b> works, <b>digitalwrite</b> doesn’t. Most errors are a missing ; or a wrong capital.</p>
+<aside>A program for an Arduino is called a sketch. Every sketch has setup and loop. Keep this slide open while reading the rest of the deck.</aside>
+</section>

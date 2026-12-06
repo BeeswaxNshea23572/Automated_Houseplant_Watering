@@ -1,0 +1,18 @@
+<section id="final4" class="alt">
+<div class="prog"></div><div class="progbar" style="width:1314px"></div>
+<p class="eyebrow">Step 15 of 19 · Final program, part 4 of 4</p>
+<h2>The decision loop</h2>
+<div class="row">
+<p class="code tight" style="width:840px;box-sizing:border-box">void loop() {<br>&#160;&#160;int soil = analogRead(SOIL);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 1</span><br>&#160;&#160;float temp = dht.readTemperature();<br>&#160;&#160;Serial.print(soil); Serial.print("&#160;&#160;");&#160;&#160;&#160;<span class="c">// 2</span><br>&#160;&#160;Serial.println(temp);<br>&#160;&#160;bool dry = soil &gt; DRY;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 3</span><br>&#160;&#160;bool tooHot = !isnan(temp) &amp;&amp; temp &gt; MAX_TEMP;<br>&#160;&#160;if (dry &amp;&amp; !tooHot &amp;&amp; tries &lt; MAX_TRIES) {&#160;&#160;<span class="c">// 4</span><br>&#160;&#160;&#160;&#160;waterOnce();<br>&#160;&#160;&#160;&#160;tries = tries + 1;<br>&#160;&#160;&#160;&#160;delay(SOAK_MS);<br>&#160;&#160;} else if (dry &amp;&amp; tries == MAX_TRIES) {&#160;&#160;&#160;<span class="c">// 5</span><br>&#160;&#160;&#160;&#160;digitalWrite(LEDR, LOW);<br>&#160;&#160;} else if (!dry) {&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 6</span><br>&#160;&#160;&#160;&#160;tries = 0;<br>&#160;&#160;&#160;&#160;digitalWrite(LEDR, HIGH);<br>&#160;&#160;}<br>&#160;&#160;delay(CHECK_MS);&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<span class="c">// 7</span><br>}</p>
+<div class="grow legs">
+<div class="leg"><p class="legn">1</p><p class="legt"><b>Read</b> the soil (higher = drier) and the air temperature.</p></div>
+<div class="leg"><p class="legn">2</p><p class="legt"><b>Print</b> both on one line in the Serial Monitor.</p></div>
+<div class="leg"><p class="legn">3</p><p class="legt"><b>dry</b> is true when the soil reads above DRY. <b>tooHot</b> is true only for a real reading over 35 °C (isnan catches a failed reading).</p></div>
+<div class="leg"><p class="legn">4</p><p class="legt">Dry, not too hot, tries left? <b>Water once</b>, count it, wait to soak in.</p></div>
+<div class="leg"><p class="legn">5</p><p class="legt">Still dry after 5 waterings? Something’s wrong (empty bag?): <b>red LED on</b>, stop watering.</p></div>
+<div class="leg"><p class="legn">6</p><p class="legt">Soil wet? <b>Reset the count</b>, red LED off.</p></div>
+<div class="leg"><p class="legn">7</p><p class="legt"><b>Wait a minute</b>, then loop starts over.</p></div>
+</div>
+</div>
+<aside>If the DHT22 ever fails, temp becomes “nan” (not a number), tooHot stays false, and watering carries on normally. After the red LED comes on, refill the bag and press RESET to start counting again.</aside>
+</section>

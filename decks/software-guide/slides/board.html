@@ -1,0 +1,26 @@
+<section id="board">
+<div class="prog"></div><div class="progbar" style="width:350px"></div>
+<p class="eyebrow">Step 4 of 19 · Set up</p>
+<h2>Add the GIGA and give Linux permission</h2>
+<div class="cols2">
+<div class="stack">
+<h3>In the Arduino IDE (once)</h3>
+<ol class="steps">
+<li>Open <b>Tools › Board › Boards Manager</b> (or the board icon on the left).</li>
+<li>Type <b>giga</b> in the search box.</li>
+<li>Click <b>Install</b> on <b>Arduino Mbed OS Giga Boards</b>. Wait until it says installed.</li>
+<li>Close the IDE.</li>
+</ol>
+<div class="why"><h3>Why</h3><p class="ctext">The IDE doesn’t know the GIGA out of the box. This package teaches it how to build code for the GIGA’s chip and send it over USB.</p></div>
+</div>
+<div class="stack">
+<h3>In a terminal (once)</h3>
+<p class="small">Let your user account use serial ports:</p>
+<p class="cmd">sudo usermod -aG dialout $USER</p>
+<p class="small">Add the GIGA’s USB rules (installed by the package):</p>
+<p class="cmd">sudo ~/.arduino15/packages/arduino/<br>hardware/mbed_giga/*/post_install.sh</p>
+<p class="note"><b>Then log out of your computer and back in.</b> The permission change only takes effect after that.</p>
+</div>
+</div>
+<aside>The second command is one line: type it without the line break. Without these two commands, Linux hides the GIGA from the IDE or refuses with “permission denied” when you upload.</aside>
+</section>

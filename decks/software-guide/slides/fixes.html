@@ -1,0 +1,19 @@
+<section id="fixes">
+<div class="prog"></div><div class="progbar" style="width:1664px"></div>
+<p class="eyebrow">Step 19 of 19 · Fix</p>
+<h2>Software problems and fixes</h2>
+<table style="font-size:24px">
+<tr class="hd"><th style="width:32%">Problem</th><th>Try this</th></tr>
+<tr><td>The IDE won’t open</td><td>Use the ZIP version and run ./arduino-ide --no-sandbox (Step 3)</td></tr>
+<tr><td>No port under Tools › Port</td><td>A data cable, not charge-only. Did you log out and back in after Step 4?</td></tr>
+<tr><td>“Permission denied” on upload</td><td>Run the two commands from Step 4, then log out and back in</td></tr>
+<tr><td>Upload fails or times out</td><td>Double-press RESET (the LED pulses), re-pick the port, upload again</td></tr>
+<tr><td>“DHT.h: No such file”</td><td>Install “DHT sensor library” by Adafruit (Step 10)</td></tr>
+<tr><td>“expected ‘;’” or “not declared”</td><td>A missing ; or a wrong capital letter on the highlighted line</td></tr>
+<tr><td>Serial Monitor shows gibberish</td><td>Set its speed to 115200</td></tr>
+<tr><td>Temperature shows nan</td><td>Check the DHT22’s three wires and pin 2. Watering still works</td></tr>
+<tr><td>Soil number never changes</td><td>Sensor AOUT in A0? VCC on the 3.3 V rail?</td></tr>
+<tr><td>Pump never runs</td><td>12 V adapter plugged in? Shared GND wire? IN1 on pin 9?</td></tr>
+</table>
+<aside>When something doesn’t work, change one thing at a time and test again. The Serial Monitor tells you what the board sees: if the numbers look right, the problem is wiring or plumbing.</aside>
+</section>

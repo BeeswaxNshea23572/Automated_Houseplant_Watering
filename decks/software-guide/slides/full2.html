@@ -1,0 +1,13 @@
+<section id="full2" class="dark">
+<div class="prog"></div><div class="progbar" style="width:1489px"></div>
+<p class="eyebrow">Step 17 of 19 · Complete program, page 2 of 2 · left column first</p>
+<h2>The whole program, continued</h2>
+<div class="cols2">
+<div class="stack">
+<p class="code tight" style="background:#173A3F">void waterOnce() {<br>&#160;&#160;pumpOn();<br>&#160;&#160;delay(PUMP_MS);<br>&#160;&#160;pumpOff();<br>}</p>
+<div class="card"><h3>How to use it</h3><p class="ctext">1. <b>File › New</b>, delete what’s there.<br>2. Type page 1 (left, right), then this page (left, right). Or open <b>plant_watering.ino</b> from the repo.<br>3. Set <b>DRY</b> to your number from Step 9.<br>4. <b>File › Save</b>, then <b>→ Upload</b> (Step 18).</p></div>
+</div>
+<p class="code tight" style="background:#173A3F">void loop() {<br>&#160;&#160;int soil = analogRead(SOIL);<br>&#160;&#160;float temp = dht.readTemperature();<br>&#160;&#160;Serial.print(soil); Serial.print("&#160;&#160;");<br>&#160;&#160;Serial.println(temp);<br>&#160;&#160;bool dry = soil &gt; DRY;<br>&#160;&#160;bool tooHot = !isnan(temp) &amp;&amp; temp &gt; MAX_TEMP;<br>&#160;&#160;if (dry &amp;&amp; !tooHot &amp;&amp; tries &lt; MAX_TRIES) {<br>&#160;&#160;&#160;&#160;waterOnce();<br>&#160;&#160;&#160;&#160;tries = tries + 1;<br>&#160;&#160;&#160;&#160;delay(SOAK_MS);<br>&#160;&#160;} else if (dry &amp;&amp; tries == MAX_TRIES) {<br>&#160;&#160;&#160;&#160;digitalWrite(LEDR, LOW);<br>&#160;&#160;} else if (!dry) {<br>&#160;&#160;&#160;&#160;tries = 0;<br>&#160;&#160;&#160;&#160;digitalWrite(LEDR, HIGH);<br>&#160;&#160;}<br>&#160;&#160;delay(CHECK_MS);<br>}</p>
+</div>
+<aside>Spaces and line breaks don’t matter to the GIGA, but every bracket, semicolon and capital letter does. If the IDE reports an error, it highlights the line: compare it carefully with this page.</aside>
+</section>
