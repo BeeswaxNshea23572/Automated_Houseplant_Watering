@@ -11,6 +11,7 @@ Two beginner slide decks for the Arduino GIGA R1, plus every sketch they use.
 ## Viewing the decks
 
 - **Standalone HTML:** open any file in `dist/` (`giga-basics.html`, `plant-watering.html` or `software-guide.html`) in a browser. Use the arrow keys or click to move between slides. Fonts load from Google Fonts when you're online. The small icons show as plain dots here; the online decks show the full icons.
+- **Copy-friendly software guide:** `docs/software-guide.html` has every command and sketch in plain text with Copy buttons. Copy code from there or from `sketches/`, not from the slides, whose spacing characters break the compiler.
 - **Rebuild after editing:** `python3 tools/build_html.py`
 
 ## Sketches
