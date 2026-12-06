@@ -337,7 +337,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <tr><td>In soil just after watering</td><td>______</td></tr>
 <tr><td>In a glass of water, up to the line</td><td>______</td></tr>
 </table>
-<div class="why"><h3>Your DRY number</h3><p class="ctext">Pick a number a little below your dry-soil reading. Example: dry soil reads 620 → DRY = 600. You’ll type it into the final program in Step 12.</p></div>
+<div class="why"><h3>Your DRY number</h3><p class="ctext">A little below your dry-soil reading. No dry soil yet? Use water + 0.6 × (air − water). This build: air 855, water 317 → <b>DRY = 640</b>. It goes in the final program (Step 12).</p></div>
 </div>
 </div>
 <aside>The Serial Monitor is your main debugging tool. Whenever something seems wrong, print the values you care about and look at them.</aside>
@@ -389,11 +389,11 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <p class="eyebrow">Step 12 of 19 · Final program, part 1 of 4</p>
 <h2>Pins and settings</h2>
 <div class="row">
-<p class="code" style="width:820px;box-sizing:border-box">#include &lt;DHT.h&gt;<br><br>const int SOIL&#160;&#160;&#160;&#160;= A0;<br>const int IN1&#160;&#160;&#160;&#160;&#160;= 9;<br>const int IN2&#160;&#160;&#160;&#160;&#160;= 8;<br>const int DHT_PIN = 2;<br><br>const int&#160;&#160;&#160;DRY&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;= 600;<br>const int&#160;&#160;&#160;PUMP_SPEED = 255;<br>const long&#160;&#160;PUMP_MS&#160;&#160;&#160;&#160;= 30000;<br>const long&#160;&#160;SOAK_MS&#160;&#160;&#160;&#160;= 60000;<br>const long&#160;&#160;CHECK_MS&#160;&#160;&#160;= 60000;<br>const float MAX_TEMP&#160;&#160;&#160;= 35.0;<br>const int&#160;&#160;&#160;MAX_TRIES&#160;&#160;= 5;<br><br>DHT dht(DHT_PIN, DHT22);<br>int tries = 0;</p>
+<p class="code" style="width:820px;box-sizing:border-box">#include &lt;DHT.h&gt;<br><br>const int SOIL&#160;&#160;&#160;&#160;= A0;<br>const int IN1&#160;&#160;&#160;&#160;&#160;= 9;<br>const int IN2&#160;&#160;&#160;&#160;&#160;= 8;<br>const int DHT_PIN = 2;<br><br>const int&#160;&#160;&#160;DRY&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;= 640;<br>const int&#160;&#160;&#160;PUMP_SPEED = 255;<br>const long&#160;&#160;PUMP_MS&#160;&#160;&#160;&#160;= 30000;<br>const long&#160;&#160;SOAK_MS&#160;&#160;&#160;&#160;= 60000;<br>const long&#160;&#160;CHECK_MS&#160;&#160;&#160;= 60000;<br>const float MAX_TEMP&#160;&#160;&#160;= 35.0;<br>const int&#160;&#160;&#160;MAX_TRIES&#160;&#160;= 5;<br><br>DHT dht(DHT_PIN, DHT22);<br>int tries = 0;</p>
 <table class="grow" style="font-size:24px">
 <tr class="hd"><th style="width:32%">Name</th><th>What it does</th></tr>
 <tr><td>SOIL … DHT_PIN</td><td>Which GIGA pin each wire uses</td></tr>
-<tr><td>DRY</td><td>Your number from Step 9. Above it = dry</td></tr>
+<tr><td>DRY</td><td>Above it = dry. 640 here (air 855, water 317)</td></tr>
 <tr><td>PUMP_SPEED</td><td>0–255. 255 is full speed</td></tr>
 <tr><td>PUMP_MS</td><td>Watering time: 30000 ms = 30 s ≈ 40 mL</td></tr>
 <tr><td>SOAK_MS</td><td>Wait after watering for it to soak in</td></tr>
@@ -463,7 +463,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <p class="eyebrow">Step 16 of 19 · Complete program, page 1 of 2 · left column first</p>
 <h2>The whole program</h2>
 <div class="cols2">
-<p class="code tight" style="background:#173A3F">#include &lt;DHT.h&gt;<br><br>const int SOIL&#160;&#160;&#160;&#160;= A0;<br>const int IN1&#160;&#160;&#160;&#160;&#160;= 9;<br>const int IN2&#160;&#160;&#160;&#160;&#160;= 8;<br>const int DHT_PIN = 2;<br><br>const int&#160;&#160;&#160;DRY&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;= 600;<br>const int&#160;&#160;&#160;PUMP_SPEED = 255;<br>const long&#160;&#160;PUMP_MS&#160;&#160;&#160;&#160;= 30000;<br>const long&#160;&#160;SOAK_MS&#160;&#160;&#160;&#160;= 60000;<br>const long&#160;&#160;CHECK_MS&#160;&#160;&#160;= 60000;<br>const float MAX_TEMP&#160;&#160;&#160;= 35.0;<br>const int&#160;&#160;&#160;MAX_TRIES&#160;&#160;= 5;<br><br>DHT dht(DHT_PIN, DHT22);<br>int tries = 0;</p>
+<p class="code tight" style="background:#173A3F">#include &lt;DHT.h&gt;<br><br>const int SOIL&#160;&#160;&#160;&#160;= A0;<br>const int IN1&#160;&#160;&#160;&#160;&#160;= 9;<br>const int IN2&#160;&#160;&#160;&#160;&#160;= 8;<br>const int DHT_PIN = 2;<br><br>const int&#160;&#160;&#160;DRY&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;= 640;<br>const int&#160;&#160;&#160;PUMP_SPEED = 255;<br>const long&#160;&#160;PUMP_MS&#160;&#160;&#160;&#160;= 30000;<br>const long&#160;&#160;SOAK_MS&#160;&#160;&#160;&#160;= 60000;<br>const long&#160;&#160;CHECK_MS&#160;&#160;&#160;= 60000;<br>const float MAX_TEMP&#160;&#160;&#160;= 35.0;<br>const int&#160;&#160;&#160;MAX_TRIES&#160;&#160;= 5;<br><br>DHT dht(DHT_PIN, DHT22);<br>int tries = 0;</p>
 <p class="code tight" style="background:#173A3F">void setup() {<br>&#160;&#160;Serial.begin(115200);<br>&#160;&#160;pinMode(IN1, OUTPUT);<br>&#160;&#160;pinMode(IN2, OUTPUT);<br>&#160;&#160;pumpOff();<br>&#160;&#160;pinMode(LEDR, OUTPUT);<br>&#160;&#160;digitalWrite(LEDR, HIGH);<br>&#160;&#160;dht.begin();<br>}<br><br>void pumpOn() {<br>&#160;&#160;digitalWrite(IN2, LOW);<br>&#160;&#160;analogWrite(IN1, PUMP_SPEED);<br>}<br><br>void pumpOff() {<br>&#160;&#160;analogWrite(IN1, 0);<br>&#160;&#160;digitalWrite(IN2, LOW);<br>}</p>
 </div>
 <aside>Type the four blocks into one sketch in this order: this page’s left column, then its right column, then page 2’s left and right columns. Change DRY to your own number. The same program, with comments, is in your repo as sketches/plant_watering/plant_watering.ino: opening that file is quicker than typing.</aside>

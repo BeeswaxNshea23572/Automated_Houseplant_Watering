@@ -45,6 +45,7 @@ td code, p code, li code { background: var(--panel); border: 1px solid var(--lin
 <main>
 <h1>GIGA Watering Software Guide</h1>
 <p class="sub">Arduino GIGA R1 · automatic plant watering. Every command and sketch has a <b>Copy</b> button: paste straight into the terminal or the Arduino IDE.</p>
+<div class="note"><b>Tested on this build:</b> Pop!_OS · Arduino IDE 2 (AppImage) · Arduino Mbed OS Giga Boards 4.6.0 · DHT sensor library 1.4.7 by Adafruit · MTDELE AM2302 (DHT22) module. Soil sensor reads <b>~855 in air</b> and <b>~317 in water</b>, giving <b>DRY = 640</b>.</div>
 
 <nav><ol>
 <li><a href="#safe">Where to set the GIGA</a></li>
@@ -54,6 +55,7 @@ td code, p code, li code { background: var(--panel); border: 1px solid var(--lin
 <li><a href="#basics">How to read Arduino code</a></li>
 <li><a href="#soil">Test 1: soil sensor</a></li>
 <li><a href="#dht">Test 2: DHT22</a></li>
+<li><a href="#both">Test both sensors at once</a></li>
 <li><a href="#pump">Test 3: pump (needs 12 V)</a></li>
 <li><a href="#final">The final program, explained</a></li>
 <li><a href="#full">The complete program</a></li>
@@ -102,6 +104,13 @@ td code, p code, li code { background: var(--panel); border: 1px solid var(--lin
 <li><b>Tools › Board › Arduino Mbed OS Giga Boards › Arduino Giga R1</b>, then <b>Tools › Port</b> (usually <code>/dev/ttyACM0</code>).</li>
 <li><b>File › Examples › 01.Basics › Blink</b> › <b>→ Upload</b>. The LED blinks once a second.</li>
 </ul>
+<table>
+<tr><th>Button (top left)</th><th>What it does</th></tr>
+<tr><td><b>✓</b></td><td>Verify: only checks the code. Nothing is sent to the board</td></tr>
+<tr><td><b>→</b></td><td><b>Upload: sends the code to the GIGA.</b> Wait for “File downloaded successfully” in the Output tab</td></tr>
+<tr><td>▷ with a bug</td><td>Debug: needs a hardware probe you don’t have. Ignore it (it opens a “gdb-server” tab with an openocd error)</td></tr>
+</table>
+<div class="warn"><b>One sketch per window.</b> Start each new sketch with <b>File › New Sketch</b>, or replace everything in your current sketch (Ctrl+A, delete, paste). Don’t add the code as a new <b>tab</b>: the IDE builds all tabs together and stops with “redefinition of ‘void setup()’”.</div>
 <p>Check the laptop can see the board:</p>
 <div class="block"><span class="lbl">Terminal</span><pre><code>lsusb | grep -i 2341</code></pre></div>
 <div class="note"><b>“No DFU capable USB device available”?</b> Double-press the GIGA’s RESET button (LED pulses green), then click Upload within a few seconds. <code>2341:0266</code> = normal mode, <code>2341:0366</code> = ready for upload.</div>
@@ -146,10 +155,19 @@ void loop() {
 <tr><td>In soil just after watering</td><td></td></tr>
 <tr><td>In a glass of water, up to the line</td><td></td></tr>
 </table>
-<div class="note"><b>Your DRY number:</b> a little below your dry-soil reading. Example: dry soil reads 620 → <code>DRY = 600</code>.</div>
+<div class="note"><b>Your DRY number:</b> a little below your dry-soil reading. Without dry soil to hand, start from: <b>water + 0.6 × (air − water)</b>.</div>
+<table>
+<tr><th>This build’s readings</th><th>Value</th></tr>
+<tr><td>Air</td><td>854–856 (steady)</td></tr>
+<tr><td>Pure water, up to the line</td><td>317</td></tr>
+<tr><td>Starting DRY: 317 + 0.6 × (855 − 317)</td><td><b>640</b></td></tr>
+</table>
+<p>Check it against the plant’s soil when it needs water, and adjust: soil too wet over days → raise DRY; too dry → lower DRY.</p>
+<div class="note"><b>Blank Serial Monitor?</b> The sketch isn’t on the board yet (you pressed ✓, not →), the board is still in upload mode (LED pulsing green: press RESET once), or the monitor lost its connection after uploading (close the Serial Monitor tab and reopen it). <b>Bare numbers with no labels</b> mean an older sketch is still running: upload the new one.</div>
 
 <h2 id="dht"><span class="step">Step 10 · USB only</span>Test 2: the DHT22</h2>
-<p>First install the library once: <b>Tools › Manage Libraries</b> › search <b>DHT sensor library</b> › install the one <b>by Adafruit</b> › <b>Install all</b>.</p>
+<p>The <b>AM2302</b> module (MTDELE, 3 pins on a small board) is a DHT22 with its pull-up resistor built in: no extra resistor, and the code uses <code>DHT22</code>. Its pins are labelled <b>+</b> (3.3 V rail), <b>out</b> (pin 2) and <b>−</b> (GND rail).</p>
+<p>First install the library once: <b>Tools › Manage Libraries</b> › search <b>DHT sensor library</b> › install the one <b>by Adafruit</b> › <b>Install all</b> (this also adds <b>Adafruit Unified Sensor</b>).</p>
 <div class="block"><span class="lbl">Sketch: dht22_test</span><pre><code>// Print temperature and humidity every 2 seconds.
 #include &lt;DHT.h&gt;            // the library that decodes the sensor
 
@@ -168,6 +186,44 @@ void loop() {
   delay(2000);              // the DHT22 can't read faster than every 2 s
 }</code></pre></div>
 <p><code>nan</code> means no reading came back: check the DHT22’s three wires and pin 2.</p>
+
+<h2 id="both"><span class="step">USB only</span>Test both sensors at once</h2>
+<p>One sketch that prints the soil reading, temperature and humidity every 2 seconds. Handy to keep in your main sketch while you wait for parts. It never touches the pump.</p>
+<div class="block"><span class="lbl">Sketch: sensor_test</span><pre><code>// Test both sensors: soil moisture and DHT22 (temperature + humidity).
+// Open Tools > Serial Monitor at 115200 baud.
+// Needs the "DHT sensor library" by Adafruit (Tools > Manage Libraries).
+// Safe to run on USB only: it never touches the pump.
+
+#include &lt;DHT.h&gt;                  // library that decodes the DHT22
+
+const int SOIL    = A0;           // soil sensor AOUT
+const int DHT_PIN = 2;            // DHT22 "out" pin
+
+DHT dht(DHT_PIN, DHT22);          // a DHT22 (AM2302) sensor called dht, on pin 2
+
+void setup() {
+  Serial.begin(115200);           // open the text link to the laptop
+  dht.begin();                    // wake the DHT22 up
+}
+
+void loop() {
+  int soil = analogRead(SOIL);           // 0-1023: higher = drier
+  float temp = dht.readTemperature();    // degrees C
+  float hum = dht.readHumidity();        // percent
+
+  Serial.print("Soil: ");
+  Serial.print(soil);
+  Serial.print("   Temp: ");
+  Serial.print(temp);
+  Serial.print(" C   Humidity: ");
+  Serial.print(hum);
+  Serial.println(" %");
+
+  delay(2000);                    // DHT22 can only read every 2 seconds
+}</code></pre></div>
+<p>Expected output (this build, sensor in air, indoors):</p>
+<div class="block"><span class="lbl">Serial Monitor</span><pre><code>Soil: 856   Temp: 20.70 C   Humidity: 45.10 %
+Soil: 854   Temp: 20.60 C   Humidity: 45.20 %</code></pre></div>
 
 <h2 id="pump"><span class="step">Step 11 · needs the 12 V adapter</span>Test 3: the pump</h2>
 <div class="warn">Only once the 12 V adapter is wired to the L298N and the pump is connected. Upload with USB first, then plug the adapter into the wall.</div>
@@ -195,7 +251,7 @@ void loop() {
 <table>
 <tr><th>Name</th><th>What it does</th></tr>
 <tr><td><code>SOIL</code> … <code>DHT_PIN</code></td><td>Which GIGA pin each wire uses</td></tr>
-<tr><td><code>DRY</code></td><td>Your number from Step 9; readings above it mean dry</td></tr>
+<tr><td><code>DRY</code></td><td>Readings above it mean dry. 640 in this build (air 855, water 317); use your own</td></tr>
 <tr><td><code>PUMP_SPEED</code></td><td>0–255; 255 is full speed</td></tr>
 <tr><td><code>PUMP_MS</code></td><td>Watering time: 30000 ms = 30 s ≈ 40 mL. Exact: mL wanted ÷ your mL per minute × 60000</td></tr>
 <tr><td><code>SOAK_MS</code></td><td>Wait after watering for the water to soak in</td></tr>
@@ -218,7 +274,7 @@ void loop() {
 </ol>
 
 <h2 id="full"><span class="step">Steps 16–17</span>The complete program</h2>
-<p><b>File › New</b>, delete everything in it, paste this, change <code>DRY</code> to your number, <b>File › Save</b>, then <b>→ Upload</b>. Needs the DHT sensor library from Step 10.</p>
+<p><b>File › New</b>, delete everything in it, paste this, check <code>DRY</code> (640 here) matches your sensor, <b>File › Save</b>, then <b>→ Upload</b>. Needs the DHT sensor library from Step 10.</p>
 <div class="block"><span class="lbl">Sketch: plant_watering</span><pre><code>// Automatic plant watering for the Arduino GIGA R1
 // Parts: capacitive soil sensor v2.0, DHT22, L298N driver, 12 V peristaltic pump
 //
@@ -240,7 +296,8 @@ const int IN2     = 8;   // pump direction
 const int DHT_PIN = 2;   // DHT22 data
 
 // ---- Settings: change these to suit your plant ----
-const int   DRY        = 600;    // your number: readings above this = dry
+const int   DRY        = 640;    // readings above this = dry
+                                 // this build: air 855, water 317 -> 640
 const int   PUMP_SPEED = 255;    // 0-255, full speed
 const long  PUMP_MS    = 30000;  // 30 s, roughly 40 mL with this pump
 const long  SOAK_MS    = 60000;  // wait for the water to soak in
@@ -322,6 +379,9 @@ void loop() {
 <tr><td>“Permission denied”</td><td>Run the two Step 4 commands, then log out and back in</td></tr>
 <tr><td>“DHT.h: No such file”</td><td>Install “DHT sensor library” by Adafruit</td></tr>
 <tr><td>“stray ‘\302’ in program”</td><td>Hidden characters from copying out of a slide: copy from this page or the repo instead</td></tr>
+<tr><td>“redefinition of ‘void setup()’”</td><td>Two sketches in one: delete the extra tab (⋮ › Delete) and use File › New Sketch instead</td></tr>
+<tr><td>openocd error, “{programmer.protocol}”, gdb-server tab</td><td>You pressed Debug (▷ with a bug). Use → Upload instead</td></tr>
+<tr><td>Serial Monitor empty, or bare numbers with no labels</td><td>Upload with →, press RESET once if the LED pulses, then close and reopen the Serial Monitor</td></tr>
 <tr><td>“expected ‘;’” or “not declared”</td><td>A missing <code>;</code> or a wrong capital letter on the highlighted line</td></tr>
 <tr><td>Serial Monitor shows gibberish</td><td>Set its speed to 115200</td></tr>
 <tr><td>Temperature shows <code>nan</code></td><td>Check the DHT22’s wires and pin 2; watering still works</td></tr>

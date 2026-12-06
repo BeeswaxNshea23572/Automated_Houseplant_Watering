@@ -27,7 +27,17 @@ Open any `.ino` file in the Arduino IDE (board: **Arduino Giga R1**, from the *A
 | `sketches/soil_sensor_test` | Watering: step 22 (calibrate) |
 | `sketches/pump_test` | Watering: step 24 (first power-up) |
 | `sketches/dht22_test` | Watering: step 23 (needs *DHT sensor library* by Adafruit) |
+| `sketches/sensor_test` | Both sensors at once (soil + DHT22), USB only |
 | `sketches/plant_watering` | Watering: steps 26 to 28 (the final program) |
+
+## Build status
+
+See **[docs/WIRING.md](docs/WIRING.md)** for a photo of the bench build, what has been tested, and this build's calibration.
+
+- Soil sensor and DHT22 (MTDELE AM2302 module) tested on USB: soil reads **~855 in air** and **~317 in water**; DHT22 reads about 20.7 °C / 45 %.
+- `DRY` is set to **640** in `plant_watering.ino` (water + 0.6 × (air − water)).
+- Tested with Pop!_OS, Arduino IDE 2, Arduino Mbed OS Giga Boards 4.6.0 and DHT sensor library 1.4.7 by Adafruit.
+- Pump and 12 V side: waiting on the power adapter.
 
 ## Plant waterer wiring
 
