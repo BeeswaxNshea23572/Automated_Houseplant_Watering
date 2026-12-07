@@ -54,6 +54,7 @@ def main():
     a = p.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)   # one line per poll is too noisy
     os.makedirs(a.data, exist_ok=True)
 
     if a.sim:
