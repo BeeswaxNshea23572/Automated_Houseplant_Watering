@@ -89,27 +89,58 @@ if [ "$UPLOAD" = 1 ]; then
   arduino-cli upload -b arduino:mbed_giga:giga -p "$PORT" "$SKETCH" \
     || die "upload failed. Double-tap the GIGA's RESET button (green LED pulses) and run this again."
 
-  say "Waiting for the GIGA to join Wi-Fi (up to 90 s)"
+  say "Waiting for the GIGA to restart and join Wi-Fi"
+  sleep 8
   for _ in $(seq 1 20); do PORT="$(find_port)"; [ -n "$PORT" ] && [ -e "$PORT" ] && break; sleep 1; done
-  [ -r "$PORT" ] && [ -w "$PORT" ] || die "no permission to read $PORT. Run:  sudo usermod -aG dialout \$USER  then log out and back in, and run:  bash setup-giga.sh --no-upload"
-  if [ "$(uname)" = Darwin ]; then stty -f "$PORT" 115200 raw -echo; else stty -F "$PORT" 115200 raw -echo -hupcl; fi
-  exec 3<"$PORT"
-  END=$((SECONDS + 90))
-  while [ $SECONDS -lt $END ]; do
-    IFS= read -r -t 5 LINE <&3 || continue
-    LINE="${LINE//$'\r'/}"
-    echo "  GIGA: $LINE"
-    if [[ "$LINE" =~ ([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+) ]] && [ "${BASH_REMATCH[1]}" != "0.0.0.0" ]; then
-      IP="${BASH_REMATCH[1]}"; break
-    fi
+  # Pop!_OS/Ubuntu's ModemManager grabs new USB serial ports for a few seconds; keep trying.
+  OPENED=0
+  if [ -n "$PORT" ] && [ -r "$PORT" ]; then
+    for _ in $(seq 1 15); do
+      if { if [ "$(uname)" = Darwin ]; then stty -f "$PORT" 115200 raw -echo; else stty -F "$PORT" 115200 raw -echo -hupcl; fi; } 2>/dev/null \
+         && { exec 3<"$PORT"; } 2>/dev/null; then OPENED=1; break; fi
+      sleep 1
+    done
+  fi
+  if [ "$OPENED" = 1 ]; then
+    echo "Reading the GIGA's messages (up to 60 s)..."
+    END=$((SECONDS + 60))
+    while [ $SECONDS -lt $END ]; do
+      IFS= read -r -t 5 LINE <&3 || continue
+      LINE="${LINE//$'\r'/}"
+      echo "  GIGA: $LINE"
+      if [[ "$LINE" =~ ([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+) ]] && [ "${BASH_REMATCH[1]}" != "0.0.0.0" ]; then
+        IP="${BASH_REMATCH[1]}"; break
+      fi
+    done
+    exec 3<&- || true
+  else
+    warn "Couldn't read the GIGA over USB (port busy). That's OK: searching the network instead."
+  fi
+fi
+
+# ---------------------------------------------------------------- or search the network for it
+scan_net() {
+  local me net
+  me="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}')" || true
+  [ -z "$me" ] && me="$(ipconfig getifaddr en0 2>/dev/null || true)"
+  [ -n "$me" ] || return 0
+  net="${me%.*}"
+  seq 1 254 | xargs -P 64 -I{} sh -c 'r=$(curl -s -m 2 "http://'"$net"'.{}/status?k='"$KEY"'" 2>/dev/null); case "$r" in *giga-waterer*|*"wrong key"*) echo "'"$net"'.{}";; esac' | head -1 || true
+}
+if [ -z "$IP" ]; then
+  say "Searching your network for the GIGA (up to 2 minutes)"
+  for _ in 1 2 3 4; do
+    IP="$(scan_net)"
+    [ -n "$IP" ] && { echo "Found it at $IP"; break; }
+    sleep 15
   done
-  exec 3<&-
 fi
 
 if [ -z "$IP" ]; then
-  [ "$UPLOAD" = 1 ] && warn "Didn't see an address. If it kept saying 'Wi-Fi failed', the name/password is wrong or the network is 5 GHz only."
-  read -r -p "Type the GIGA's address (from Serial Monitor, e.g. 192.168.1.57): " IP
-  [ -n "$IP" ] || die "no address"
+  warn "Couldn't find the GIGA on the network. Most likely the Wi-Fi name or password is wrong, or it's a 5 GHz network."
+  warn "To check: open the Arduino IDE, Tools > Serial Monitor at 115200, and see what it prints."
+  read -r -p "Type the GIGA's address if you know it (or press Enter to stop): " IP
+  [ -n "$IP" ] || die "GIGA not found. Run again with the right Wi-Fi details."
 fi
 
 # ---------------------------------------------------------------- test it over Wi-Fi
