@@ -37,6 +37,15 @@ The first `./run.sh` creates `app/.venv` and installs FastAPI, numpy and Plotly 
 
 ## 3. Put the GIGA on your Wi-Fi
 
+**Easiest:** plug the GIGA into the laptop by USB and run one script. It asks for your Wi-Fi name and password, uploads the sketch, finds the GIGA's address, tests it over Wi-Fi, and opens the dashboard already connected:
+
+```bash
+bash app/setup-giga.sh
+```
+
+(`bash app/setup-giga.sh --no-upload` skips the upload and just connects.) The manual steps are below if you prefer.
+
+
 1. In `sketches/plant_watering_wifi/`, copy `arduino_secrets.example.h` to `arduino_secrets.h`.
 2. Fill in your Wi-Fi name, password, and a key of your choice (`API_KEY`). That file is in `.gitignore`, so it is never committed.
    The GIGA only joins **2.4 GHz** networks.
