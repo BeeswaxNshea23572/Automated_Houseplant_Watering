@@ -148,3 +148,25 @@ footer .ic { color: var(--leaf); }
 @media (max-width: 900px) { .hero { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .tiles { grid-template-columns: 1fr 1fr; } .plantcard { grid-template-columns: 110px 1fr; } #plant { width: 110px; } }
 @media (prefers-reduced-motion: reduce) { #plant *, .hold.on::after { animation: none !important; transition: none !important; } }
+
+/* ---------------------------------------------------------------- setup, baselines, sensor test */
+.setup { border: 2px solid var(--leaf); background: linear-gradient(160deg, var(--tint), var(--panel) 60%); }
+.steps { margin: 6px 0 4px; padding-left: 22px; } .steps li { margin: 6px 0; }
+code { font-family: ui-monospace, Menlo, Consolas, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; }
+.base { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0; }
+.base > div { display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.base .lbl { font-size: .8rem; color: var(--soft); } .base b { font-size: 1.4rem; } .base .sub { font-size: .8rem; color: var(--soft); }
+button.wide { width: 100%; }
+button.ready { background: var(--leaf); border-color: var(--leaf); color: #fff; animation: nudge 1.2s ease-in-out infinite; }
+@keyframes nudge { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--leaf) 30%, transparent); } }
+.checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.check-item { border: 1px solid var(--line); border-left: 5px solid var(--line); border-radius: 10px; padding: 8px 12px; background: var(--bg); font-size: .9rem; }
+.check-item b { display: block; } .check-item.ok { border-left-color: var(--leaf); } .check-item.warn { border-left-color: var(--s2); } .check-item.bad { border-left-color: var(--danger); }
+.monitor { height: 280px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.monitor table { font: 13px/1.45 ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace; white-space: nowrap; }
+.monitor th { position: sticky; top: 0; background: var(--panel); font-weight: 600; z-index: 1; }
+.monitor td, .monitor th { padding: 2px 12px; border-bottom: 1px solid var(--grid); text-align: right; }
+.monitor td:first-child, .monitor th:first-child, .monitor td:nth-child(7), .monitor th:nth-child(7) { text-align: left; }
+.monitor td.badv { color: var(--danger); font-weight: 600; }
+.grid2 label > input:not([type=checkbox]), .grid2 label > select, .grid3 label > input { width: 100%; }
+a { color: var(--accent); }

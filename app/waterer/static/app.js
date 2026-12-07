@@ -92,6 +92,8 @@ async function refreshLive() {
   let j;
   try { j = await api("/api/live"); } catch (e) { $("conn").textContent = "app not responding"; $("conn").className = "pill bad"; return; }
   LIVE = j;
+  renderSetup(j);
+  renderBaselines(j.calib, j.controller);
   $("simBadge").hidden = !j.sim;
   const conn = $("conn");
   conn.textContent = j.connected ? "GIGA connected" : (j.error || "not connected");
@@ -120,7 +122,8 @@ async function refreshLive() {
   if (j.last_watering) {
     const w = j.last_watering;
     $("tLast").textContent = fmtTime(w.ts_end);
-    $("tLastSub").textContent = `${fmt(w.dur_s)} s ${w.dir < 0 ? "reverse" : ""} · ${({ A: "automatic", H: "by hand", M: "timed run" })[w.src] || w.src}`;
+    $("tLastSub").textContent = w.src === "U" ? "watered by hand" :
+      `${fmt(w.dur_s)} s ${w.dir < 0 ? "reverse" : ""} · ${SRC[w.src] || w.src}`;
   }
   const hold = $("hold");
   if (!holding) hold.classList.toggle("on", !!(s && s.pumping && s.pump_src === "H"));
@@ -288,13 +291,18 @@ async function refreshHistory() {
     { x, y: R.map((r) => r.temp), name: "temp °C", yaxis: "y2", line: { color: css("--s2"), width: 1.2 } },
     { x, y: R.map((r) => r.hum), name: "humidity %", yaxis: "y2", line: { color: css("--s3"), width: 1.2 } },
     { x: fwd.map((w) => toDate(w.ts_end)), y: fwd.map(() => 100), mode: "markers", name: "watering",
-      marker: { symbol: "triangle-down", size: 10, color: css("--s1") }, text: fwd.map((w) => `${fmt(w.dur_s)} s (${w.src})`), hoverinfo: "text+x" },
+      marker: { symbol: fwd.map((w) => (w.src === "U" ? "circle" : "triangle-down")), size: 10, color: css("--s1") },
+      text: fwd.map((w) => (w.src === "U" ? "watered by hand" : `${fmt(w.dur_s)} s, ${SRC[w.src] || w.src}`)), hoverinfo: "text+x" },
   ];
   if (rev.length) data.push({ x: rev.map((w) => toDate(w.ts_end)), y: rev.map(() => 96), mode: "markers", name: "reverse",
     marker: { symbol: "triangle-up", size: 9, color: css("--s4") } });
   for (const a of j.adjustments) {
     shapes.push({ type: "line", x0: toDate(a.ts), x1: toDate(a.ts), yref: "paper", y0: 0, y1: 1, line: { color: css("--s4"), dash: "dot", width: 1 } });
     annotations.push({ x: toDate(a.ts), yref: "paper", y: 1.02, text: `${a.kind} ${a.pct > 0 ? "+" : ""}${Math.round(a.pct)}%`, showarrow: false, font: { size: 10, color: css("--s4") } });
+  }
+  if (j.dry_soil) {
+    shapes.push({ type: "line", xref: "paper", x0: 0, x1: 1, y0: pct(j.dry_soil), y1: pct(j.dry_soil), line: { color: css("--s2"), dash: "dot", width: 1 } });
+    annotations.push({ xref: "paper", x: 1, y: pct(j.dry_soil), text: "your dry baseline", showarrow: false, yshift: -9, xanchor: "right", font: { size: 10, color: css("--s2") } });
   }
   shapes.push({ type: "line", xref: "paper", x0: 0, x1: 1, y0: pct(j.dry), y1: pct(j.dry), line: { color: css("--danger"), dash: "dash", width: 1 } });
   annotations.push({ xref: "paper", x: 0, y: pct(j.dry), text: "dry threshold", showarrow: false, yshift: 9, xanchor: "left", font: { size: 10, color: css("--danger") } });
@@ -408,6 +416,116 @@ async function refreshModel() {
   else empty("mHistory", "Model history appears after a few refits");
 }
 
+// ------------------------------------------------------------------ first-time Wi-Fi setup
+const SRC = { A: "automatic", H: "hold button", M: "timed run", U: "by hand" };
+function renderSetup(j) {
+  const show = !j.sim && !j.connected;
+  $("setupCard").hidden = !show;
+  if (!show) return;
+  $("setupStatus").textContent = j.configured
+    ? `Can't reach the waterer at ${j.host} right now${j.finding ? "; looking for it on your network…" : "."} ` +
+      "If it's new to this Wi-Fi, or the Wi-Fi name or password changed, follow these steps."
+    : (j.error || "Looking for the waterer on your network…") + " If this is the first time, follow these steps.";
+}
+async function setupFind() {
+  msg($("setupMsg"), "Looking on your network (up to 10 s)…");
+  try {
+    const j = await api("/api/scan");
+    const good = j.found.find((f) => f.key_ok);
+    if (good) { await api("/api/settings", { device_host: good.host }); msg($("setupMsg"), `Found it at ${good.host}. Connecting…`); refreshAll(); }
+    else if (j.found.length) msg($("setupMsg"), `Found a waterer at ${j.found[0].host}, but its key is different. Open Settings and type the App key you chose.`, true);
+    else msg($("setupMsg"), `Not found on ${j.ip || "this network"} yet. Is this computer back on your home Wi-Fi, and has the blue light stopped blinking?`, true);
+  } catch (e) { msg($("setupMsg"), e.message, true); }
+}
+
+// ------------------------------------------------------------------ baselines and hand watering
+let wetCountdown = null;
+function renderBaselines(c, ctrl) {
+  const show = (v, el, sub, what) => {
+    $(el).textContent = v ? v : "–";
+    $(sub).textContent = v ? `${fmt(soilPct(v, c))} % moisture` : "not recorded";
+  };
+  show(c.dry_soil, "bDry", "bDrySub");
+  show(c.wet_soil, "bWet", "bWetSub");
+  const sg = c.suggest_dry;
+  $("suggestRow").hidden = !(sg && Math.abs(sg - ctrl.dry) >= 5);
+  if (sg) $("suggestText").textContent = `From your baselines, water when the reading passes ${sg} ("Dry at" is now ${ctrl.dry}).`;
+}
+async function record(point) {
+  try {
+    const r = await api("/api/calibrate", { point });
+    msg($("baseMsg"), `${point === "dry_soil" ? "Dry" : "Wet"} baseline saved: ${r.value} (average of ${r.samples} reading${r.samples === 1 ? "" : "s"}).`);
+    refreshLive(); refreshHistory();
+  } catch (e) { msg($("baseMsg"), e.message, true); }
+}
+function stopCountdown() {
+  clearInterval(wetCountdown); wetCountdown = null;
+  const b = $("recWet"); b.disabled = false; b.classList.remove("ready"); b.textContent = "Record wet reading";
+}
+async function handWatered() {
+  try { await api("/api/watered", {}); } catch (e) { return msg($("baseMsg"), e.message, true); }
+  msg($("baseMsg"), "Hand watering logged. Let it soak in: the wet reading is ready in 1 minute.");
+  refreshLive(); refreshHistory();
+  const b = $("recWet"), end = Date.now() + 60000;
+  clearInterval(wetCountdown);
+  b.disabled = true; b.classList.remove("ready");
+  const tick = () => {
+    const left = Math.ceil((end - Date.now()) / 1000);
+    if (left > 0) { b.textContent = `Wet reading in 0:${String(left).padStart(2, "0")}`; return; }
+    clearInterval(wetCountdown); wetCountdown = null;
+    b.disabled = false; b.classList.add("ready"); b.textContent = "Record wet reading now";
+    msg($("baseMsg"), "1 minute is up: press \"Record wet reading now\".");
+    if (window.Notification && Notification.permission === "granted") new Notification("Ready for the wet reading", { body: "The water has had a minute to soak in." });
+  };
+  tick(); wetCountdown = setInterval(tick, 500);
+}
+
+// ------------------------------------------------------------------ sensor test (serial-monitor style)
+let stTimer = null, stSoil = [];
+const stRows = [];
+function checkSensors(st, c) {
+  const out = [];
+  const raw = st.soil_raw;
+  stSoil.push(raw); if (stSoil.length > 10) stSoil.shift();
+  const spread = stSoil.length >= 5 ? Math.max(...stSoil) - Math.min(...stSoil) : 0;
+  if (raw == null) out.push(["bad", "Soil sensor", "No reading from A0."]);
+  else if (raw <= 5) out.push(["bad", "Soil sensor", `Reads ${raw}: the AOUT wire to A0 is loose, or the sensor has no power (VCC/GND).`]);
+  else if (raw >= 1015) out.push(["bad", "Soil sensor", `Reads ${raw} (the maximum): check the AOUT wire and that VCC is on 3.3 V.`]);
+  else if (spread > 60) out.push(["warn", "Soil sensor", `Jumping around (${spread} counts over 10 s): check the GND wire and the joint in the long cable.`]);
+  else if (raw >= c.air - 25) out.push(["warn", "Soil sensor", `Reads ${raw}, close to "in air" (${c.air}): it's in air or bone-dry soil.`]);
+  else if (raw <= c.water + 25) out.push(["ok", "Soil sensor", `Reads ${raw}, close to "in water" (${c.water}): soaking wet or in water.`]);
+  else out.push(["ok", "Soil sensor", `Working: ${raw} (${fmt(soilPct(raw, c))} % moisture).`]);
+  if (st.temp == null || st.hum == null) out.push(["bad", "DHT22", "Not answering: check its DATA wire on D2 and its + and − wires."]);
+  else if (st.temp < -10 || st.temp > 60 || st.hum <= 0 || st.hum > 100) out.push(["warn", "DHT22", `Odd values (${st.temp} °C, ${st.hum} %): check the wiring.`]);
+  else out.push(["ok", "DHT22", `Working: ${fmt(st.temp, 1)} °C, ${fmt(st.hum, 0)} % humidity.`]);
+  const r = st.rssi;
+  if (r == null) out.push(["warn", "Wi-Fi", "No signal reading."]);
+  else out.push([r > -70 ? "ok" : "warn", "Wi-Fi", `${r > -60 ? "Strong" : r > -70 ? "Good" : r > -80 ? "Weak: move it closer to the router" : "Poor: move it closer to the router"} (${r} dBm)${st.wifi ? ` on ${st.wifi}` : ""}.`]);
+  $("stChecks").innerHTML = out.map(([k, t, m]) => `<div class="check-item ${k}"><b>${k === "ok" ? "✓" : k === "warn" ? "!" : "✗"} ${t}</b>${m}</div>`).join("");
+}
+async function stTick() {
+  let j;
+  try { j = await api("/api/sensors"); } catch (e) {
+    $("stChecks").innerHTML = `<div class="check-item bad"><b>✗ GIGA</b>${e.message}</div>`; return;
+  }
+  const st = j.status, c = j.calib;
+  const t = new Date(j.ts * 1000).toLocaleTimeString([], { hour12: false }) + "." + String(Math.floor((j.ts % 1) * 1000)).padStart(3, "0");
+  const cells = [t, st.soil_raw, fmt(st.soil, 1), `${fmt(soilPct(st.soil, c))} %`, st.temp == null ? "nan" : fmt(st.temp, 2),
+    st.hum == null ? "nan" : fmt(st.hum, 1), st.state, st.rssi];
+  stRows.push(cells.join("\t"));
+  const tr = document.createElement("tr");
+  tr.innerHTML = cells.map((v, i) => `<td class="${v === "nan" ? "badv" : ""}">${v}</td>`).join("");
+  const body = $("stBody");
+  body.appendChild(tr);
+  while (body.children.length > 300) { body.removeChild(body.firstChild); stRows.shift(); }
+  if ($("stAuto").checked) $("stMon").scrollTop = $("stMon").scrollHeight;
+  checkSensors(st, c);
+}
+function stToggle() {
+  if (stTimer) { clearInterval(stTimer); stTimer = null; $("stToggle").textContent = "Start test"; return; }
+  stSoil = []; stTick(); stTimer = setInterval(stTick, 1000); $("stToggle").textContent = "Stop test";
+}
+
 // ------------------------------------------------------------------ settings dialog
 async function openSettings() {
   const j = await api("/api/settings"), s = j.settings;
@@ -415,6 +533,9 @@ async function openSettings() {
   $("sWet").value = s.wet_target; $("sCheck").value = s.check_min; $("sDrop").value = s.min_drop; $("sOffline").value = s.offline_alert_min;
   $("sNotify").checked = s.desktop_notify; $("sKeep").value = s.retention_days; $("sRefit").value = s.refit_hours;
   $("sEval").value = s.eval_days; $("sAutoApply").checked = s.auto_apply;
+  $("sDrySoil").value = s.dry_soil; $("sWetSoil").value = s.wet_soil; $("sAutoFind").checked = s.auto_find;
+  const st = LIVE && LIVE.status;
+  $("sWifiNow").textContent = LIVE && LIVE.connected && st && st.wifi ? `The GIGA is on the Wi-Fi network "${st.wifi}".` : "";
   $("simBox").hidden = !j.sim;
   msg($("sMsg"), ""); msg($("scanMsg"), "");
   $("settings").showModal();
@@ -423,7 +544,8 @@ async function saveSettings() {
   const body = { device_host: $("sHost").value.trim(), api_key: $("sKey").value, air: +$("sAir").value, water: +$("sWater").value,
     wet_target: +$("sWet").value, check_min: +$("sCheck").value, min_drop: +$("sDrop").value, offline_alert_min: +$("sOffline").value,
     desktop_notify: $("sNotify").checked, retention_days: +$("sKeep").value, refit_hours: +$("sRefit").value,
-    eval_days: +$("sEval").value, auto_apply: $("sAutoApply").checked };
+    eval_days: +$("sEval").value, auto_apply: $("sAutoApply").checked,
+    dry_soil: +$("sDrySoil").value || 0, wet_soil: +$("sWetSoil").value || 0, auto_find: $("sAutoFind").checked };
   try { await api("/api/settings", body); msg($("sMsg"), "Saved."); refreshAll(); } catch (e) { msg($("sMsg"), e.message, true); }
 }
 async function scanNet() {
@@ -447,6 +569,26 @@ function wire() {
   $("openSettings").onclick = openSettings;
   $("saveSettings").onclick = saveSettings;
   $("scan").onclick = scanNet;
+  $("setupFind").onclick = setupFind;
+  $("recDry").onclick = () => record("dry_soil");
+  $("recWet").onclick = () => { stopCountdown(); record("wet_soil"); };
+  $("handWater").onclick = handWatered;
+  $("useSuggest").onclick = async () => {
+    const v = LIVE && LIVE.calib.suggest_dry; if (!v) return;
+    try { const j = await api("/api/settings", { controller: { dry: v } }); fillCtrl(j.settings.controller); msg($("baseMsg"), `"Dry at" set to ${v}.`); refreshLive(); }
+    catch (e) { msg($("baseMsg"), e.message, true); }
+  };
+  $("stToggle").onclick = stToggle;
+  $("stClear").onclick = () => { $("stBody").innerHTML = ""; stRows.length = 0; };
+  $("stCopy").onclick = async () => {
+    const text = ["time\tsoil_raw\tsoil_avg\tmoisture\ttemp_C\thumidity\tstate\trssi", ...stRows].join("\n");
+    try { await navigator.clipboard.writeText(text); $("stCopy").textContent = "Copied"; setTimeout(() => { $("stCopy").textContent = "Copy"; }, 1500); } catch (e) { /* clipboard blocked */ }
+  };
+  $("wifiForget").onclick = async () => {
+    if (!confirm("Wipe the Wi-Fi saved on the GIGA?\n\nIt restarts with the blue light blinking. Then join \"Plant-Waterer-Setup\" (password plantsetup) and open http://192.168.3.1 to pick a network.")) return;
+    try { await api("/api/wifi/forget", {}); msg($("sMsg"), "Done. The GIGA is restarting into setup mode (blue light blinks)."); }
+    catch (e) { msg($("sMsg"), e.message, true); }
+  };
   $("browserNotify").onclick = async () => {
     if (!window.Notification) return msg($("sMsg"), "This browser has no notifications.", true);
     const p = await Notification.requestPermission();

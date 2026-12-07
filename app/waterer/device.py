@@ -93,6 +93,13 @@ class HttpDevice:
     async def reset(self):
         return await self._get("/reset")
 
+    async def wifi_forget(self):
+        """Wipe the GIGA's saved Wi-Fi; it restarts into setup mode."""
+        try:
+            return await self._get("/wifi", forget=1)
+        except DeviceError:
+            return {"ok": True}               # it restarts as it answers, so the reply can get cut off
+
     async def close(self):
         await self.client.aclose()
 
@@ -256,7 +263,7 @@ class SimGiga:
             "dry_for_ms": now - self.dry_since if self.state == DRY_WAIT else 0, "tries": self.tries,
             "pumping": self.pumping, "pump_src": self.src, "pump_dir": self.dir,
             "pump_left_ms": max(0, self.pump_until - now) if self.pumping else 0,
-            "last_seq": self.seq, "rssi": -55, "cfg": dict(self.cfg),
+            "last_seq": self.seq, "rssi": -55, "wifi": "simulated", "cfg": dict(self.cfg),
         }
 
     # -- the same API as HttpDevice
@@ -303,6 +310,9 @@ class SimGiga:
         self.state = DRY_WAIT if self.soil > self.cfg["dry"] else WET
         self.dry_since = self.ms()
         return self._status()
+
+    async def wifi_forget(self):
+        return {"ok": True, "sim": True}
 
     async def close(self):
         pass

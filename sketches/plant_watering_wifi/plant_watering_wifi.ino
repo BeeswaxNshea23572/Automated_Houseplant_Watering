@@ -13,15 +13,33 @@
 //   DHT22        +   -> 3.3 V rail, -   -> GND rail, out  -> D2
 //   L298N        IN1 -> D9 (PWM), IN2 -> D8, ENA jumper cap ON
 //
-// Before uploading: create arduino_secrets.h next to this file
-// (copy arduino_secrets.example.h) and put in your Wi-Fi name and password.
+// Wi-Fi setup: if the GIGA has no Wi-Fi saved (or can't join the saved one for
+// about a minute) it makes its own network "Plant-Waterer-Setup" (password
+// "plantsetup") and the blue light blinks. Join it from a phone or laptop, open
+// http://192.168.3.1, pick your home Wi-Fi and type its password. It's saved in the
+// GIGA's flash and survives power cuts. The app can send it back to setup mode.
+//
+// Optional: arduino_secrets.h (copy arduino_secrets.example.h) bakes in a Wi-Fi
+// name and password instead. Leave it out for a build you give away.
 // Needs the "DHT sensor library" by Adafruit.
 
 #include <WiFi.h>
 #include <DHT.h>
-#include "arduino_secrets.h"   // WIFI_SSID, WIFI_PASS, API_KEY
+#include "FlashIAP.h"
+#if __has_include("arduino_secrets.h")
+#include "arduino_secrets.h"   // optional: WIFI_SSID, WIFI_PASS, API_KEY
+#endif
+#ifndef WIFI_SSID
+#define WIFI_SSID ""
+#endif
+#ifndef WIFI_PASS
+#define WIFI_PASS ""
+#endif
+#ifndef API_KEY
+#define API_KEY "plants"
+#endif
 
-const char* FW = "giga-waterer/1.0";
+const char* FW = "giga-waterer/1.1";
 
 // ---- Pins ----
 const int SOIL    = A0;
@@ -72,6 +90,26 @@ Ev pumpLog[NEV];
 unsigned long evSeq = 0;
 
 WiFiServer server(80);
+
+// ---- Wi-Fi details saved by the setup page, kept in the last block of flash ----
+const uint32_t SAVED_MAGIC = 0x50574131;
+struct Saved {
+  uint32_t magic;
+  char ssid[33];
+  char pass[64];
+  char key[33];
+};
+union SavedBuf { Saved s; uint8_t raw[256]; };   // 256 = a whole number of flash program units
+SavedBuf saved;
+char netSsid[33] = "", netPass[64] = "", apiKey[33] = "";
+const char* AP_NAME = "Plant-Waterer-Setup";
+const char* AP_PASS = "plantsetup";
+mbed::FlashIAP flash;
+
+bool setupMode = false, everConnected = false;
+int wifiFails = 0;
+unsigned long setupSince = 0;
+String apOptions;          // <option>s for the setup page, from the last scan
 
 // ---------------------------------------------------------------- pump
 void motorOff() {
@@ -180,35 +218,193 @@ void controlTick() {
 }
 
 // ---------------------------------------------------------------- Wi-Fi
+uint32_t savedAddr() {
+  uint32_t end = flash.get_flash_start() + flash.get_flash_size();
+  return end - flash.get_sector_size(end - 1);
+}
+
+// Saved record wins (an empty name in it means "go to setup mode");
+// with no record at all, fall back to arduino_secrets.h.
+void loadWifiDetails() {
+  flash.init();
+  flash.read(saved.raw, savedAddr(), sizeof(saved.raw));
+  flash.deinit();
+  const char* k = API_KEY;
+  if (saved.s.magic == SAVED_MAGIC) {
+    saved.s.ssid[32] = 0; saved.s.pass[63] = 0; saved.s.key[32] = 0;
+    strncpy(netSsid, saved.s.ssid, 32);
+    strncpy(netPass, saved.s.pass, 63);
+    if (saved.s.key[0]) k = saved.s.key;
+  } else if (strcmp(WIFI_SSID, "your-wifi-name") != 0) {
+    strncpy(netSsid, WIFI_SSID, 32);
+    strncpy(netPass, WIFI_PASS, 63);
+  }
+  strncpy(apiKey, k, 32);
+}
+
+bool saveWifiDetails(const String& ssid, const String& pass, const String& key) {
+  memset(saved.raw, 0, sizeof(saved.raw));
+  saved.s.magic = SAVED_MAGIC;
+  strncpy(saved.s.ssid, ssid.c_str(), 32);
+  strncpy(saved.s.pass, pass.c_str(), 63);
+  strncpy(saved.s.key, key.c_str(), 32);
+  flash.init();
+  uint32_t a = savedAddr();
+  int r = flash.erase(a, flash.get_sector_size(a));
+  if (r == 0) r = flash.program(saved.raw, a, sizeof(saved.raw));
+  flash.deinit();
+  return r == 0;
+}
+
+void restart() {
+  Serial.println("Restarting...");
+  delay(300);
+  NVIC_SystemReset();
+}
+
+String htmlEsc(const String& in) {
+  String o;
+  for (unsigned i = 0; i < in.length(); i++) {
+    char ch = in[i];
+    if (ch == '&') o += "&amp;"; else if (ch == '<') o += "&lt;";
+    else if (ch == '>') o += "&gt;"; else if (ch == '"') o += "&quot;"; else o += ch;
+  }
+  return o;
+}
+
+String jsonEsc(const String& in) {
+  String o;
+  for (unsigned i = 0; i < in.length(); i++) {
+    char ch = in[i];
+    if (ch == '"' || ch == '\\') o += '\\';
+    if ((unsigned char)ch >= 0x20) o += ch;
+  }
+  return o;
+}
+
+void startSetupMode() {
+  if (pumping && pumpSrc == 'H') stopPump();
+  Serial.println("Starting Wi-Fi setup mode: looking for networks...");
+  WiFi.disconnect();
+  apOptions = "";
+  int n = WiFi.scanNetworks();
+  for (int i = 0; i < n && i < 40; i++) {
+    String name = String(WiFi.SSID(i));
+    if (name.length() == 0) continue;
+    String opt = "<option value=\"" + htmlEsc(name) + "\">" + htmlEsc(name);
+    if (apOptions.indexOf(opt) >= 0) continue;                 // same name on two channels
+    int rssi = WiFi.RSSI(i);
+    apOptions += opt + (rssi > -60 ? " (strong)" : rssi > -75 ? " (ok)" : " (weak)") + "</option>";
+  }
+  int r = WiFi.beginAP(AP_NAME, AP_PASS);
+  server.begin();
+  setupMode = true;
+  setupSince = millis();
+  Serial.print("SETUP MODE (");
+  Serial.print(r);
+  Serial.print("): on a phone or laptop join the Wi-Fi \"");
+  Serial.print(AP_NAME);
+  Serial.print("\" (password ");
+  Serial.print(AP_PASS);
+  Serial.print("), then open http://");
+  Serial.println(WiFi.localIP());
+}
+
 void connectWifi() {
   if (pumping && pumpSrc == 'H') stopPump();   // connecting blocks for a few seconds
   Serial.print("Connecting to Wi-Fi ");
-  Serial.println(WIFI_SSID);
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
+  Serial.println(netSsid);
+  WiFi.begin(netSsid, netPass);
   if (WiFi.status() == WL_CONNECTED) {
     server.begin();
+    everConnected = true;
+    wifiFails = 0;
     Serial.print("Connected. Open the app and use this address: ");
     Serial.println(WiFi.localIP());
   } else {
+    wifiFails++;
     Serial.println("Wi-Fi failed; trying again in 10 s. Watering still works.");
+    // never joined since power-on: wrong password or a new home -> setup after 3 tries.
+    // was working before: probably the router restarting -> wait ~5 min first.
+    if (wifiFails >= (everConnected ? 30 : 3)) startSetupMode();
   }
 }
 
 void wifiTick() {
   unsigned long now = millis();
-  if (now - lastWifiCheck >= 10000) {
+  if (setupMode) {
+    digitalWrite(LEDB, (now / 500) % 2 ? LOW : HIGH);          // blue blinks in setup mode
+    if (netSsid[0] && now - setupSince > 10UL * 60000) {
+      Serial.println("Nobody used setup mode for 10 minutes; trying the saved Wi-Fi again.");
+      restart();
+    }
+  } else if (now - lastWifiCheck >= 10000) {
     lastWifiCheck = now;
-    if (WiFi.status() != WL_CONNECTED) connectWifi();
+    if (WiFi.status() != WL_CONNECTED) {
+      if (netSsid[0]) connectWifi(); else startSetupMode();
+    }
   }
   if (now - lastIpPrint >= 30000) {
     lastIpPrint = now;
-    Serial.print("IP ");
-    Serial.print(WiFi.localIP());
-    Serial.print("  soil ");
-    Serial.print((int)soilAvg);
-    Serial.print("  state ");
-    Serial.println(STATE_NAMES[state]);
+    if (setupMode) {
+      Serial.print("SETUP MODE: join \"");
+      Serial.print(AP_NAME);
+      Serial.print("\" (password ");
+      Serial.print(AP_PASS);
+      Serial.println(") and open http://192.168.3.1");
+    } else {
+      Serial.print("IP ");
+      Serial.print(WiFi.localIP());
+      Serial.print("  soil ");
+      Serial.print((int)soilAvg);
+      Serial.print("  state ");
+      Serial.println(STATE_NAMES[state]);
+    }
   }
+}
+
+// ---------------------------------------------------------------- setup page (setup mode only)
+const char* PAGE_TOP =
+  "<!doctype html><html><head><meta charset=utf-8><meta name=viewport content=\"width=device-width,initial-scale=1\">"
+  "<title>Plant waterer setup</title><style>"
+  "body{font:16px/1.5 system-ui,sans-serif;max-width:440px;margin:24px auto;padding:0 16px;background:#F4F2EC;color:#17292C}"
+  "h1{font-size:1.35rem;color:#2E6B3B}label{display:block;margin:14px 0 4px;font-weight:600}"
+  "select,input{width:100%;font:inherit;padding:10px;border:1px solid #C9C2B2;border-radius:8px;box-sizing:border-box;background:#fff}"
+  "button{margin-top:18px;width:100%;padding:13px;font:inherit;font-weight:600;color:#fff;background:#3E8E4F;border:0;border-radius:10px}"
+  ".hint{color:#56676A;font-size:.9rem}.err{color:#B3362D;font-weight:600}.ok{background:#E3F1E4;padding:12px 14px;border-radius:10px}"
+  "</style></head><body><h1>&#127793; Plant waterer Wi-Fi setup</h1>";
+
+String setupPage(const String& msg) {
+  String h = PAGE_TOP;
+  h += "<p class=hint>Pick your home Wi-Fi and type its password. The waterer needs a <b>2.4 GHz</b> network: "
+       "if your router shows two names, use the one ending in 2G or 2.4, not 5G.</p>";
+  if (msg.length()) h += "<p class=err>" + msg + "</p>";
+  h += "<form action=/save><label>Your Wi-Fi network</label>";
+  if (apOptions.length()) {
+    h += "<select name=pick onchange=\"o.style.display=this.value?'none':'block'\">" + apOptions +
+         "<option value=\"\">Not listed: type the name</option></select>"
+         "<input id=o name=other placeholder=\"Network name\" style=\"display:none;margin-top:8px\">";
+  } else {
+    h += "<input id=o name=other placeholder=\"Network name\">";
+  }
+  h += "<label>Wi-Fi password</label><input id=p name=pass type=password autocomplete=off>"
+       "<label class=hint style=\"font-weight:400\"><input type=checkbox style=\"width:auto\" "
+       "onclick=\"p.type=this.checked?'text':'password'\"> show password</label>"
+       "<details><summary class=hint>Advanced</summary><label>App key</label><input name=key value=\"" + htmlEsc(apiKey) + "\">"
+       "<p class=hint>Type the same word in the app's Settings if you change it.</p></details>"
+       "<button>Save and connect</button></form></body></html>";
+  return h;
+}
+
+String donePage(const String& ssid) {
+  String h = PAGE_TOP;
+  h += "<div class=ok><b>Saved.</b> The plant waterer is restarting and joining <b>" + htmlEsc(ssid) + "</b>.</div>"
+       "<ol><li>Reconnect this phone or computer to your home Wi-Fi.</li>"
+       "<li>Open the <b>GIGA Waterer</b> app on your computer. It finds the waterer by itself within a minute "
+       "(or press <b>Settings &rarr; Find my GIGA</b>).</li></ol>"
+       "<p class=hint>If the blue light starts blinking again after about a minute, the password was wrong: "
+       "join <b>" + String(AP_NAME) + "</b> again and retry.</p></body></html>";
+  return h;
 }
 
 // ---------------------------------------------------------------- HTTP API
@@ -219,6 +415,20 @@ String arg(const String& query, const char* key) {
   if (i < 0) return "";
   int s = i + k.length();
   return q.substring(s, q.indexOf('&', s));
+}
+
+String urlDecode(const String& in) {
+  String o;
+  for (unsigned i = 0; i < in.length(); i++) {
+    char ch = in[i];
+    if (ch == '+') o += ' ';
+    else if (ch == '%' && i + 2 < in.length()) {
+      char hex[3] = { in[i + 1], in[i + 2], 0 };
+      o += (char)strtol(hex, nullptr, 16);
+      i += 2;
+    } else o += ch;
+  }
+  return o;
 }
 
 String num(float v, int digits) {
@@ -246,6 +456,7 @@ String statusJson() {
   s += ",\"pump_left_ms\":" + String(pumping ? (long)(pumpUntil - now) : 0);
   s += ",\"last_seq\":" + String(evSeq);
   s += ",\"rssi\":" + String(WiFi.RSSI());
+  s += ",\"wifi\":\"" + jsonEsc(netSsid) + "\"";
   s += ",\"cfg\":{";
   s += "\"dry\":" + String(cfg.dry);
   s += ",\"hold_ms\":" + String(cfg.holdMs);
@@ -292,15 +503,20 @@ void applyConfig(const String& q) {
   }
 }
 
-void send(WiFiClient& c, int code, const String& body) {
+void sendTyped(WiFiClient& c, int code, const String& body, const char* type) {
   c.print("HTTP/1.1 ");
   c.print(code);
   c.print(code == 200 ? " OK" : (code == 403 ? " Forbidden" : " Not Found"));
-  c.print("\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: ");
+  c.print("\r\nContent-Type: ");
+  c.print(type);
+  c.print("\r\nConnection: close\r\nContent-Length: ");
   c.print(body.length());
   c.print("\r\n\r\n");
   c.print(body);
 }
+
+void send(WiFiClient& c, int code, const String& body) { sendTyped(c, code, body, "application/json"); }
+void sendHtml(WiFiClient& c, const String& body) { sendTyped(c, 200, body, "text/html; charset=utf-8"); }
 
 void handleClient() {
   WiFiClient c = server.available();
@@ -312,7 +528,7 @@ void handleClient() {
     if (!c.available()) continue;
     char ch = c.read();
     if (ch == '\n') { gotLine = true; break; }
-    if (ch != '\r' && line.length() < 400) line += ch;
+    if (ch != '\r' && line.length() < 900) line += ch;
   }
   // skip the rest of the request headers
   int blank = 0;
@@ -333,8 +549,44 @@ void handleClient() {
   String path = qm < 0 ? target : target.substring(0, qm);
   String q = qm < 0 ? "" : target.substring(qm + 1);
 
-  if (strlen(API_KEY) > 0 && arg(q, "k") != API_KEY) {
+  if (setupMode) {                        // only the setup page while in setup mode
+    if (path == "/save") {
+      String ssid = urlDecode(arg(q, "pick"));
+      if (ssid.length() == 0) ssid = urlDecode(arg(q, "other"));
+      ssid.trim();
+      String pass = urlDecode(arg(q, "pass"));
+      String key = urlDecode(arg(q, "key"));
+      key.trim();
+      if (key.length() == 0) key = apiKey;
+      if (ssid.length() == 0 || ssid.length() > 32) {
+        sendHtml(c, setupPage("Choose a network, or type its name."));
+      } else if (pass.length() > 63 || (pass.length() > 0 && pass.length() < 8)) {
+        sendHtml(c, setupPage("Wi-Fi passwords are 8 to 63 characters. Check it and try again."));
+      } else if (!saveWifiDetails(ssid, pass, key)) {
+        sendHtml(c, setupPage("Couldn't save to the GIGA's memory. Try again."));
+      } else {
+        sendHtml(c, donePage(ssid));
+        delay(1500);
+        c.stop();
+        restart();
+      }
+    } else if (path == "/favicon.ico") {
+      send(c, 404, "{}");
+    } else {
+      sendHtml(c, setupPage(""));
+    }
+  } else if (strlen(apiKey) > 0 && arg(q, "k") != apiKey) {
     send(c, 403, "{\"error\":\"wrong key\"}");
+  } else if (path == "/wifi") {           // /wifi?forget=1: wipe the saved Wi-Fi and restart into setup mode
+    if (arg(q, "forget") == "1") {
+      bool ok = saveWifiDetails("", "", apiKey);
+      send(c, 200, ok ? "{\"ok\":true,\"next\":\"setup mode\"}" : "{\"ok\":false}");
+      delay(500);
+      c.stop();
+      if (ok) restart();
+    } else {
+      send(c, 200, "{\"wifi\":\"" + jsonEsc(netSsid) + "\"}");
+    }
   } else if (path == "/status") {
     send(c, 200, statusJson());
   } else if (path == "/events") {
@@ -365,7 +617,7 @@ void handleClient() {
     drySince = millis();
     send(c, 200, statusJson());
   } else {
-    send(c, 404, "{\"error\":\"try /status /events /config /hold /run /stop /reset\"}");
+    send(c, 404, "{\"error\":\"try /status /events /config /hold /run /stop /reset /wifi\"}");
   }
   delay(1);
   c.stop();
@@ -379,9 +631,12 @@ void setup() {
   motorOff();
   pinMode(LEDR, OUTPUT);
   digitalWrite(LEDR, HIGH);
+  pinMode(LEDB, OUTPUT);
+  digitalWrite(LEDB, HIGH);
   dht.begin();
   soilAvg = analogRead(SOIL);
-  connectWifi();
+  loadWifiDetails();
+  if (netSsid[0]) connectWifi(); else startSetupMode();
   lastWifiCheck = millis();
 }
 

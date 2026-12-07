@@ -21,6 +21,23 @@
 <main>
   <section id="alerts" hidden></section>
 
+  <section id="setupCard" class="card setup" hidden>
+    <h2>Connect your plant waterer to Wi-Fi</h2>
+    <p id="setupStatus" class="hint"></p>
+    <ol class="steps">
+      <li><b>Plug in the waterer.</b> After about a minute its <b>blue light blinks</b>: it's ready to be set up.
+        (If it was set up on another Wi-Fi before, it waits about a minute for that network first.)</li>
+      <li>On your phone or this computer, open the Wi-Fi list and join <b>Plant-Waterer-Setup</b>.
+        Password: <code>plantsetup</code>. If your phone warns "no internet", choose <b>stay connected</b>.</li>
+      <li>Open <a href="http://192.168.3.1" target="_blank" rel="noopener"><b>http://192.168.3.1</b></a>, pick your home
+        Wi-Fi, type its password and press <b>Save and connect</b>. Use the 2.4 GHz network: if your router shows two
+        names, pick the one <i>not</i> ending in 5G.</li>
+      <li>Reconnect this computer to your home Wi-Fi. This app finds the waterer by itself within a minute;
+        the blue light stops blinking once it's connected.</li>
+    </ol>
+    <div class="row"><button id="setupFind">Find it now</button><span id="setupMsg" class="msg"></span></div>
+  </section>
+
   <section class="hero">
     <div class="plantcard">
       <svg id="plant" viewBox="0 0 200 232" role="img" aria-label="Plant whose leaves droop as the soil dries">
@@ -104,6 +121,25 @@
     </div>
 
     <div class="card">
+      <h2>Soil baselines</h2>
+      <p class="hint">Teach the app what <b>dry</b> and <b>just watered</b> look like for this pot. Each button saves an
+        average of the latest readings, so a single odd reading doesn't count.</p>
+      <div class="base">
+        <div><span class="lbl">Dry baseline</span><b id="bDry">–</b><span id="bDrySub" class="sub">not recorded</span></div>
+        <div><span class="lbl">Wet baseline</span><b id="bWet">–</b><span id="bWetSub" class="sub">not recorded</span></div>
+      </div>
+      <button id="recDry" class="wide">Soil is dry now: record dry baseline</button>
+      <div class="row">
+        <button id="handWater" class="ghost">I just watered by hand</button>
+        <button id="recWet" class="ghost">Record wet reading</button>
+      </div>
+      <p class="hint"><b>Tip:</b> take the wet reading about <b>1 minute after watering</b>, so the water has soaked down
+        to the sensor. "I just watered by hand" logs the watering for the model and starts that 1-minute countdown for you.</p>
+      <div id="suggestRow" class="row" hidden><span id="suggestText" class="hint"></span><button id="useSuggest" class="ghost">Use it</button></div>
+      <p id="baseMsg" class="msg"></p>
+    </div>
+
+    <div class="card">
       <h2>How's the plant doing?</h2>
       <p class="hint">Change the watering by a percentage. Each change is logged, judged automatically after
         <span id="evalDays">7</span> days, and you can mark it as worked or didn't work. The model learns from these.</p>
@@ -121,6 +157,21 @@
   <section class="card wide">
     <div class="head"><h2>Live</h2><span class="hint">every few seconds, since the app started</span></div>
     <div id="liveChart" class="chart short"></div>
+  </section>
+
+  <section class="card wide">
+    <div class="head"><h2>Sensor test</h2>
+      <div class="row tight">
+        <label class="check"><input id="stAuto" type="checkbox" checked> Autoscroll</label>
+        <button id="stToggle">Start test</button><button id="stClear" class="ghost">Clear</button><button id="stCopy" class="ghost">Copy</button>
+      </div>
+    </div>
+    <div id="stChecks" class="checks"></div>
+    <div id="stMon" class="monitor"><table><thead><tr><th>time</th><th>soil raw</th><th>soil avg</th><th>moisture</th>
+      <th>temp °C</th><th>humidity %</th><th>state</th><th>Wi-Fi dBm</th></tr></thead><tbody id="stBody"></tbody></table></div>
+    <p class="hint">Readings straight from the GIGA once a second, like the Arduino Serial Monitor. Things to try: lift the soil
+      sensor into the air (raw goes up toward your "in air" number), dip it in a glass of water (raw drops toward your "in
+      water" number), breathe gently on the DHT22 (humidity jumps, then settles).</p>
   </section>
 
   <section class="card wide">
@@ -168,15 +219,23 @@
   <form method="dialog" id="settingsForm">
     <h2>Settings</h2>
     <fieldset><legend>GIGA connection</legend>
+      <p class="hint">The app finds the GIGA on your network by itself. Type an address only if that doesn't work.</p>
       <label class="full">Address (IP shown in the Serial Monitor) <input id="sHost" placeholder="e.g. 192.168.1.57"></label>
       <div class="row"><button type="button" id="scan" class="ghost">Find my GIGA</button><span id="scanMsg" class="msg"></span></div>
-      <label class="full">Key (API_KEY in arduino_secrets.h) <input id="sKey"></label>
+      <label class="full">Key (the "App key" from the setup page: plants, unless you changed it) <input id="sKey"></label>
+      <label class="check"><input id="sAutoFind" type="checkbox"> Find the GIGA automatically if its address changes</label>
+      <p class="hint" id="sWifiNow"></p>
+      <button type="button" id="wifiForget" class="ghost">Move the GIGA to a different Wi-Fi (or prepare it as a gift)</button>
+      <p class="hint">This wipes the Wi-Fi saved on the GIGA. It restarts with the blue light blinking, ready for the
+        setup steps (join <b>Plant-Waterer-Setup</b>, open 192.168.3.1). Watering keeps working meanwhile.</p>
     </fieldset>
     <fieldset><legend>Soil sensor calibration</legend>
       <div class="grid3">
         <label>In air <input id="sAir" type="number"></label>
         <label>In water <input id="sWater" type="number"></label>
         <label>Wet target <input id="sWet" type="number" title="The reading a good watering should reach"></label>
+        <label>Dry soil baseline <input id="sDrySoil" type="number" title="0 = not recorded"></label>
+        <label>Wet soil baseline <input id="sWetSoil" type="number" title="0 = not recorded"></label>
       </div>
     </fieldset>
     <fieldset><legend>Alerts</legend>

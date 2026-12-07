@@ -34,6 +34,9 @@ DEFAULTS = {
     "min_drop": 8,             # smallest drop in the reading that counts as "wetter"
     "offline_alert_min": 5,    # alert if the GIGA can't be reached for this long
     "desktop_notify": True,    # pop-up notifications from the operating system
+    "dry_soil": 0,             # your recorded "this is dry" reading (0 = not recorded yet)
+    "wet_soil": 0,             # your recorded "just watered" reading
+    "auto_find": True,         # look for the GIGA on the network when it isn't answering
     "controller": {"dry": 640, "hold_min": 0.0, "pump_s": 30.0, "soak_min": 5.0, "speed": 255,
                    "max_temp": 35.0, "max_tries": 3, "auto": True},
 }
@@ -91,6 +94,9 @@ class Service:
         self.lock = asyncio.Lock()
         self.task = None
         self.refit_running = False
+        self.next_find = 0.0
+        self.finding = False
+        self.found_note = None
 
     # ------------------------------------------------------------------ settings
     @property
@@ -183,13 +189,17 @@ class Service:
         s = self.settings
         now = self.clock.now()
         if self.device is None:
-            self.connected, self.error = False, "No GIGA address yet: open Settings and enter it (or press Find)."
+            self.connected = False
+            self.error = self.found_note or "Looking for the GIGA on your network..."
+            await self.auto_find()
             return
         try:
             async with self.lock:
                 st = await self.device.status()
         except DeviceError as e:
             self._offline(str(e), now)
+            if time.time() - (self.fail_since or time.time()) > 45:
+                await self.auto_find()           # it may have a new address after a router restart
             return
         real_now = time.time()
         if self.fail_since and real_now - self.fail_since > 60:
@@ -225,8 +235,8 @@ class Service:
                 self.status = await self.device.config(**want)
 
         # save readings
-        self.recent.append({"ts": now, "soil": st["soil"], "temp": st["temp"], "hum": st["hum"],
-                            "pumping": st["pumping"]})
+        self.recent.append({"ts": now, "soil": st["soil"], "soil_raw": st.get("soil_raw"), "temp": st["temp"],
+                            "hum": st["hum"], "pumping": st["pumping"], "rssi": st.get("rssi"), "state": st["state"]})
         if now - self.last_store >= s["store_every_s"]:
             self.db.add_reading(now, st["soil"], st["temp"], st["hum"], st["state"], st["pumping"])
             self.last_store = now
@@ -246,6 +256,70 @@ class Service:
         latest = self.db.latest_model()
         if (latest is None or now - latest["ts"] >= s["refit_hours"] * 3600) and not self.refit_running:
             await asyncio.to_thread(self.refit)
+
+    async def auto_find(self):
+        """Find the GIGA on the network by itself (first start, or after its address changed)."""
+        s = self.settings
+        if self.sim or not s["auto_find"] or self.finding or time.time() < self.next_find:
+            return
+        self.finding = True
+        self.next_find = time.time() + 30
+        try:
+            res = await scan(s["api_key"])
+        finally:
+            self.finding = False
+        good = [f for f in res["found"] if f["key_ok"]]
+        if good:
+            host = good[0]["host"]
+            if host != s["device_host"]:
+                log.info("found the GIGA at %s", host)
+                self.save_settings({"device_host": host})
+            self.found_note = None
+        elif res["found"]:
+            self.found_note = (f"Found a GIGA at {res['found'][0]['host']} but it wants a different key: "
+                               f"type its key in Settings.")
+            if self.device is None:
+                self.error = self.found_note
+
+    def calibrate(self, point):
+        """Record the soil reading right now as the dry or just-watered baseline."""
+        if point not in ("dry_soil", "wet_soil"):
+            raise ValueError("point must be dry_soil or wet_soil")
+        if not self.connected or not self.status:
+            raise ValueError("The GIGA isn't connected, so there's no reading to record.")
+        now = self.clock.now()
+        # dry: average the last minute; wet: only the last ~15 s, so it is all after the water soaked in
+        window = (60 if point == "dry_soil" else 15) * (self.clock.speed if self.sim else 1)
+        vals = [r["soil"] for r in self.recent if r["soil"] is not None and now - r["ts"] <= window][-20:]
+        vals = vals or [self.status["soil"]]
+        value = round(sum(vals) / len(vals))
+        patch = {point: value}
+        if point == "wet_soil":
+            patch["wet_target"] = value
+        self.save_settings(patch)
+        entries = self.db.get_setting("calib_log", []) or []
+        entries.append({"ts": now, "point": point, "value": value, "n": len(vals),
+                        "temp": self.status.get("temp"), "hum": self.status.get("hum")})
+        self.db.set_setting("calib_log", entries[-200:])
+        return {"point": point, "value": value, "samples": len(vals), "suggest": self.suggest_dry()}
+
+    def suggest_dry(self):
+        """A "Dry at" threshold from your baselines: 90% of the way from wet to dry."""
+        s = self.settings
+        dry, wet = s["dry_soil"] or None, s["wet_soil"] or s["wet_target"]
+        if not dry or not wet or dry <= wet + 20:
+            return None
+        return int(round(wet + 0.9 * (dry - wet)))
+
+    def hand_watered(self, note=""):
+        """You watered by hand: log it so the model knows the soil got wetter without the pump."""
+        now = self.clock.now()
+        soil = self.status["soil"] if self.status else None
+        self.db.add_watering(0.0, int(now * 1000) % 2_000_000_000, now, now, 0.0, 1, "U", soil)
+        entries = self.db.get_setting("calib_log", []) or []
+        entries.append({"ts": now, "point": "hand_watered", "value": soil, "note": note[:200]})
+        self.db.set_setting("calib_log", entries[-200:])
+        return {"ok": True, "ts": now, "soil_before": soil, "wet_reading_in_s": 60}
 
     def _offline(self, err, now):
         real_now = time.time()

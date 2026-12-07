@@ -3,13 +3,17 @@
 # then start the dashboard already connected to it.
 #   bash setup-giga.sh            (GIGA plugged into this laptop by USB)
 #   bash setup-giga.sh --no-upload  (sketch already on the GIGA; just connect)
+#   bash setup-giga.sh --gift       (upload with NO Wi-Fi details inside, for giving it away:
+#                                     the new owner sets Wi-Fi from their phone)
 set -euo pipefail
 
 say()  { printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m%s\033[0m\n' "$*"; }
 die()  { printf '\n\033[1;31mStopped: %s\033[0m\n' "$*"; exit 1; }
 
-UPLOAD=1; [ "${1:-}" = "--no-upload" ] && UPLOAD=0
+UPLOAD=1; GIFT=0
+[ "${1:-}" = "--no-upload" ] && UPLOAD=0
+[ "${1:-}" = "--gift" ] && GIFT=1
 
 # ---------------------------------------------------------------- find the app folder
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -27,7 +31,9 @@ echo "Sketch: $SKETCH"
 SECRETS="$SKETCH/arduino_secrets.h"
 KEY="plants"
 REUSE=n
-if [ "$UPLOAD" = 1 ] && [ -f "$SECRETS" ]; then
+if [ "$GIFT" = 1 ]; then
+  REUSE=y      # gift build: no Wi-Fi details at all
+elif [ "$UPLOAD" = 1 ] && [ -f "$SECRETS" ]; then
   SAVED="$(sed -n 's/^#define WIFI_SSID *"\(.*\)"/\1/p' "$SECRETS")"
   read -r -p "Use the saved Wi-Fi settings (network: $SAVED)? [Y/n]: " A
   case "${A:-y}" in [Nn]*) ;; *) REUSE=y; KEY="$(sed -n 's/^#define API_KEY *"\(.*\)"/\1/p' "$SECRETS")" ;; esac
@@ -82,12 +88,36 @@ if [ "$UPLOAD" = 1 ]; then
   [ -n "$PORT" ] || die "no GIGA found on USB. Plug it in with a data USB-C cable and run this again."
   echo "Found it on $PORT"
 
+  BUILD="$SKETCH"
+  if [ "$GIFT" = 1 ]; then
+    # build from a copy with no arduino_secrets.h, so your Wi-Fi password isn't given away
+    BUILD="$(mktemp -d)/plant_watering_wifi"
+    mkdir -p "$BUILD"
+    cp "$SKETCH/plant_watering_wifi.ino" "$BUILD/"
+    if [ -n "$(curl -s -m 3 http://127.0.0.1:8765/api/live 2>/dev/null | grep -o '"connected":true')" ]; then
+      echo "Wiping the Wi-Fi saved on the GIGA (through the running app)..."
+      curl -s -m 5 -X POST -H 'content-type: application/json' -d '{}' http://127.0.0.1:8765/api/wifi/forget >/dev/null || true
+      sleep 3
+      PORT="$(find_port)"
+    fi
+  fi
   say "Compiling the Wi-Fi sketch"
-  arduino-cli compile -b arduino:mbed_giga:giga "$SKETCH" \
+  arduino-cli compile -b arduino:mbed_giga:giga "$BUILD" \
     || die "the sketch didn't compile. Copy the red error lines above and send them to Claude."
   say "Uploading to the GIGA"
-  arduino-cli upload -b arduino:mbed_giga:giga -p "$PORT" "$SKETCH" \
+  arduino-cli upload -b arduino:mbed_giga:giga -p "$PORT" "$BUILD" \
     || die "upload failed. Double-tap the GIGA's RESET button (green LED pulses) and run this again."
+
+  if [ "$GIFT" = 1 ]; then
+    say "Gift build uploaded: no Wi-Fi details inside"
+    echo "In about a minute the GIGA's blue light blinks: it's waiting to be set up."
+    echo "Give the new owner docs/gift-quickstart.html (print it) and the giga-waterer folder."
+    echo "They join the Wi-Fi \"Plant-Waterer-Setup\" (password plantsetup) and open http://192.168.3.1."
+    echo
+    echo "If the GIGA had Wi-Fi saved from its setup page, wipe it first: start the app, then"
+    echo "Settings -> \"Move the GIGA to a different Wi-Fi\". (The script did this for you if the app was running.)"
+    exit 0
+  fi
 
   say "Waiting for the GIGA to restart and join Wi-Fi"
   sleep 8

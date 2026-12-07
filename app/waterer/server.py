@@ -57,7 +57,10 @@ def create_app(service):
         return {
             "now": service.clock.now(), "sim": service.sim, "connected": service.connected,
             "error": service.error, "status": service.status, "controller": s["controller"],
-            "calib": {"air": s["air"], "water": s["water"], "wet_target": s["wet_target"]},
+            "calib": {"air": s["air"], "water": s["water"], "wet_target": s["wet_target"],
+                      "dry_soil": s["dry_soil"], "wet_soil": s["wet_soil"], "suggest_dry": service.suggest_dry()},
+            "configured": bool(s["device_host"]) or service.sim, "finding": service.finding,
+            "host": s["device_host"],
             "rec": service.recommendation(), "recent": recent,
             "last_watering": ws[-1] if ws else None,
             "alerts": service.db.alerts(),
@@ -73,7 +76,8 @@ def create_app(service):
         return {"readings": rows, "waterings": service.db.waterings(now - hours * 3600),
                 "adjustments": [{"ts": a["ts"], "kind": a["kind"], "pct": a["pct"], "source": a["source"]}
                                 for a in service.db.adjustments() if a["ts"] >= now - hours * 3600],
-                "dry": s["controller"]["dry"], "wet_target": s["wet_target"], "calib": {"air": s["air"], "water": s["water"]}}
+                "dry": s["controller"]["dry"], "wet_target": s["wet_target"], "dry_soil": s["dry_soil"],
+                "calib": {"air": s["air"], "water": s["water"]}}
 
     @app.get("/api/correlations")
     async def correlations(days: float = 30):
@@ -116,6 +120,33 @@ def create_app(service):
     @app.post("/api/reset")
     async def reset():
         return await service.cmd("reset")
+
+    # ------------------------------------------------------------------ baselines, hand watering, sensor test
+    @app.post("/api/calibrate")
+    async def calibrate(body: dict = Body(...)):
+        return service.calibrate(str(body.get("point")))
+
+    @app.get("/api/calib_log")
+    async def calib_log():
+        return {"log": service.db.get_setting("calib_log", []) or []}
+
+    @app.post("/api/watered")
+    async def watered(body: dict = Body(default={})):
+        return service.hand_watered(str(body.get("note", "")))
+
+    @app.get("/api/sensors")
+    async def sensors():
+        """A fresh reading straight from the GIGA, for the sensor test table."""
+        st = await service.cmd("status")
+        return {"ts": time.time(), "status": st, "calib": {"air": service.settings["air"], "water": service.settings["water"]}}
+
+    @app.post("/api/wifi/forget")
+    async def wifi_forget():
+        if service.device is None:
+            raise DeviceError("No GIGA connected.")
+        async with service.lock:
+            res = await service.device.wifi_forget()
+        return res
 
     # ------------------------------------------------------------------ settings
     @app.get("/api/settings")

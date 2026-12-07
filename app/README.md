@@ -37,6 +37,17 @@ The first `./run.sh` creates `app/.venv` and installs FastAPI, numpy and Plotly 
 
 ## 3. Put the GIGA on your Wi-Fi
 
+**From your phone (no code editing):** upload the sketch once with `bash app/setup-giga.sh --gift` (or plain Arduino IDE upload with no `arduino_secrets.h`). With no Wi-Fi saved, the GIGA makes its own network:
+
+1. About a minute after power-on the **blue light blinks**.
+2. Join the Wi-Fi **Plant-Waterer-Setup** (password `plantsetup`) from a phone or laptop.
+3. Open **http://192.168.3.1**, pick your home Wi-Fi (2.4 GHz, not the one ending in 5G), type its password, press **Save and connect**.
+4. The GIGA saves it in its flash memory (it survives power cuts and re-uploads), restarts, and joins. The app finds it by itself.
+
+If it can't join (wrong password, new router), it goes back into setup mode after about a minute. To move it to another network on purpose: app **Settings → Move the GIGA to a different Wi-Fi**.
+
+**From this laptop by USB (bakes your Wi-Fi into the sketch):**
+
 **Easiest:** plug the GIGA into the laptop by USB and run one script. It asks for your Wi-Fi name and password, uploads the sketch, finds the GIGA's address, tests it over Wi-Fi, and opens the dashboard already connected:
 
 ```bash
@@ -67,6 +78,18 @@ Open **Settings**, enter the GIGA's address and your `API_KEY` (or press **Find 
 Options: `./run.sh --port 9000`, `./run.sh --no-browser`, `./run.sh --host 0.0.0.0` (lets your phone on the same Wi-Fi open the dashboard), `./run.sh --data /some/folder`.
 
 Your data lives in `~/.giga-waterer/waterer.db` (SQLite). **Settings → Download all readings** gives a CSV.
+
+## Giving it as a gift
+
+1. Plug the GIGA into your laptop and run `bash app/setup-giga.sh --gift`. It uploads a build with **no Wi-Fi details inside** (your password isn't given away) and, if the app is running, wipes any Wi-Fi saved on the GIGA.
+2. Print **`docs/gift-quickstart.html`** and put it in the box. It walks the new owner through the phone setup, starting the app, and the lights.
+3. Give them the `giga-waterer` folder (USB stick or the zip). They run `./run.sh` in `giga-waterer/app`, and optionally `./run.sh --install-shortcut` for a Desktop icon (Ubuntu and Mac).
+
+## Baselines, hand watering and the sensor test
+
+- **Soil baselines** card: press **Soil is dry now** when the soil is dry; the app saves the average of the last minute of readings as your dry baseline and suggests a "Dry at" threshold (90 % of the way from wet to dry).
+- **I just watered by hand** logs a watering (shown as a circle on the History chart, and used by the model so it doesn't mistake it for weather), then counts down **1 minute** so the water can soak down to the sensor before you press **Record wet reading now**.
+- **Sensor test** panel: a live table, one row per second, of soil raw/average, moisture, temperature, humidity, state and Wi-Fi signal, laid out like the Arduino Serial Monitor (with Autoscroll, Clear and Copy). Above it, a check for each sensor: e.g. "Reads 0: the AOUT wire to A0 is loose" or "DHT22 not answering: check its DATA wire on D2".
 
 ## How the pieces fit
 

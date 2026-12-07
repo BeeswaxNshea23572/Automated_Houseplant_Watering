@@ -63,7 +63,7 @@ def hourly(readings):
 def drying_samples(readings, waterings, soak_hours=2.0):
     """Hour-to-hour changes in the soil reading, skipping any hour near a forward pump run."""
     hrs = hourly(readings)
-    fwd = [(w["ts_start"], w["ts_end"]) for w in waterings if w["dir"] > 0 and w["dur_s"] > 0.5]
+    fwd = [(w["ts_start"], w["ts_end"]) for w in waterings if w["dir"] > 0 and (w["dur_s"] > 0.5 or w["src"] == "U")]
     out = []
     for a, b in zip(hrs, hrs[1:]):
         if b["bin"] != a["bin"] + 1:
