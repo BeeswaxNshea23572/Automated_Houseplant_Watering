@@ -26,12 +26,19 @@ echo "Sketch: $SKETCH"
 # ---------------------------------------------------------------- Wi-Fi details
 SECRETS="$SKETCH/arduino_secrets.h"
 KEY="plants"
-if [ "$UPLOAD" = 1 ]; then
-  say "Wi-Fi details for the GIGA (2.4 GHz network)"
+REUSE=n
+if [ "$UPLOAD" = 1 ] && [ -f "$SECRETS" ]; then
+  SAVED="$(sed -n 's/^#define WIFI_SSID *"\(.*\)"/\1/p' "$SECRETS")"
+  read -r -p "Use the saved Wi-Fi settings (network: $SAVED)? [Y/n]: " A
+  case "${A:-y}" in [Nn]*) ;; *) REUSE=y; KEY="$(sed -n 's/^#define API_KEY *"\(.*\)"/\1/p' "$SECRETS")" ;; esac
+fi
+if [ "$UPLOAD" = 1 ] && [ "$REUSE" = n ]; then
+  say "Wi-Fi details for the GIGA (2.4 GHz network, not the one ending in 5G)"
   CUR=""
   command -v nmcli >/dev/null && CUR="$(nmcli -t -f active,ssid dev wifi 2>/dev/null | awk -F: '$1=="yes"{print $2; exit}')" || true
   read -r -p "Wi-Fi name [${CUR}]: " SSID; SSID="${SSID:-$CUR}"
   [ -n "$SSID" ] || die "no Wi-Fi name given"
+  case "$SSID" in *5G|*5g|*5GHz|*-5|*_5) warn "That looks like a 5 GHz network. The GIGA only joins 2.4 GHz; use the name without 5G." ; read -r -p "Wi-Fi name: " SSID ;; esac
   read -r -s -p "Wi-Fi password: " PASS; echo
   read -r -p "App key [plants]: " K; KEY="${K:-plants}"
   esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
@@ -75,8 +82,11 @@ if [ "$UPLOAD" = 1 ]; then
   [ -n "$PORT" ] || die "no GIGA found on USB. Plug it in with a data USB-C cable and run this again."
   echo "Found it on $PORT"
 
-  say "Compiling and uploading the Wi-Fi sketch"
-  arduino-cli compile --upload -b arduino:mbed_giga:giga -p "$PORT" "$SKETCH" \
+  say "Compiling the Wi-Fi sketch"
+  arduino-cli compile -b arduino:mbed_giga:giga "$SKETCH" \
+    || die "the sketch didn't compile. Copy the red error lines above and send them to Claude."
+  say "Uploading to the GIGA"
+  arduino-cli upload -b arduino:mbed_giga:giga -p "$PORT" "$SKETCH" \
     || die "upload failed. Double-tap the GIGA's RESET button (green LED pulses) and run this again."
 
   say "Waiting for the GIGA to join Wi-Fi (up to 90 s)"

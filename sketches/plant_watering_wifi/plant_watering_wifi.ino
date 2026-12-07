@@ -68,7 +68,7 @@ int soilAtStart = 0;
 // The last 16 pump runs, so the app can log them even if it was away for a moment.
 struct Ev { unsigned long seq, endMs, durMs; int dir; char src; int soilBefore; };
 const int NEV = 16;
-Ev events[NEV];
+Ev pumpLog[NEV];
 unsigned long evSeq = 0;
 
 WiFiServer server(80);
@@ -93,7 +93,7 @@ void stopPump() {
   if (!pumping) return;
   motorOff();
   pumping = false;
-  Ev& e = events[evSeq % NEV];
+  Ev& e = pumpLog[evSeq % NEV];
   evSeq++;
   e.seq = evSeq;
   e.endMs = millis();
@@ -265,7 +265,7 @@ String eventsJson(unsigned long since) {
   unsigned long from = evSeq > NEV ? evSeq - NEV + 1 : 1;
   if (since + 1 > from) from = since + 1;
   for (unsigned long q = from; q <= evSeq; q++) {
-    Ev& e = events[(q - 1) % NEV];
+    Ev& e = pumpLog[(q - 1) % NEV];
     if (!first) s += ",";
     first = false;
     s += "{\"seq\":" + String(e.seq) + ",\"end_ms\":" + String(e.endMs) + ",\"dur_ms\":" + String(e.durMs);
