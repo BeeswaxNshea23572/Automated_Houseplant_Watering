@@ -265,7 +265,7 @@ class Service:
         self.finding = True
         self.next_find = time.time() + 30
         try:
-            res = await scan(s["api_key"])
+            res = await find_by_name(s["api_key"]) or await scan(s["api_key"])
         finally:
             self.finding = False
         good = [f for f in res["found"] if f["key_ok"]]
@@ -415,6 +415,24 @@ def local_ip():
         return None
     finally:
         s.close()
+
+
+async def find_by_name(key="", name="plantwaterer.local"):
+    """The ESP32 version announces itself as plantwaterer.local; try that before scanning."""
+    try:
+        infos = await asyncio.get_running_loop().getaddrinfo(name, 80, family=socket.AF_INET)
+    except (OSError, UnicodeError):
+        return None
+    for info in infos:
+        host = info[4][0]
+        try:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(2.0, connect=1.5)) as client:
+                r = await client.get(f"http://{host}/status", params={"k": key} if key else None)
+            if (r.status_code == 200 and "giga-waterer" in r.text) or (r.status_code == 403 and "wrong key" in r.text):
+                return {"ip": host, "found": [{"host": host, "key_ok": r.status_code == 200}]}
+        except httpx.HTTPError:
+            pass
+    return None
 
 
 async def scan(key=""):

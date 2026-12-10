@@ -85,6 +85,16 @@ Your data lives in `~/.giga-waterer/waterer.db` (SQLite). **Settings → Downloa
 2. Print **`docs/gift-quickstart.html`** and put it in the box. It walks the new owner through the phone setup, starting the app, and the lights.
 3. Give them the `giga-waterer` folder (USB stick or the zip). They run `./run.sh` in `giga-waterer/app`, and optionally `./run.sh --install-shortcut` for a Desktop icon (Ubuntu and Mac).
 
+## Using an ESP32 instead of the GIGA
+
+`sketches/plant_watering_esp32` answers the app exactly like the GIGA sketch, so nothing in the app changes.
+
+- Wiring: soil AOUT → **GPIO34**, DHT22 → **GPIO4**, L298N IN1 → **GPIO25**, IN2 → **GPIO26**, sensors on **3V3**/GND. Power the ESP32's **VIN from the L298N's 5V screw** (5V-enable jumper on) — **never 12 V**. Slides 37–40 of the build deck show it.
+- Upload and connect: `bash app/setup-giga.sh --esp32` (add `--gift` for a gift build). This installs the "esp32 by Espressif Systems" core if needed. If the upload hangs at "Connecting…", hold the BOOT button.
+- Wi-Fi from a phone: join **Plant-Waterer-Setup** (password `plantsetup`); the setup page pops up by itself, or open **http://192.168.4.1**. Choose the 2.4 GHz network.
+- On your Wi-Fi the board is **plantwaterer.local**; the app looks for that name first, then scans.
+- Readings are scaled to 0–1023, but re-check the in-air/in-water numbers with the Sensor test and record new baselines.
+
 ## Baselines, hand watering and the sensor test
 
 - **Soil baselines** card: press **Soil is dry now** when the soil is dry; the app saves the average of the last minute of readings as your dry baseline and suggests a "Dry at" threshold (90 % of the way from wet to dry).

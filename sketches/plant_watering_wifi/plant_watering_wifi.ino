@@ -75,7 +75,7 @@ DHT dht(DHT_PIN, DHT22);
 float soilAvg = -1;
 int soilRaw = 0;
 float temp = NAN, hum = NAN;
-unsigned long lastSoilRead = 0, lastDhtRead = 0, lastWifiCheck = 0, lastIpPrint = 0;
+unsigned long lastSoilRead = 0, lastDhtRead = 0, lastDhtOk = 0, lastWifiCheck = 0, lastIpPrint = 0;
 
 bool pumping = false;
 char pumpSrc = '-';            // 'A' auto, 'H' hold button, 'M' timed manual run
@@ -172,8 +172,8 @@ void readSensors() {
     lastDhtRead = now;
     float t = dht.readTemperature();
     float h = dht.readHumidity();
-    if (!isnan(t)) temp = t;
-    if (!isnan(h)) hum = h;
+    if (!isnan(t) && !isnan(h)) { temp = t; hum = h; lastDhtOk = now; }
+    else if (now - lastDhtOk > 15000) { temp = NAN; hum = NAN; }   // tells the app the DHT22 stopped answering
   }
 }
 

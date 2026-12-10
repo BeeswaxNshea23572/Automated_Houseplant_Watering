@@ -585,7 +585,7 @@ function wire() {
     try { await navigator.clipboard.writeText(text); $("stCopy").textContent = "Copied"; setTimeout(() => { $("stCopy").textContent = "Copy"; }, 1500); } catch (e) { /* clipboard blocked */ }
   };
   $("wifiForget").onclick = async () => {
-    if (!confirm("Wipe the Wi-Fi saved on the GIGA?\n\nIt restarts with the blue light blinking. Then join \"Plant-Waterer-Setup\" (password plantsetup) and open http://192.168.3.1 to pick a network.")) return;
+    if (!confirm("Wipe the Wi-Fi saved on the GIGA?\n\nIt restarts with the blue light blinking. Then join \"Plant-Waterer-Setup\" (password plantsetup) and open http://192.168.3.1 (GIGA) or http://192.168.4.1 (ESP32) to pick a network.")) return;
     try { await api("/api/wifi/forget", {}); msg($("sMsg"), "Done. The GIGA is restarting into setup mode (blue light blinks)."); }
     catch (e) { msg($("sMsg"), e.message, true); }
   };

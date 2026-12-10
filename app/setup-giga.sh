@@ -5,15 +5,31 @@
 #   bash setup-giga.sh --no-upload  (sketch already on the GIGA; just connect)
 #   bash setup-giga.sh --gift       (upload with NO Wi-Fi details inside, for giving it away:
 #                                     the new owner sets Wi-Fi from their phone)
+#   add --esp32 to any of these for the ESP32 board instead of the GIGA,
+#   e.g.  bash setup-giga.sh --esp32 --gift
 set -euo pipefail
 
 say()  { printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m%s\033[0m\n' "$*"; }
 die()  { printf '\n\033[1;31mStopped: %s\033[0m\n' "$*"; exit 1; }
 
-UPLOAD=1; GIFT=0
-[ "${1:-}" = "--no-upload" ] && UPLOAD=0
-[ "${1:-}" = "--gift" ] && GIFT=1
+UPLOAD=1; GIFT=0; BOARD=giga
+for a in "$@"; do
+  case "$a" in
+    --no-upload) UPLOAD=0 ;;
+    --gift) GIFT=1 ;;
+    --esp32) BOARD=esp32 ;;
+    *) die "unknown option $a (use --no-upload, --gift, --esp32)" ;;
+  esac
+done
+if [ "$BOARD" = esp32 ]; then
+  SKETCH_NAME=plant_watering_esp32; FQBN=esp32:esp32:esp32; CORE=esp32:esp32
+  CORE_URL=https://espressif.github.io/arduino-esp32/package_esp32_index.json
+  UPLOAD_HELP="hold the board's BOOT button while the upload starts, then let go"
+else
+  SKETCH_NAME=plant_watering_wifi; FQBN=arduino:mbed_giga:giga; CORE=arduino:mbed_giga; CORE_URL=""
+  UPLOAD_HELP="double-tap the GIGA's RESET button (green LED pulses)"
+fi
 
 # ---------------------------------------------------------------- find the app folder
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -23,7 +39,7 @@ else
   APP="$(dirname "$(find "$HOME" -path '*giga-waterer/app/run.sh' -not -path '*/.venv/*' 2>/dev/null | head -1)")"
   [ -f "$APP/run.sh" ] || die "can't find the giga-waterer/app folder. Unzip giga-waterer-app.zip first."
 fi
-SKETCH="$(cd "$APP/../sketches/plant_watering_wifi" && pwd)" || die "sketch folder missing next to $APP"
+SKETCH="$(cd "$APP/../sketches/$SKETCH_NAME" && pwd)" || die "sketch folder $SKETCH_NAME missing next to $APP"
 echo "App:    $APP"
 echo "Sketch: $SKETCH"
 
@@ -69,15 +85,25 @@ if [ "$UPLOAD" = 1 ]; then
   fi
   say "Installing the GIGA board package and DHT library (first time takes a few minutes)"
   arduino-cli core update-index >/dev/null
-  arduino-cli core install arduino:mbed_giga
+  if [ -n "$CORE_URL" ]; then
+    arduino-cli core update-index --additional-urls "$CORE_URL" >/dev/null
+    arduino-cli core install "$CORE" --additional-urls "$CORE_URL"
+  else
+    arduino-cli core install "$CORE"
+  fi
   arduino-cli lib install "DHT sensor library" "Adafruit Unified Sensor"
 fi
 
 # ---------------------------------------------------------------- find the USB port
 find_port() {
   local p
-  p="$(arduino-cli board list 2>/dev/null | awk '/[Gg][Ii][Gg][Aa]/{print $1; exit}')" || true
-  [ -z "$p" ] && p="$(ls /dev/ttyACM* /dev/cu.usbmodem* 2>/dev/null | head -1)" || true
+  if [ "$BOARD" = esp32 ]; then
+    # ESP32 dev boards use a USB-serial chip (CP2102 or CH340): /dev/ttyUSB0 on Linux
+    p="$(ls /dev/ttyUSB* /dev/cu.usbserial* /dev/cu.SLAB_USBtoUART /dev/cu.wchusbserial* /dev/ttyACM* 2>/dev/null | head -1)" || true
+  else
+    p="$(arduino-cli board list 2>/dev/null | awk '/[Gg][Ii][Gg][Aa]/{print $1; exit}')" || true
+    [ -z "$p" ] && p="$(ls /dev/ttyACM* /dev/cu.usbmodem* 2>/dev/null | head -1)" || true
+  fi
   printf '%s' "$p"
 }
 
@@ -91,9 +117,9 @@ if [ "$UPLOAD" = 1 ]; then
   BUILD="$SKETCH"
   if [ "$GIFT" = 1 ]; then
     # build from a copy with no arduino_secrets.h, so your Wi-Fi password isn't given away
-    BUILD="$(mktemp -d)/plant_watering_wifi"
+    BUILD="$(mktemp -d)/$SKETCH_NAME"
     mkdir -p "$BUILD"
-    cp "$SKETCH/plant_watering_wifi.ino" "$BUILD/"
+    cp "$SKETCH/$SKETCH_NAME.ino" "$BUILD/"
     if [ -n "$(curl -s -m 3 http://127.0.0.1:8765/api/live 2>/dev/null | grep -o '"connected":true')" ]; then
       echo "Wiping the Wi-Fi saved on the GIGA (through the running app)..."
       curl -s -m 5 -X POST -H 'content-type: application/json' -d '{}' http://127.0.0.1:8765/api/wifi/forget >/dev/null || true
@@ -102,24 +128,26 @@ if [ "$UPLOAD" = 1 ]; then
     fi
   fi
   say "Compiling the Wi-Fi sketch"
-  arduino-cli compile -b arduino:mbed_giga:giga "$BUILD" \
+  arduino-cli compile -b "$FQBN" "$BUILD" \
     || die "the sketch didn't compile. Copy the red error lines above and send them to Claude."
   say "Uploading to the GIGA"
-  arduino-cli upload -b arduino:mbed_giga:giga -p "$PORT" "$BUILD" \
-    || die "upload failed. Double-tap the GIGA's RESET button (green LED pulses) and run this again."
+  arduino-cli upload -b "$FQBN" -p "$PORT" "$BUILD" \
+    || die "upload failed. Try again; if it keeps failing, $UPLOAD_HELP."
 
   if [ "$GIFT" = 1 ]; then
     say "Gift build uploaded: no Wi-Fi details inside"
-    echo "In about a minute the GIGA's blue light blinks: it's waiting to be set up."
+    SETUP_IP=192.168.3.1; [ "$BOARD" = esp32 ] && SETUP_IP=192.168.4.1
+    echo "Soon the board's blue light blinks slowly: it's waiting to be set up."
     echo "Give the new owner docs/gift-quickstart.html (print it) and the giga-waterer folder."
-    echo "They join the Wi-Fi \"Plant-Waterer-Setup\" (password plantsetup) and open http://192.168.3.1."
+    echo "They join the Wi-Fi \"Plant-Waterer-Setup\" (password plantsetup); the setup page opens"
+    echo "by itself on most phones, or they open http://$SETUP_IP."
     echo
     echo "If the GIGA had Wi-Fi saved from its setup page, wipe it first: start the app, then"
     echo "Settings -> \"Move the GIGA to a different Wi-Fi\". (The script did this for you if the app was running.)"
     exit 0
   fi
 
-  say "Waiting for the GIGA to restart and join Wi-Fi"
+  say "Waiting for the board to restart and join Wi-Fi"
   sleep 8
   for _ in $(seq 1 20); do PORT="$(find_port)"; [ -n "$PORT" ] && [ -e "$PORT" ] && break; sleep 1; done
   # Pop!_OS/Ubuntu's ModemManager grabs new USB serial ports for a few seconds; keep trying.

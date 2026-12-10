@@ -29,7 +29,7 @@
         (If it was set up on another Wi-Fi before, it waits about a minute for that network first.)</li>
       <li>On your phone or this computer, open the Wi-Fi list and join <b>Plant-Waterer-Setup</b>.
         Password: <code>plantsetup</code>. If your phone warns "no internet", choose <b>stay connected</b>.</li>
-      <li>Open <a href="http://192.168.3.1" target="_blank" rel="noopener"><b>http://192.168.3.1</b></a>, pick your home
+      <li>The setup page usually opens by itself. If not, open <a href="http://192.168.3.1" target="_blank" rel="noopener"><b>http://192.168.3.1</b></a> (GIGA) or <a href="http://192.168.4.1" target="_blank" rel="noopener"><b>http://192.168.4.1</b></a> (ESP32), pick your home
         Wi-Fi, type its password and press <b>Save and connect</b>. Use the 2.4 GHz network: if your router shows two
         names, pick the one <i>not</i> ending in 5G.</li>
       <li>Reconnect this computer to your home Wi-Fi. This app finds the waterer by itself within a minute;
@@ -225,9 +225,9 @@
       <label class="full">Key (the "App key" from the setup page: plants, unless you changed it) <input id="sKey"></label>
       <label class="check"><input id="sAutoFind" type="checkbox"> Find the GIGA automatically if its address changes</label>
       <p class="hint" id="sWifiNow"></p>
-      <button type="button" id="wifiForget" class="ghost">Move the GIGA to a different Wi-Fi (or prepare it as a gift)</button>
+      <button type="button" id="wifiForget" class="ghost">Move the board to a different Wi-Fi (or prepare it as a gift)</button>
       <p class="hint">This wipes the Wi-Fi saved on the GIGA. It restarts with the blue light blinking, ready for the
-        setup steps (join <b>Plant-Waterer-Setup</b>, open 192.168.3.1). Watering keeps working meanwhile.</p>
+        setup steps (join <b>Plant-Waterer-Setup</b>, open 192.168.3.1 on a GIGA or 192.168.4.1 on an ESP32). Watering keeps working meanwhile.</p>
     </fieldset>
     <fieldset><legend>Soil sensor calibration</legend>
       <div class="grid3">

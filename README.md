@@ -5,7 +5,7 @@ Two beginner slide decks for the Arduino GIGA R1, plus every sketch they use.
 | Deck | What it covers |
 |---|---|
 | **GIGA R1 for Beginners** (`decks/giga-basics`) | What a microcontroller is, a tour of the board, voltage, current and resistance, resistors, LEDs, breadboards, the Arduino IDE, and three starter projects. |
-| **GIGA Plant Watering Build** (`decks/plant-watering`) | A 38-step build of an automatic house-plant waterer, ending with a boxed version: pump through the box wall, a soldered board, a 1 m soil-sensor cable, the GIGA powered from the 12 V adapter through VIN, and the water kept separate: capacitive soil sensor v2.0, DHT22, L298N motor driver and a Kamoer 12 V peristaltic pump. |
+| **GIGA Plant Watering Build** (`decks/plant-watering`) | A 42-step build of an automatic house-plant waterer, ending with a boxed version: pump through the box wall, a soldered board, a 1 m soil-sensor cable, the GIGA powered from the 12 V adapter through VIN, and the water kept separate: capacitive soil sensor v2.0, DHT22, L298N motor driver and a Kamoer 12 V peristaltic pump. |
 | **GIGA Watering Software Guide** (`decks/software-guide`) | Installing the Arduino IDE on Linux, connecting the GIGA, every test sketch and the final program explained line by line, plus the complete code. |
 
 ## Viewing the decks
@@ -42,6 +42,7 @@ Open any `.ino` file in the Arduino IDE (board: **Arduino Giga R1**, from the *A
 | `sketches/sensor_test` | Both sensors at once (soil + DHT22), USB only |
 | `sketches/plant_watering` | Watering: steps 26 to 28 (the final program) |
 | `sketches/plant_watering_wifi` | The final program plus Wi-Fi, for the laptop app (copy `arduino_secrets.example.h` to `arduino_secrets.h` first) |
+| `sketches/plant_watering_esp32` | The same program for an ESP32 dev board (ESP-WROOM-32): phone Wi-Fi setup with a pop-up page, `plantwaterer.local`; upload with `bash app/setup-giga.sh --esp32` |
 
 ## Build status
 

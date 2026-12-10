@@ -4,3 +4,4 @@ app/.venv/
 __pycache__/
 *.pyc
 .pytest_cache/
+sketches/plant_watering_esp32/arduino_secrets.h

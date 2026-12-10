@@ -1,0 +1,581 @@
+// Plant waterer for an ESP32 dev board (ESP32-WROOM-32, "ESP32 Dev Module")
+// Talks to the laptop app in app/ exactly like the GIGA version does.
+//
+// It waters by itself, even when the laptop is off:
+//   1. soil reading rises above DRY            -> "dry"
+//   2. it stays dry for HOLD minutes           -> pump runs forward for PUMP seconds
+//   3. wait SOAK minutes; still dry?           -> water again (up to MAX_TRIES)
+//   4. still dry after MAX_TRIES               -> stop, blue LED flashes fast
+//
+// Wi-Fi setup from a phone: with no Wi-Fi saved (or if it can't join the saved one
+// for about a minute) it makes its own network "Plant-Waterer-Setup" (password
+// "plantsetup"); the blue LED blinks slowly. Join it and the setup page opens by
+// itself (or open http://192.168.4.1). Pick your Wi-Fi, type the password: saved
+// in flash, survives power cuts and re-uploads. On your Wi-Fi it is also
+// http://plantwaterer.local
+//
+// Wiring
+//   Soil sensor  VCC -> 3V3, GND -> GND, AOUT -> GPIO34
+//   DHT22        +   -> 3V3, -   -> GND, out  -> GPIO4
+//   L298N        IN1 -> GPIO25, IN2 -> GPIO26, ENA jumper cap ON
+//   Power        L298N 12V jumper ON; L298N 5V -> ESP32 VIN; all GNDs joined.
+//                NEVER put 12 V on the ESP32.
+//
+// Arduino IDE: Boards Manager -> "esp32 by Espressif Systems"; board "ESP32 Dev Module".
+// Library: "DHT sensor library" by Adafruit.
+
+#include <WiFi.h>
+#include <WebServer.h>
+#include <DNSServer.h>
+#include <ESPmDNS.h>
+#include <Preferences.h>
+#include <DHT.h>
+#if __has_include("arduino_secrets.h")
+#include "arduino_secrets.h"   // optional: WIFI_SSID, WIFI_PASS, API_KEY
+#endif
+#ifndef WIFI_SSID
+#define WIFI_SSID ""
+#endif
+#ifndef WIFI_PASS
+#define WIFI_PASS ""
+#endif
+#ifndef API_KEY
+#define API_KEY "plants"
+#endif
+
+const char* FW = "giga-waterer/esp32-1.0";   // "giga-waterer" lets the app recognise it
+const char* HOSTNAME = "plantwaterer";        // http://plantwaterer.local
+
+// ---- Pins ----
+const int SOIL    = 34;   // ADC1 (ADC2 pins stop working while Wi-Fi is on)
+const int IN1     = 25;   // PWM
+const int IN2     = 26;
+const int DHT_PIN = 4;
+const int LED     = 2;    // the board's blue LED
+
+// ---- Settings (the app overwrites these when it connects) ----
+// Soil readings are scaled to 0-1023 like the GIGA's, so the app's numbers fit both boards.
+struct Config {
+  int           dry      = 640;      // readings above this = dry
+  unsigned long holdMs   = 0;        // how long soil must stay dry before watering
+  unsigned long pumpMs   = 30000;    // one watering
+  unsigned long soakMs   = 300000;   // wait after watering before checking again
+  int           speed    = 255;      // 0-255
+  float         maxTemp  = 35.0;     // no automatic watering above this (deg C)
+  int           maxTries = 3;        // waterings in a row before giving up
+  bool          autoOn   = true;     // automatic watering on/off
+} cfg;
+
+const int           HYST          = 15;      // soil must fall this far below DRY to count as wet again
+const unsigned long HOLD_GRACE_MS = 700;     // hand pumping stops this long after the last button message
+const unsigned long HOLD_MAX_MS   = 60000;   // longest single press
+const unsigned long RUN_MAX_MS    = 120000;  // longest timed run
+
+// ---- State ----
+enum State { WET, DRY_WAIT, WATERING, SOAK, LOCKOUT };
+const char* STATE_NAMES[] = { "wet", "dry_wait", "watering", "soak", "lockout" };
+State state = WET;
+unsigned long drySince = 0, soakStart = 0;
+int tries = 0;
+
+DHT dht(DHT_PIN, DHT22);
+float soilAvg = -1;
+int soilRaw = 0;
+float temp = NAN, hum = NAN;
+unsigned long lastSoilRead = 0, lastDhtRead = 0, lastDhtOk = 0, lastIpPrint = 0;
+
+bool pumping = false;
+char pumpSrc = '-';            // 'A' auto, 'H' hold button, 'M' timed manual run
+int pumpDir = 1;
+unsigned long pumpStart = 0, pumpUntil = 0;
+int soilAtStart = 0;
+
+// The last 16 pump runs, so the app can log them even if it was away for a moment.
+struct Ev { unsigned long seq, endMs, durMs; int dir; char src; int soilBefore; };
+const int NEV = 16;
+Ev pumpLog[NEV];
+unsigned long evSeq = 0;
+
+WebServer server(80);
+DNSServer dns;
+Preferences prefs;
+
+String netSsid, netPass, apiKey;
+const char* AP_NAME = "Plant-Waterer-Setup";
+const char* AP_PASS = "plantsetup";
+bool setupMode = false, everConnected = false, mdnsOn = false;
+unsigned long wifiStart = 0, lostSince = 0, setupSince = 0;
+String apOptions;          // <option>s for the setup page, from the last scan
+
+// ---------------------------------------------------------------- pump
+// IN1 is always driven by PWM (0 = off), so it never switches between PWM and digital.
+void motorOff() {
+  analogWrite(IN1, 0);
+  digitalWrite(IN2, LOW);
+}
+
+void motorOn(int dir, int speed) {
+  if (dir >= 0) {               // forward: IN2 low, PWM on IN1
+    digitalWrite(IN2, LOW);
+    analogWrite(IN1, speed);
+  } else {                      // reverse: IN2 high, inverted PWM on IN1
+    digitalWrite(IN2, HIGH);
+    analogWrite(IN1, 255 - speed);
+  }
+}
+
+void stopPump() {
+  if (!pumping) return;
+  motorOff();
+  pumping = false;
+  Ev& e = pumpLog[evSeq % NEV];
+  evSeq++;
+  e.seq = evSeq;
+  e.endMs = millis();
+  e.durMs = e.endMs - pumpStart;
+  e.dir = pumpDir;
+  e.src = pumpSrc;
+  e.soilBefore = soilAtStart;
+  pumpSrc = '-';
+}
+
+void startPump(int dir, int speed, unsigned long ms, char src) {
+  if (pumping) stopPump();
+  pumping = true;
+  pumpSrc = src;
+  pumpDir = dir >= 0 ? 1 : -1;
+  pumpStart = millis();
+  pumpUntil = pumpStart + ms;
+  soilAtStart = (int)soilAvg;
+  motorOn(pumpDir, speed);
+}
+
+void pumpTick() {
+  if (!pumping) return;
+  unsigned long now = millis();
+  if ((long)(now - pumpUntil) >= 0) stopPump();
+  else if (pumpSrc == 'H' && now - pumpStart > HOLD_MAX_MS) stopPump();
+}
+
+// ---------------------------------------------------------------- sensors
+int readSoil() {
+  long sum = 0;
+  for (int i = 0; i < 16; i++) sum += analogRead(SOIL);   // the ESP32's ADC is noisy: average 16
+  return (int)(sum / 16 / 4);                              // 0-4095 -> 0-1023, same scale as the GIGA
+}
+
+void readSensors() {
+  unsigned long now = millis();
+  if (now - lastSoilRead >= 250) {
+    lastSoilRead = now;
+    soilRaw = readSoil();
+    soilAvg = soilAvg < 0 ? soilRaw : soilAvg * 0.9 + soilRaw * 0.1;   // smooths out noise
+  }
+  if (now - lastDhtRead >= 2500) {
+    lastDhtRead = now;
+    float t = dht.readTemperature();
+    float h = dht.readHumidity();
+    if (!isnan(t) && !isnan(h)) { temp = t; hum = h; lastDhtOk = now; }
+    else if (now - lastDhtOk > 15000) { temp = NAN; hum = NAN; }   // tells the app the DHT22 stopped answering
+  }
+}
+
+// ---------------------------------------------------------------- automatic watering
+void controlTick() {
+  unsigned long now = millis();
+  bool dry = soilAvg > cfg.dry;
+  bool wet = soilAvg < cfg.dry - HYST;
+  bool hot = !isnan(temp) && temp > cfg.maxTemp;
+
+  switch (state) {
+    case WET:
+      if (dry) { state = DRY_WAIT; drySince = now; }
+      break;
+    case DRY_WAIT:
+      if (wet) { state = WET; tries = 0; }
+      else if (cfg.autoOn && !hot && !pumping && now - drySince >= cfg.holdMs) {
+        startPump(1, cfg.speed, cfg.pumpMs, 'A');
+        tries = 1;
+        state = WATERING;
+      }
+      break;
+    case WATERING:
+      if (!pumping || pumpSrc != 'A') { state = SOAK; soakStart = now; }
+      break;
+    case SOAK:
+      if (now - soakStart >= cfg.soakMs) {
+        if (!dry) { state = WET; tries = 0; }
+        else if (tries >= cfg.maxTries) state = LOCKOUT;
+        else if (cfg.autoOn && !hot && !pumping) {
+          startPump(1, cfg.speed, cfg.pumpMs, 'A');
+          tries++;
+          state = WATERING;
+        } else { state = DRY_WAIT; drySince = now; }
+      }
+      break;
+    case LOCKOUT:
+      if (wet) { state = WET; tries = 0; }
+      break;
+  }
+}
+
+void ledTick() {
+  unsigned long now = millis();
+  if (state == LOCKOUT) digitalWrite(LED, (now / 150) % 2);          // fast flash: stopped, check the water
+  else if (setupMode)   digitalWrite(LED, (now / 500) % 2);          // slow blink: waiting for Wi-Fi setup
+  else                  digitalWrite(LED, LOW);
+}
+
+// ---------------------------------------------------------------- saved Wi-Fi details
+// A saved record wins (an empty name in it means "go to setup mode");
+// with no record at all, fall back to arduino_secrets.h.
+void loadWifiDetails() {
+  prefs.begin("waterer", true);
+  bool have = prefs.getBool("set", false);
+  netSsid = have ? prefs.getString("ssid", "") : String(WIFI_SSID);
+  netPass = have ? prefs.getString("pass", "") : String(WIFI_PASS);
+  apiKey  = prefs.getString("key", API_KEY);
+  prefs.end();
+  if (netSsid == "your-wifi-name") netSsid = "";
+  if (apiKey.length() == 0) apiKey = API_KEY;
+}
+
+void saveWifiDetails(const String& ssid, const String& pass, const String& key) {
+  prefs.begin("waterer", false);
+  prefs.putBool("set", true);
+  prefs.putString("ssid", ssid);
+  prefs.putString("pass", pass);
+  prefs.putString("key", key);
+  prefs.end();
+}
+
+void restart() {
+  Serial.println("Restarting...");
+  delay(300);
+  ESP.restart();
+}
+
+String htmlEsc(const String& in) {
+  String o;
+  for (unsigned i = 0; i < in.length(); i++) {
+    char ch = in[i];
+    if (ch == '&') o += "&amp;"; else if (ch == '<') o += "&lt;";
+    else if (ch == '>') o += "&gt;"; else if (ch == '"') o += "&quot;"; else o += ch;
+  }
+  return o;
+}
+
+String jsonEsc(const String& in) {
+  String o;
+  for (unsigned i = 0; i < in.length(); i++) {
+    char ch = in[i];
+    if (ch == '"' || ch == '\\') o += '\\';
+    if ((unsigned char)ch >= 0x20) o += ch;
+  }
+  return o;
+}
+
+// ---------------------------------------------------------------- Wi-Fi
+void startWifi() {
+  WiFi.mode(WIFI_STA);
+  WiFi.setHostname(HOSTNAME);
+  WiFi.setAutoReconnect(true);
+  Serial.print("Connecting to Wi-Fi ");
+  Serial.println(netSsid);
+  WiFi.begin(netSsid.c_str(), netPass.c_str());
+  wifiStart = millis();
+}
+
+void startSetupMode() {
+  if (pumping && pumpSrc == 'H') stopPump();
+  Serial.println("Starting Wi-Fi setup mode: looking for networks...");
+  WiFi.disconnect(true);
+  WiFi.mode(WIFI_AP_STA);
+  apOptions = "";
+  int n = WiFi.scanNetworks();
+  for (int i = 0; i < n && i < 40; i++) {
+    String name = WiFi.SSID(i);
+    if (name.length() == 0) continue;
+    String opt = "<option value=\"" + htmlEsc(name) + "\">" + htmlEsc(name);
+    if (apOptions.indexOf(opt) >= 0) continue;                 // same name on two channels
+    int rssi = WiFi.RSSI(i);
+    apOptions += opt + (rssi > -60 ? " (strong)" : rssi > -75 ? " (ok)" : " (weak)") + "</option>";
+  }
+  WiFi.scanDelete();
+  WiFi.softAP(AP_NAME, AP_PASS);
+  dns.start(53, "*", WiFi.softAPIP());     // every name points here, so phones open the setup page by themselves
+  setupMode = true;
+  setupSince = millis();
+  Serial.print("SETUP MODE: on a phone or laptop join the Wi-Fi \"");
+  Serial.print(AP_NAME);
+  Serial.print("\" (password ");
+  Serial.print(AP_PASS);
+  Serial.print("), then open http://");
+  Serial.println(WiFi.softAPIP());
+}
+
+void wifiTick() {
+  unsigned long now = millis();
+  if (setupMode) {
+    dns.processNextRequest();
+    if (netSsid.length() && now - setupSince > 10UL * 60000) {
+      Serial.println("Nobody used setup mode for 10 minutes; trying the saved Wi-Fi again.");
+      restart();
+    }
+  } else if (WiFi.status() == WL_CONNECTED) {
+    if (!everConnected || lostSince) {
+      Serial.print("Connected. Open the app, or http://");
+      Serial.print(HOSTNAME);
+      Serial.print(".local, address: ");
+      Serial.println(WiFi.localIP());
+    }
+    everConnected = true;
+    lostSince = 0;
+    if (!mdnsOn && MDNS.begin(HOSTNAME)) { MDNS.addService("http", "tcp", 80); mdnsOn = true; }
+  } else {
+    if (everConnected && !lostSince) lostSince = now;
+    // never joined since power-on: wrong password or a new home -> setup after ~1 minute.
+    // was working before: probably the router restarting -> wait 5 minutes first.
+    if (!everConnected && now - wifiStart > 60000) startSetupMode();
+    else if (everConnected && lostSince && now - lostSince > 5UL * 60000) startSetupMode();
+  }
+  if (now - lastIpPrint >= 30000) {
+    lastIpPrint = now;
+    if (setupMode) {
+      Serial.print("SETUP MODE: join \"");
+      Serial.print(AP_NAME);
+      Serial.print("\" (password ");
+      Serial.print(AP_PASS);
+      Serial.println(") and open http://192.168.4.1");
+    } else {
+      Serial.print("IP ");
+      Serial.print(WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString() : String("0.0.0.0"));
+      Serial.print("  soil ");
+      Serial.print((int)soilAvg);
+      Serial.print("  state ");
+      Serial.println(STATE_NAMES[state]);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- setup page (setup mode only)
+const char* PAGE_TOP =
+  "<!doctype html><html><head><meta charset=utf-8><meta name=viewport content=\"width=device-width,initial-scale=1\">"
+  "<title>Plant waterer setup</title><style>"
+  "body{font:16px/1.5 system-ui,sans-serif;max-width:440px;margin:24px auto;padding:0 16px;background:#F4F2EC;color:#17292C}"
+  "h1{font-size:1.35rem;color:#2E6B3B}label{display:block;margin:14px 0 4px;font-weight:600}"
+  "select,input{width:100%;font:inherit;padding:10px;border:1px solid #C9C2B2;border-radius:8px;box-sizing:border-box;background:#fff}"
+  "button{margin-top:18px;width:100%;padding:13px;font:inherit;font-weight:600;color:#fff;background:#3E8E4F;border:0;border-radius:10px}"
+  ".hint{color:#56676A;font-size:.9rem}.err{color:#B3362D;font-weight:600}.ok{background:#E3F1E4;padding:12px 14px;border-radius:10px}"
+  "</style></head><body><h1>&#127793; Plant waterer Wi-Fi setup</h1>";
+
+String setupPage(const String& msg) {
+  String h = PAGE_TOP;
+  h += "<p class=hint>Pick your home Wi-Fi and type its password. The waterer needs a <b>2.4 GHz</b> network: "
+       "if your router shows two names, use the one ending in 2G or 2.4, not 5G.</p>";
+  if (msg.length()) h += "<p class=err>" + msg + "</p>";
+  h += "<form action=/save><label>Your Wi-Fi network</label>";
+  if (apOptions.length()) {
+    h += "<select name=pick onchange=\"o.style.display=this.value?'none':'block'\">" + apOptions +
+         "<option value=\"\">Not listed: type the name</option></select>"
+         "<input id=o name=other placeholder=\"Network name\" style=\"display:none;margin-top:8px\">";
+  } else {
+    h += "<input id=o name=other placeholder=\"Network name\">";
+  }
+  h += "<label>Wi-Fi password</label><input id=p name=pass type=password autocomplete=off>"
+       "<label class=hint style=\"font-weight:400\"><input type=checkbox style=\"width:auto\" "
+       "onclick=\"p.type=this.checked?'text':'password'\"> show password</label>"
+       "<details><summary class=hint>Advanced</summary><label>App key</label><input name=key value=\"" + htmlEsc(apiKey) + "\">"
+       "<p class=hint>Type the same word in the app's Settings if you change it.</p></details>"
+       "<button>Save and connect</button></form></body></html>";
+  return h;
+}
+
+String donePage(const String& ssid) {
+  String h = PAGE_TOP;
+  h += "<div class=ok><b>Saved.</b> The plant waterer is restarting and joining <b>" + htmlEsc(ssid) + "</b>.</div>"
+       "<ol><li>Reconnect this phone or computer to your home Wi-Fi.</li>"
+       "<li>Open the <b>GIGA Waterer</b> app on your computer. It finds the waterer by itself within a minute "
+       "(or press <b>Settings &rarr; Find my GIGA</b>). On your Wi-Fi it is also "
+       "<b>http://" + String(HOSTNAME) + ".local</b></li></ol>"
+       "<p class=hint>If the blue light starts blinking again after about a minute, the password was wrong: "
+       "join <b>" + String(AP_NAME) + "</b> again and retry.</p></body></html>";
+  return h;
+}
+
+// ---------------------------------------------------------------- HTTP API (same as the GIGA's)
+String num(float v, int digits) {
+  if (isnan(v)) return "null";
+  return String(v, digits);
+}
+
+String statusJson() {
+  unsigned long now = millis();
+  bool dry = soilAvg > cfg.dry;
+  String s = "{";
+  s += "\"id\":\"giga-waterer\",\"fw\":\"" + String(FW) + "\",\"board\":\"esp32\"";
+  s += ",\"uptime_ms\":" + String(now);
+  s += ",\"soil\":" + num(soilAvg, 1);
+  s += ",\"soil_raw\":" + String(soilRaw);
+  s += ",\"temp\":" + num(temp, 2);
+  s += ",\"hum\":" + num(hum, 1);
+  s += ",\"state\":\"" + String(STATE_NAMES[state]) + "\"";
+  s += ",\"dry\":" + String(dry ? "true" : "false");
+  s += ",\"dry_for_ms\":" + String(state == DRY_WAIT ? now - drySince : 0);
+  s += ",\"tries\":" + String(tries);
+  s += ",\"pumping\":" + String(pumping ? "true" : "false");
+  s += ",\"pump_src\":\"" + String(pumpSrc) + "\"";
+  s += ",\"pump_dir\":" + String(pumpDir);
+  s += ",\"pump_left_ms\":" + String(pumping ? (long)(pumpUntil - now) : 0L);
+  s += ",\"last_seq\":" + String(evSeq);
+  s += ",\"rssi\":" + String(WiFi.RSSI());
+  s += ",\"wifi\":\"" + jsonEsc(netSsid) + "\"";
+  s += ",\"cfg\":{";
+  s += "\"dry\":" + String(cfg.dry);
+  s += ",\"hold_ms\":" + String(cfg.holdMs);
+  s += ",\"pump_ms\":" + String(cfg.pumpMs);
+  s += ",\"soak_ms\":" + String(cfg.soakMs);
+  s += ",\"speed\":" + String(cfg.speed);
+  s += ",\"max_temp\":" + num(cfg.maxTemp, 1);
+  s += ",\"max_tries\":" + String(cfg.maxTries);
+  s += ",\"auto\":" + String(cfg.autoOn ? "true" : "false");
+  s += "}}";
+  return s;
+}
+
+String eventsJson(unsigned long since) {
+  String s = "{\"uptime_ms\":" + String(millis()) + ",\"events\":[";
+  bool first = true;
+  unsigned long from = evSeq > NEV ? evSeq - NEV + 1 : 1;
+  if (since + 1 > from) from = since + 1;
+  for (unsigned long q = from; q <= evSeq; q++) {
+    Ev& e = pumpLog[(q - 1) % NEV];
+    if (!first) s += ",";
+    first = false;
+    s += "{\"seq\":" + String(e.seq) + ",\"end_ms\":" + String(e.endMs) + ",\"dur_ms\":" + String(e.durMs);
+    s += ",\"dir\":" + String(e.dir) + ",\"src\":\"" + String(e.src) + "\",\"soil_before\":" + String(e.soilBefore) + "}";
+  }
+  s += "]}";
+  return s;
+}
+
+long clampL(long v, long lo, long hi) { return v < lo ? lo : (v > hi ? hi : v); }
+String arg(const char* key) { return server.arg(key); }   // WebServer already decodes %xx and +
+
+void applyConfig() {
+  String v;
+  if ((v = arg("dry")) != "")       cfg.dry = clampL(v.toInt(), 100, 1023);
+  if ((v = arg("hold_ms")) != "")   cfg.holdMs = clampL(v.toInt(), 0, 7L * 24 * 3600000);
+  if ((v = arg("pump_ms")) != "")   cfg.pumpMs = clampL(v.toInt(), 1000, RUN_MAX_MS);
+  if ((v = arg("soak_ms")) != "")   cfg.soakMs = clampL(v.toInt(), 60000, 6L * 3600000);
+  if ((v = arg("speed")) != "")     cfg.speed = clampL(v.toInt(), 60, 255);
+  if ((v = arg("max_temp")) != "")  cfg.maxTemp = v.toFloat();
+  if ((v = arg("max_tries")) != "") cfg.maxTries = clampL(v.toInt(), 1, 10);
+  if ((v = arg("auto")) != "") {
+    cfg.autoOn = v == "1";
+    if (!cfg.autoOn && pumping && pumpSrc == 'A') stopPump();
+  }
+}
+
+void sendJson(int code, const String& body) { server.send(code, "application/json", body); }
+void sendHtml(const String& body) { server.send(200, "text/html; charset=utf-8", body); }
+
+void handleRequest() {
+  String path = server.uri();
+
+  if (setupMode) {                         // only the setup page while in setup mode
+    if (path == "/save") {
+      String ssid = arg("pick");
+      if (ssid.length() == 0) ssid = arg("other");
+      ssid.trim();
+      String pass = arg("pass");
+      String key = arg("key");
+      key.trim();
+      if (key.length() == 0) key = apiKey;
+      if (ssid.length() == 0 || ssid.length() > 32) {
+        sendHtml(setupPage("Choose a network, or type its name."));
+      } else if (pass.length() > 63 || (pass.length() > 0 && pass.length() < 8)) {
+        sendHtml(setupPage("Wi-Fi passwords are 8 to 63 characters. Check it and try again."));
+      } else {
+        saveWifiDetails(ssid, pass, key);
+        sendHtml(donePage(ssid));
+        delay(1500);
+        restart();
+      }
+    } else if (path == "/favicon.ico") {
+      server.send(404, "text/plain", "");
+    } else {
+      sendHtml(setupPage(""));             // any address, so the phone's "sign in to network" pop-up shows it
+    }
+    return;
+  }
+
+  if (apiKey.length() > 0 && arg("k") != apiKey) {
+    sendJson(403, "{\"error\":\"wrong key\"}");
+  } else if (path == "/status") {
+    sendJson(200, statusJson());
+  } else if (path == "/events") {
+    sendJson(200, eventsJson(arg("since").toInt()));
+  } else if (path == "/config") {
+    applyConfig();
+    sendJson(200, statusJson());
+  } else if (path == "/hold") {           // call every ~250 ms while the button is held
+    int dir = arg("dir") == "-1" ? -1 : 1;
+    int speed = arg("speed") != "" ? clampL(arg("speed").toInt(), 60, 255) : cfg.speed;
+    if (pumping && pumpSrc == 'H' && pumpDir == dir) {
+      if (millis() - pumpStart < HOLD_MAX_MS) pumpUntil = millis() + HOLD_GRACE_MS;
+    } else {
+      startPump(dir, speed, HOLD_GRACE_MS, 'H');
+    }
+    sendJson(200, statusJson());
+  } else if (path == "/run") {
+    int dir = arg("dir") == "-1" ? -1 : 1;
+    long ms = clampL(arg("ms").toInt(), 500, RUN_MAX_MS);
+    startPump(dir, cfg.speed, ms, 'M');
+    sendJson(200, statusJson());
+  } else if (path == "/stop") {
+    stopPump();
+    sendJson(200, statusJson());
+  } else if (path == "/reset") {
+    tries = 0;
+    state = soilAvg > cfg.dry ? DRY_WAIT : WET;
+    drySince = millis();
+    sendJson(200, statusJson());
+  } else if (path == "/wifi") {           // /wifi?forget=1: wipe the saved Wi-Fi and restart into setup mode
+    if (arg("forget") == "1") {
+      saveWifiDetails("", "", apiKey);
+      sendJson(200, "{\"ok\":true,\"next\":\"setup mode\"}");
+      delay(500);
+      restart();
+    } else {
+      sendJson(200, "{\"wifi\":\"" + jsonEsc(netSsid) + "\"}");
+    }
+  } else {
+    sendJson(404, "{\"error\":\"try /status /events /config /hold /run /stop /reset /wifi\"}");
+  }
+}
+
+// ----------------------------------------------------------------
+void setup() {
+  Serial.begin(115200);
+  pinMode(IN2, OUTPUT);
+  motorOff();
+  pinMode(LED, OUTPUT);
+  digitalWrite(LED, LOW);
+  analogReadResolution(12);                 // 0-4095; the default 11 dB range reads up to ~3.1 V
+  dht.begin();
+  soilAvg = readSoil();
+  loadWifiDetails();
+  if (netSsid.length()) startWifi(); else startSetupMode();
+  server.onNotFound(handleRequest);         // every path goes through handleRequest()
+  server.begin();                           // after Wi-Fi is on: starting it before can crash the ESP32
+}
+
+void loop() {
+  readSensors();
+  pumpTick();
+  controlTick();
+  server.handleClient();
+  wifiTick();
+  ledTick();
+}
