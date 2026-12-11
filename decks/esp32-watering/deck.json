@@ -1,0 +1,66 @@
+{
+  "v": 5,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-11T16:01:49Z"
+  },
+  "lists": "css",
+  "format": {
+    "v": 1,
+    "shared": [
+      "project/deck.css"
+    ]
+  },
+  "title": "ESP32 Plant Waterer Build",
+  "cover": "cover",
+  "order": [
+    "cover",
+    "overview",
+    "shopping",
+    "safety",
+    "pins",
+    "wireSensors",
+    "wireDriver",
+    "power",
+    "check",
+    "upload",
+    "wifi",
+    "test",
+    "gift",
+    "fixes",
+    "close"
+  ],
+  "sections": {
+    "s1": {
+      "description": "Plan: what you’re building, what to buy, safety",
+      "start": "cover"
+    },
+    "s2": {
+      "description": "Wire everything with nothing plugged in",
+      "start": "pins"
+    },
+    "s3": {
+      "description": "Upload, Wi-Fi from a phone, test and calibrate",
+      "start": "upload"
+    },
+    "s4": {
+      "description": "Gift it and fix problems",
+      "start": "gift"
+    }
+  },
+  "faces": {
+    "rubik": {
+      "family": "Rubik",
+      "href": "https://fonts.googleapis.com/css2?family=Rubik:wght@400..700&display=swap"
+    },
+    "nunito-sans": {
+      "family": "Nunito Sans",
+      "href": "https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700&display=swap"
+    },
+    "source-code-pro": {
+      "family": "Source Code Pro",
+      "href": "https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;700&display=swap"
+    }
+  },
+  "designSystems": []
+}

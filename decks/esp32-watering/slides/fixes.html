@@ -1,0 +1,17 @@
+<section id="fixes">
+<div class="prog"></div><div class="progbar" style="width:1664px"></div>
+<p class="eyebrow">Step 13 of 13 · Fix problems</p>
+<h2>If something doesn’t work</h2>
+<table style="margin-top:20px">
+<tr class="hd"><th style="width:32%">What you see</th><th>Try this</th></tr>
+<tr><td>No port when uploading</td><td>Use a data cable, not charge-only. On Linux, close any Serial Monitor using the port.</td></tr>
+<tr><td>Stuck on “Connecting…”</td><td>Hold <b>BOOT</b> until the upload starts.</td></tr>
+<tr><td>Soil reading stuck at 0 or 1023</td><td>AOUT must be on <b>D34</b>. Check VCC on + rail and GND on − rail.</td></tr>
+<tr><td>Temperature shows “–”</td><td>DHT22 out on <b>D4</b>; + and − the right way round (follow the labels).</td></tr>
+<tr><td>Pump doesn’t run</td><td>12 V adapter plugged in? ENA cap on? IN1 on D25, IN2 on D26? Pump wires tight in OUT1/OUT2?</td></tr>
+<tr><td>ESP32 restarts when the pump starts</td><td>Add a 12 V → 5 V buck converter for VIN, or check the GND wire between L298N and ESP32.</td></tr>
+<tr><td>Setup page doesn’t open</td><td>Go to <b>192.168.4.1</b> by hand. Turn off mobile data while setting up.</td></tr>
+<tr><td>App can’t find it</td><td>Laptop on the same Wi-Fi? Settings → <b>Find my GIGA</b>. LED blinking slowly means it needs Wi-Fi setup again.</td></tr>
+</table>
+<aside>Change one thing at a time and test again. Most problems are a jumper not pushed fully in, or a wire one pin over from where it should be: compare against the checklist in Step 8.</aside>
+</section>

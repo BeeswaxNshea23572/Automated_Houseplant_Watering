@@ -1,0 +1,93 @@
+<section id="wireDriver">
+<div class="prog"></div><div class="progbar" style="width:768px"></div>
+<p class="eyebrow">Step 6 of 13 · Wire · nothing plugged in</p>
+<h2 style="margin-bottom:24px">Wire the L298N, pump and 12 V jack</h2>
+<div class="row" style="gap:56px">
+<div class="host" style="width:1000px;height:600px">
+<svg width="1000" height="600" viewBox="0 0 1000 600" font-family="Nunito Sans, sans-serif" aria-label="Map: the ESP32 lies across the top. Orange wire from D25 straight down to the L298N's IN1 pin, yellow wire from D26 to IN2; ENA keeps its jumper cap. The pump on the left: red from its plus tab to OUT1, black from its minus tab to OUT2. At the bottom, the DC jack: plus to the 12V screw, minus to the GND screw. The 5V screw is used in Step 7">
+<rect x="420" y="50" width="500" height="130" rx="14" fill="#26292A"/>
+<rect x="428" y="72" width="40" height="86" rx="4" fill="#3A3F40"/>
+<rect x="472" y="80" width="50" height="70" rx="5" fill="#C3CCCE"/>
+<rect x="914" y="95" width="24" height="40" rx="5" fill="#C3CCCE"/>
+<rect x="433" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="433" y="161" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="465" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="465" y="161" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="497" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="497" y="161" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="529" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="529" y="161" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="561" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="561" y="161" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="593" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="593" y="161" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="625" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="625" y="161" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="657" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="657" y="161" width="14" height="14" rx="2" fill="#F2D27A"/>
+<text x="664" y="152" text-anchor="middle" font-size="16" font-weight="700" fill="#EAF2F0">D25</text>
+<rect x="689" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="689" y="161" width="14" height="14" rx="2" fill="#F2D27A"/>
+<text x="696" y="132" text-anchor="middle" font-size="16" font-weight="700" fill="#EAF2F0">D26</text>
+<rect x="721" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="721" y="161" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="753" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="753" y="161" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="785" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="785" y="161" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="817" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="817" y="161" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="849" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="849" y="161" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="881" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="881" y="161" width="14" height="14" rx="2" fill="#6E7779"/>
+<text x="820" y="126" text-anchor="middle" font-size="30" font-weight="700" fill="#EAF2F0">ESP32</text>
+<rect x="400" y="260" width="420" height="250" rx="14" fill="#C8352E"/><rect x="590" y="262" width="208" height="26" fill="#1B1F20"/><rect x="626" y="269" width="12" height="12" fill="#C9A227"/><text x="632" y="306" text-anchor="middle" font-size="13" font-weight="700" fill="#F6F4EE" opacity="1">ENA</text><rect x="658" y="269" width="12" height="12" fill="#C9A227"/><text x="664" y="306" text-anchor="middle" font-size="13" font-weight="700" fill="#F6F4EE" opacity="1">IN1</text><rect x="690" y="269" width="12" height="12" fill="#C9A227"/><text x="696" y="306" text-anchor="middle" font-size="13" font-weight="700" fill="#F6F4EE" opacity="1">IN2</text><rect x="722" y="269" width="12" height="12" fill="#C9A227"/><text x="728" y="306" text-anchor="middle" font-size="13" font-weight="700" fill="#F6F4EE" opacity="0.6">IN3</text><rect x="754" y="269" width="12" height="12" fill="#C9A227"/><text x="760" y="306" text-anchor="middle" font-size="13" font-weight="700" fill="#F6F4EE" opacity="0.6">IN4</text><rect x="786" y="269" width="12" height="12" fill="#C9A227"/><text x="792" y="306" text-anchor="middle" font-size="13" font-weight="700" fill="#F6F4EE" opacity="0.6">ENB</text><rect x="619" y="264" width="26" height="22" rx="3" fill="#2A2E2F" stroke="#8A9496" stroke-width="2"/><rect x="779" y="264" width="26" height="22" rx="3" fill="#2A2E2F" stroke="#8A9496" stroke-width="2"/><rect x="400" y="310" width="40" height="120" fill="#2F6FD0"/><circle cx="420" cy="340" r="13" fill="#C3CCCE"/><circle cx="420" cy="400" r="13" fill="#C3CCCE"/><rect x="490" y="470" width="220" height="40" fill="#2F6FD0"/><circle cx="520" cy="490" r="13" fill="#C3CCCE"/><circle cx="600" cy="490" r="13" fill="#C3CCCE"/><circle cx="680" cy="490" r="13" fill="#C3CCCE"/><rect x="730" y="320" width="80" height="140" fill="#1E1E1E"/><path d="M738 340 H802 M738 364 H802 M738 388 H802 M738 412 H802 M738 436 H802" stroke="#3A3A3A" stroke-width="8"/><rect x="730" y="472" width="34" height="18" rx="3" fill="#1B1F20"/><text x="747" y="506" text-anchor="middle" font-size="13" font-weight="700" fill="#F6F4EE">5V-EN</text><line x1="20" y1="330" x2="60" y2="330" stroke="#9CD3E0" stroke-width="10"/><line x1="20" y1="420" x2="60" y2="420" stroke="#9CD3E0" stroke-width="10"/><rect x="50" y="300" width="80" height="150" rx="12" fill="#2F6FD0"/><rect x="120" y="318" width="170" height="114" rx="18" fill="#C3CCCE"/><rect x="290" y="332" width="26" height="86" rx="4" fill="#F3F0E8"/><circle cx="303" cy="324" r="6" fill="#D64545"/><rect x="500" y="560" width="200" height="34" rx="8" fill="#2A2E2F"/><rect x="690" y="566" width="60" height="22" rx="6" fill="#3A3F40"/><path d="M664 168 V275" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
+<path d="M664 168 V275" fill="none" stroke="#F08A3C" stroke-width="7" stroke-linejoin="round"/>
+<path d="M696 168 V275" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
+<path d="M696 168 V275" fill="none" stroke="#D4A017" stroke-width="7" stroke-linejoin="round"/>
+<path d="M316 340 H420" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
+<path d="M316 340 H420" fill="none" stroke="#D64545" stroke-width="7" stroke-linejoin="round"/>
+<path d="M316 400 H420" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
+<path d="M316 400 H420" fill="none" stroke="#222829" stroke-width="7" stroke-linejoin="round"/>
+<path d="M520 560 V490" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
+<path d="M520 560 V490" fill="none" stroke="#D64545" stroke-width="7" stroke-linejoin="round"/>
+<path d="M600 560 V490" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
+<path d="M600 560 V490" fill="none" stroke="#222829" stroke-width="7" stroke-linejoin="round"/>
+<circle cx="664" cy="168" r="9" fill="#F08A3C" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="664" cy="275" r="9" fill="#F08A3C" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="696" cy="168" r="9" fill="#D4A017" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="696" cy="275" r="9" fill="#D4A017" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="316" cy="340" r="9" fill="#D64545" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="316" cy="400" r="9" fill="#222829" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="420" cy="340" r="9" fill="#D64545" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="420" cy="400" r="9" fill="#222829" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="520" cy="490" r="9" fill="#D64545" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="600" cy="490" r="9" fill="#222829" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="520" cy="560" r="9" fill="#D64545" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="600" cy="560" r="9" fill="#222829" stroke="#F6F4EE" stroke-width="3"/>
+
+</svg>
+<p class="lab" style="left:450px;top:400px;width:280px;text-align:center;color:#EAF2F0;font-size:32px">L298N</p>
+<p class="lab" style="left:444px;top:326px;width:70px;color:#EAF2F0;font-size:18px">OUT1</p>
+<p class="lab" style="left:444px;top:386px;width:70px;color:#EAF2F0;font-size:18px">OUT2</p>
+<p class="lab" style="left:490px;top:450px;width:60px;text-align:center;color:#EAF2F0;font-size:18px">12V</p>
+<p class="lab" style="left:570px;top:450px;width:60px;text-align:center;color:#EAF2F0;font-size:18px">GND</p>
+<p class="lab" style="left:650px;top:450px;width:60px;text-align:center;color:#EAF2F0;font-size:18px">5V</p>
+<p class="lab" style="left:120px;top:356px;width:170px;text-align:center">pump</p>
+<p class="lab" style="left:760px;top:562px;width:240px;font-size:18px">DC jack → 12 V adapter</p>
+</div>
+<div class="grow stack">
+<ol class="steps">
+<li>Leave the black caps on <b>ENA</b> and <b>5V-EN</b>.</li>
+<li><b>Orange:</b> ESP32 <b>D25</b> → <b>IN1</b>. <b>Yellow:</b> <b>D26</b> → <b>IN2</b>.</li>
+<li><b>Red:</b> pump <b>+</b> (red dot) → <b>OUT1</b>. <b>Black:</b> pump <b>−</b> → <b>OUT2</b>.</li>
+<li>DC jack <b>+</b> → <b>12V</b> screw, jack <b>−</b> → <b>GND</b> screw. Adapter stays unplugged.</li>
+<li>Leave the <b>5V</b> screw for Step 7.</li>
+</ol>
+<div class="why"><h3>Why</h3><p class="ctext">IN1 and IN2 switch the pump channel on; D25 can do PWM, so it also sets the speed. The ENA cap keeps the channel enabled, so ENA needs no wire.</p></div>
+<p class="note">Use male-to-female jumpers for IN1 and IN2: the socket end pushes onto the L298N’s pins.</p>
+</div>
+</div>
+<aside>If the pump runs backwards later (water flows toward the tank), swap the two pump wires at OUT1 and OUT2. To put two wires in one screw, twist their bare ends together first, then clamp both and tug-test.</aside>
+</section>

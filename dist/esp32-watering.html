@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESP32 Plant Waterer Build</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;700&display=swap">
+<style>
+:root {
+  --night: #0F2A2E;
+  --night2: #173A3F;
+  --paper: #F6F4EE;
+  --paper2: #ECE8DC;
+  --card: #FCFBF7;
+  --line: #DDD7C8;
+  --ink: #14272A;
+  --soft: #4A5A5C;
+  --light: #EAF2F0;
+  --lightsoft: #BFD8D5;
+  --teal: #00979D;
+  --tealdk: #00767B;
+  --orange: #F08A3C;
+  --head: 'Rubik', Arial, sans-serif;
+  --body: 'Nunito Sans', Arial, sans-serif;
+  --mono: 'Source Code Pro', 'Courier New', monospace;
+}
+
+body { font-family: var(--body); }
+
+section {
+  box-sizing: border-box;
+  padding: 128px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 32px;
+  line-height: 1.4;
+  display: flex;
+  flex-direction: column;
+}
+section.alt { background: var(--paper2); }
+section.dark { background: var(--night); color: var(--light); }
+section.accent { background: var(--orange); color: var(--ink); }
+section.center { justify-content: center; }
+
+h1, h2, h3 { font-family: var(--head); margin: 0; }
+h1 { font-size: 120px; font-weight: 700; line-height: 1.05; }
+h2 { font-size: 64px; font-weight: 600; line-height: 1.1; margin-bottom: 32px; }
+h3 { font-size: 32px; font-weight: 600; line-height: 1.25; }
+p { margin: 0; font-size: 32px; line-height: 1.4; }
+ul, ol { margin: 0; padding-left: 40px; font-size: 32px; line-height: 1.4; }
+li { margin-bottom: 14px; }
+
+.prog { position: absolute; left: 128px; top: 72px; width: 1664px; height: 8px; border-radius: 4px; background: #DDD7C8; }
+.dark .prog, .accent .prog { background: #2C5359; }
+.progbar { position: absolute; left: 128px; top: 72px; height: 8px; border-radius: 4px; background: var(--teal); }
+.accent .progbar { background: var(--ink); }
+
+.eyebrow { font-size: 24px; font-weight: 700; letter-spacing: 2px; color: var(--tealdk); margin-bottom: 12px; }
+.dark .eyebrow { color: var(--orange); }
+.accent .eyebrow { color: var(--ink); }
+
+.lead { font-size: 44px; line-height: 1.3; }
+.small { font-size: 24px; line-height: 1.45; }
+.soft { color: var(--soft); }
+.dark .soft { color: var(--lightsoft); }
+.mt { margin-top: 28px; }
+
+.row { display: flex; gap: 64px; align-items: flex-start; }
+.grow { flex: 1; }
+.stack { display: flex; flex-direction: column; gap: 20px; }
+.cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 32px; }
+.cols4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 28px; }
+
+.card { background: var(--card); border: 2px solid var(--line); border-radius: 24px; padding: 32px; display: flex; flex-direction: column; gap: 12px; }
+.dark .card { background: var(--night2); border-color: #2C5359; }
+.alt .card { background: var(--paper); }
+.card .ctext { font-size: 24px; line-height: 1.45; color: var(--soft); }
+.dark .card .ctext { color: var(--lightsoft); }
+.card .cbody { font-size: 32px; line-height: 1.35; color: var(--ink); }
+.card .cnum { font-family: var(--head); font-size: 64px; font-weight: 700; line-height: 1; color: var(--tealdk); }
+.card .cstat { font-family: var(--head); font-size: 120px; font-weight: 700; line-height: 1; color: var(--orange); }
+.card .icon { width: 48px; height: 48px; color: var(--tealdk); }
+.dark .card .icon { color: var(--orange); }
+
+.code { font-family: var(--mono); font-size: 24px; line-height: 1.4; background: var(--night); color: var(--light); padding: 32px 40px; border-radius: 24px; }
+.code .k { color: #F5A766; }
+.code .f { color: #7FD6D9; }
+.code .n { color: #F2D27A; }
+.code .c { color: #8DB0AC; }
+.tt { font-family: var(--mono); font-size: .9em; background: var(--paper2); padding: 2px 8px; border-radius: 6px; white-space: nowrap; }
+
+.host { position: relative; flex: none; }
+.dot { position: absolute; margin: 0; width: 48px; height: 48px; border-radius: 24px; background: var(--orange); color: var(--ink); font-family: var(--head); font-weight: 700; font-size: 24px; line-height: 48px; text-align: center; }
+.lab { position: absolute; margin: 0; font-size: 24px; line-height: 1.3; font-weight: 700; }
+
+.leg { display: flex; gap: 20px; align-items: flex-start; }
+.legn { flex: none; width: 44px; height: 44px; border-radius: 22px; background: var(--orange); color: var(--ink); font-family: var(--head); font-weight: 700; font-size: 24px; line-height: 44px; text-align: center; }
+.legt { font-size: 24px; line-height: 1.4; padding-top: 4px; }
+.legs { display: flex; flex-direction: column; gap: 20px; }
+
+.pill { font-size: 24px; font-weight: 700; padding: 10px 24px; border-radius: 32px; background: var(--night2); color: var(--light); }
+.when { font-size: 24px; font-weight: 700; padding: 8px 22px; border-radius: 24px; align-self: flex-start; }
+.when.now { background: #00767B; color: #EAF2F0; }
+.when.later { background: #F08A3C; color: #14272A; }
+.steps { font-size: 24px; line-height: 1.4; padding-left: 36px; }
+.steps li { margin-bottom: 10px; }
+.why { background: var(--card); border: 2px solid var(--line); border-radius: 20px; padding: 20px 26px; display: flex; flex-direction: column; gap: 6px; }
+.why .ctext { font-size: 24px; line-height: 1.4; color: var(--soft); }
+.note { font-size: 24px; line-height: 1.45; padding: 18px 26px; border-radius: 16px; background: var(--paper2); color: var(--ink); }
+.alt .note { background: var(--card); }
+.warn { background: #FBE3D0; }
+.alt .warn { background: #FBE3D0; }
+.dark .note { background: var(--night2); color: var(--light); }
+
+table { font-size: 24px; line-height: 1.35; color: var(--ink); width: 100%; }
+tr.hd { background: var(--paper2); }
+.alt tr.hd { background: var(--card); }
+
+.rise { animation: rise 700ms cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 120ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0px); } }
+.fadein { animation: fadein 900ms ease-out both; animation-delay: 200ms; }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+
+
+html, body { margin: 0; height: 100%; background: #0b1416; overflow: hidden; }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+#stage > section { position: absolute; inset: 0; width: 1920px; height: 1080px; display: none; }
+#stage > section.on { display: flex; }
+section aside { display: none; }
+x-icon { display: inline-block; background: currentColor; border-radius: 50%; opacity: .85; }
+x-shape { display: block; }
+x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 60% 100%, 60% 70%, 0 70%); }
+#hud { position: fixed; right: 16px; bottom: 12px; font: 14px system-ui, sans-serif; color: #bfd8d5; }
+@media print {
+  html, body { overflow: visible; background: none; }
+  #stage { position: static; transform: none !important; }
+  #stage > section { position: relative; display: flex !important; page-break-after: always; }
+  #hud { display: none; }
+}
+
+</style>
+</head>
+<body>
+<div id="stage">
+<section id="cover" class="dark center" data-transition="fade">
+<svg class="fadein" style="position:absolute;left:1232px;top:230px;width:560px;height:620px" width="560" height="620" viewBox="0 0 560 620" aria-label="Illustration of a potted plant with a water drop above it">
+<path d="M300 30 C 300 30, 380 130, 380 180 A 80 80 0 0 1 220 180 C 220 130, 300 30, 300 30 Z" fill="#00979D"/>
+<path d="M262 190 A 40 40 0 0 0 300 228" fill="none" stroke="#EAF2F0" stroke-opacity="0.6" stroke-width="10" stroke-linecap="round"/>
+<path d="M280 420 C 280 360, 270 320, 250 290" fill="none" stroke="#3E8E5A" stroke-width="12" stroke-linecap="round"/>
+<path d="M280 420 C 290 370, 320 340, 350 320" fill="none" stroke="#3E8E5A" stroke-width="12" stroke-linecap="round"/>
+<ellipse cx="220" cy="285" rx="60" ry="28" transform="rotate(-25 220 285)" fill="#4FA66B"/>
+<ellipse cx="385" cy="310" rx="64" ry="28" transform="rotate(20 385 310)" fill="#4FA66B"/>
+<ellipse cx="300" cy="350" rx="46" ry="22" transform="rotate(-60 300 350)" fill="#3E8E5A"/>
+<path d="M150 420 H410 L380 590 H180 Z" fill="#F08A3C"/>
+<rect x="136" y="404" width="288" height="36" rx="8" fill="#D9742B"/>
+</svg>
+<div style="width:1000px">
+<p class="eyebrow">ESP32 · Step-by-step build</p>
+<h1>Plant waterer<br>on an ESP32</h1>
+<p class="lead soft" style="margin-top:32px">Every wire, in order, then Wi-Fi from a phone.</p>
+<p class="small" style="margin-top:48px">ESP-WROOM-32 · soil sensor · DHT22 · L298N · 12 V peristaltic pump</p>
+</div>
+<aside>This is the gift version of the plant waterer: the same sensors, motor driver and pump as the GIGA build, with a small ESP32 board as the brain. Follow the steps in order: wire with nothing plugged in, check every wire, then upload and connect it to Wi-Fi from a phone.</aside>
+</section>
+<section id="overview">
+<div class="prog"></div><div class="progbar" style="width:128px"></div>
+<p class="eyebrow">Step 1 of 13 · Plan</p>
+<h2>What you’re building</h2>
+<div style="display:flex;align-items:center;gap:20px">
+<div class="card rise grow" style="--i:0"><x-icon name="Search" class="icon"></x-icon><h3>Sensors</h3><p class="ctext">The soil sensor says how wet the soil is. The DHT22 says how warm and humid the room is.</p></div>
+<x-shape kind="arrow-right" style="width:48px;height:24px;background:#00979D;flex:none"></x-shape>
+<div class="card rise grow" style="--i:1"><x-icon name="Code" class="icon"></x-icon><h3>ESP32</h3><p class="ctext">Reads both sensors, decides when to water, and talks to the app over Wi-Fi.</p></div>
+<x-shape kind="arrow-right" style="width:48px;height:24px;background:#00979D;flex:none"></x-shape>
+<div class="card rise grow" style="--i:2"><x-icon name="Lightning" class="icon"></x-icon><h3>L298N driver</h3><p class="ctext">A heavy-duty switch: the ESP32’s 3.3 V signal turns on 12 V for the pump.</p></div>
+<x-shape kind="arrow-right" style="width:48px;height:24px;background:#00979D;flex:none"></x-shape>
+<div class="card rise grow" style="--i:3"><x-icon name="Cloud" class="icon"></x-icon><h3>Peristaltic pump</h3><p class="ctext">Squeezes water from the tank through the tube into the pot.</p></div>
+</div>
+<div class="cols2 mt">
+<p class="note"><b>One plug runs it all:</b> the 12 V adapter powers the pump, and the L298N turns some of it into 5 V for the ESP32 (Step 7).</p>
+<p class="note"><b>The rule it follows:</b> if the soil is dry and it’s not too hot, pump for a few seconds, then wait for the water to soak in. It waters on its own; the app is for watching and tuning.</p>
+</div>
+<aside>Every later step adds one of these boxes. Steps 4 to 8 are wiring with nothing plugged in; Step 9 is the first time anything gets power.</aside>
+</section>
+<section id="shopping">
+<div class="prog"></div><div class="progbar" style="width:256px"></div>
+<p class="eyebrow">Step 2 of 13 · Plan</p>
+<h2>Shopping list</h2>
+<div class="row" style="gap:48px;align-items:flex-start">
+<div style="width:900px">
+<table>
+<tr class="hd"><th style="width:52%">Buy for the ESP32 version</th><th>Notes</th></tr>
+<tr><td><b>ELEGOO ESP-32 dev boards, 3-pack</b> (ESP-WROOM-32, 30-pin)</td><td>About $17. One for the gift, one to test, one spare</td></tr>
+<tr><td><b>USB data cable</b> for the board</td><td>Check the socket (micro-USB or USB-C). Charge-only cables won’t upload</td></tr>
+<tr><td><b>Second breadboard</b> (830-point)</td><td>The ESP32 is wide: straddle two boards. Skip if soldering</td></tr>
+<tr><td><b>Mini toggle switch</b>, SPST</td><td>Between the L298N’s 5V and the ESP32’s VIN (Step 7)</td></tr>
+<tr><td>Optional: <b>12 V → 5 V buck converter</b></td><td>Only if the L298N’s regulator runs hot or the ESP32 resets when the pump starts</td></tr>
+</table>
+<p class="small soft" style="margin-top:20px">Amazon search terms: “ELEGOO ESP32 3PCS ESP-WROOM-32”, “830 point breadboard”, “mini toggle switch SPST”, “12V to 5V buck converter 3A”.</p>
+</div>
+<div class="card grow rise" style="--i:1">
+<h3>Reused from the GIGA build</h3>
+<ul style="font-size:23px">
+<li>Capacitive soil sensor v2.0 (with its 1 m cable)</li>
+<li>DHT22 on its 3-pin board</li>
+<li>L298N motor driver</li>
+<li>Kamoer 12 V peristaltic pump and tubing</li>
+<li>12 V 3 A adapter and DC jack</li>
+<li>Jumpers: male-to-male and male-to-female</li>
+<li>22 AWG wire, spade connectors, crimper</li>
+</ul>
+<p class="ctext"><b>No resistors needed.</b> The DHT22 board has its own.</p>
+</div>
+</div>
+<aside>If you’re building both, keep the GIGA for your own plant and put the ESP32 in the gift. Check which USB socket your ESP32 has as soon as it arrives, so you have the right cable ready.</aside>
+</section>
+<section id="safety" class="dark">
+<div class="prog"></div><div class="progbar" style="width:384px"></div>
+<p class="eyebrow">Step 3 of 13 · Plan</p>
+<h2>Safety rules for water and electronics</h2>
+<div class="cols2" style="gap:40px 64px">
+<div class="leg rise" style="--i:0"><x-icon name="Home" style="width:48px;height:48px;color:#F08A3C;flex:none"></x-icon><div><h3>Electronics high, water low</h3><p class="small soft">Keep the ESP32 and L298N above and away from the tank and pot. Give every cable a drip loop.</p></div></div>
+<div class="leg rise" style="--i:1"><x-icon name="Lock" style="width:48px;height:48px;color:#F08A3C;flex:none"></x-icon><div><h3>Unplug everything before rewiring</h3><p class="small soft">12 V adapter out of the wall, and USB out of the ESP32.</p></div></div>
+<div class="leg rise" style="--i:2"><x-icon name="Lightning" style="width:48px;height:48px;color:#F08A3C;flex:none"></x-icon><div><h3>12 V never touches the ESP32</h3><p class="small soft">12 V only goes into the L298N’s 12V screw. ESP32 pins take 3.3 V; VIN takes 5 V.</p></div></div>
+<div class="leg rise" style="--i:3"><x-icon name="Warning" style="width:48px;height:48px;color:#F08A3C;flex:none"></x-icon><div><h3>Switch off before USB</h3><p class="small soft">Turn the VIN switch off before plugging in USB, so the laptop and the L298N never both power the board.</p></div></div>
+<div class="leg rise" style="--i:4"><x-icon name="Activity" style="width:48px;height:48px;color:#F08A3C;flex:none"></x-icon><div><h3>The heatsink gets warm</h3><p class="small soft">That’s normal. Too hot to touch means use a buck converter (Step 7).</p></div></div>
+<div class="leg rise" style="--i:5"><x-icon name="Clock" style="width:48px;height:48px;color:#F08A3C;flex:none"></x-icon><div><h3>Watch before you trust it</h3><p class="small soft">Put a tray under the pot and watch it for a few days before leaving it alone.</p></div></div>
+</div>
+<aside>A drip loop: let each cable hang down in a U before it rises to the electronics, so water running along it drips off at the bottom of the U.</aside>
+</section>
+<section id="pins">
+<div class="prog"></div><div class="progbar" style="width:512px"></div>
+<p class="eyebrow">Step 4 of 13 · Wire · nothing plugged in</p>
+<h2 style="margin-bottom:24px">Find the seven pins you’ll use</h2>
+<div class="row" style="gap:48px">
+<div class="host" style="width:520px;height:640px">
+<svg width="520" height="640" viewBox="0 0 520 640" font-family="Nunito Sans, sans-serif" aria-label="An ESP32 dev board seen from above, antenna at the top and USB at the bottom, with 15 pins down each side. Used pins are highlighted: D34, D25, D26 and VIN on the left; D4, GND and 3V3 on the right">
+<rect x="160" y="40" width="200" height="560" rx="16" fill="#26292A"/>
+<rect x="188" y="54" width="144" height="40" rx="4" fill="#3A3F40"/>
+<rect x="182" y="96" width="156" height="150" rx="6" fill="#C3CCCE"/>
+<rect x="232" y="584" width="56" height="30" rx="6" fill="#C3CCCE"/>
+<rect x="186" y="540" width="26" height="18" rx="4" fill="#5A6466"/><rect x="308" y="540" width="26" height="18" rx="4" fill="#5A6466"/>
+<rect x="164" y="110" width="16" height="16" rx="3" fill="#8E9799"/>
+<rect x="164" y="139" width="16" height="16" rx="3" fill="#8E9799"/>
+<rect x="164" y="168" width="16" height="16" rx="3" fill="#8E9799"/>
+<rect x="164" y="197" width="16" height="16" rx="3" fill="#F2D27A"/>
+<line x1="164" y1="205" x2="120" y2="205" stroke="#00979D" stroke-width="7" stroke-linecap="round"/>
+<rect x="164" y="226" width="16" height="16" rx="3" fill="#8E9799"/>
+<rect x="164" y="255" width="16" height="16" rx="3" fill="#8E9799"/>
+<rect x="164" y="284" width="16" height="16" rx="3" fill="#8E9799"/>
+<rect x="164" y="313" width="16" height="16" rx="3" fill="#F2D27A"/>
+<line x1="164" y1="321" x2="120" y2="321" stroke="#F08A3C" stroke-width="7" stroke-linecap="round"/>
+<rect x="164" y="342" width="16" height="16" rx="3" fill="#F2D27A"/>
+<line x1="164" y1="350" x2="120" y2="350" stroke="#D4A017" stroke-width="7" stroke-linecap="round"/>
+<rect x="164" y="371" width="16" height="16" rx="3" fill="#8E9799"/>
+<rect x="164" y="400" width="16" height="16" rx="3" fill="#8E9799"/>
+<rect x="164" y="429" width="16" height="16" rx="3" fill="#8E9799"/>
+<rect x="164" y="458" width="16" height="16" rx="3" fill="#8E9799"/>
+<rect x="164" y="487" width="16" height="16" rx="3" fill="#F2D27A"/>
+<line x1="164" y1="495" x2="120" y2="495" stroke="#222829" stroke-width="7" stroke-linecap="round"/>
+<rect x="164" y="516" width="16" height="16" rx="3" fill="#F2D27A"/>
+<line x1="164" y1="524" x2="120" y2="524" stroke="#D64545" stroke-width="7" stroke-linecap="round"/>
+<rect x="340" y="110" width="16" height="16" rx="3" fill="#8E9799"/>
+<rect x="340" y="139" width="16" height="16" rx="3" fill="#8E9799"/>
+<rect x="340" y="168" width="16" height="16" rx="3" fill="#8E9799"/>
+<rect x="340" y="197" width="16" height="16" rx="3" fill="#8E9799"/>
+<rect x="340" y="226" width="16" height="16" rx="3" fill="#8E9799"/>
+<rect x="340" y="255" width="16" height="16" rx="3" fill="#8E9799"/>
+<rect x="340" y="284" width="16" height="16" rx="3" fill="#8E9799"/>
+<rect x="340" y="313" width="16" height="16" rx="3" fill="#8E9799"/>
+<rect x="340" y="342" width="16" height="16" rx="3" fill="#8E9799"/>
+<rect x="340" y="371" width="16" height="16" rx="3" fill="#8E9799"/>
+<rect x="340" y="400" width="16" height="16" rx="3" fill="#F2D27A"/>
+<line x1="356" y1="408" x2="400" y2="408" stroke="#3E9A55" stroke-width="7" stroke-linecap="round"/>
+<rect x="340" y="429" width="16" height="16" rx="3" fill="#8E9799"/>
+<rect x="340" y="458" width="16" height="16" rx="3" fill="#8E9799"/>
+<rect x="340" y="487" width="16" height="16" rx="3" fill="#F2D27A"/>
+<line x1="356" y1="495" x2="400" y2="495" stroke="#222829" stroke-width="7" stroke-linecap="round"/>
+<rect x="340" y="516" width="16" height="16" rx="3" fill="#F2D27A"/>
+<line x1="356" y1="524" x2="400" y2="524" stroke="#D64545" stroke-width="7" stroke-linecap="round"/>
+<text x="150" y="125" text-anchor="end" font-size="18" font-weight="400" fill="#6A7678">EN</text>
+<text x="150" y="154" text-anchor="end" font-size="18" font-weight="400" fill="#6A7678">VP</text>
+<text x="150" y="183" text-anchor="end" font-size="18" font-weight="400" fill="#6A7678">VN</text>
+<text x="112" y="212" text-anchor="end" font-size="21" font-weight="700" fill="#17292C">D34</text>
+<text x="150" y="241" text-anchor="end" font-size="18" font-weight="400" fill="#6A7678">D35</text>
+<text x="150" y="270" text-anchor="end" font-size="18" font-weight="400" fill="#6A7678">D32</text>
+<text x="150" y="299" text-anchor="end" font-size="18" font-weight="400" fill="#6A7678">D33</text>
+<text x="112" y="328" text-anchor="end" font-size="21" font-weight="700" fill="#17292C">D25</text>
+<text x="112" y="357" text-anchor="end" font-size="21" font-weight="700" fill="#17292C">D26</text>
+<text x="150" y="386" text-anchor="end" font-size="18" font-weight="400" fill="#6A7678">D27</text>
+<text x="150" y="415" text-anchor="end" font-size="18" font-weight="400" fill="#6A7678">D14</text>
+<text x="150" y="444" text-anchor="end" font-size="18" font-weight="400" fill="#6A7678">D12</text>
+<text x="150" y="473" text-anchor="end" font-size="18" font-weight="400" fill="#6A7678">D13</text>
+<text x="112" y="502" text-anchor="end" font-size="21" font-weight="700" fill="#17292C">GND</text>
+<text x="112" y="531" text-anchor="end" font-size="21" font-weight="700" fill="#17292C">VIN</text>
+<text x="370" y="125" font-size="18" font-weight="400" fill="#6A7678">D23</text>
+<text x="370" y="154" font-size="18" font-weight="400" fill="#6A7678">D22</text>
+<text x="370" y="183" font-size="18" font-weight="400" fill="#6A7678">TX0</text>
+<text x="370" y="212" font-size="18" font-weight="400" fill="#6A7678">RX0</text>
+<text x="370" y="241" font-size="18" font-weight="400" fill="#6A7678">D21</text>
+<text x="370" y="270" font-size="18" font-weight="400" fill="#6A7678">D19</text>
+<text x="370" y="299" font-size="18" font-weight="400" fill="#6A7678">D18</text>
+<text x="370" y="328" font-size="18" font-weight="400" fill="#6A7678">D5</text>
+<text x="370" y="357" font-size="18" font-weight="400" fill="#6A7678">TX2</text>
+<text x="370" y="386" font-size="18" font-weight="400" fill="#6A7678">RX2</text>
+<text x="408" y="415" font-size="21" font-weight="700" fill="#17292C">D4</text>
+<text x="370" y="444" font-size="18" font-weight="400" fill="#6A7678">D2</text>
+<text x="370" y="473" font-size="18" font-weight="400" fill="#6A7678">D15</text>
+<text x="408" y="502" font-size="21" font-weight="700" fill="#17292C">GND</text>
+<text x="408" y="531" font-size="21" font-weight="700" fill="#17292C">3V3</text>
+</svg>
+<p class="lab" style="left:200px;top:300px;width:120px;text-align:center;color:#EAF2F0;font-size:26px">ESP32</p>
+<p class="lab soft" style="left:170px;top:604px;width:180px;text-align:center;font-size:18px;font-weight:400">USB ↓</p>
+</div>
+<div class="grow stack">
+<table>
+<tr class="hd"><th style="width:16%">ESP32 pin</th><th style="width:52%">Goes to</th><th>Step</th></tr>
+<tr><td>3V3</td><td>Breadboard <b>+</b> rail (both sensors’ + / VCC)</td><td>5</td></tr>
+<tr><td>GND</td><td>Breadboard <b>−</b> rail (one GND pin), L298N GND (the other)</td><td>5, 7</td></tr>
+<tr><td>D34</td><td>Soil sensor <b>AOUT</b></td><td>5</td></tr>
+<tr><td>D4</td><td>DHT22 <b>out</b></td><td>5</td></tr>
+<tr><td>D25</td><td>L298N <b>IN1</b></td><td>6</td></tr>
+<tr><td>D26</td><td>L298N <b>IN2</b></td><td>6</td></tr>
+<tr><td>VIN</td><td>L298N <b>5V</b> screw, through the switch</td><td>7</td></tr>
+</table>
+<p class="note warn"><b>Never connect 12 V to any ESP32 pin.</b> VIN takes 5 V only. Keep the soil sensor on <b>D34</b>: the other analog pins stop working while Wi-Fi is on.</p>
+<p class="small soft">The board is wide: straddle two breadboards (or the Perma-Proto) so both rows of pins have free holes. Some boards print IO34 or just 34.</p>
+</div>
+</div>
+<aside>The wire colours in the table match the maps on the next three slides. Check the names printed beside the pins on your own board before plugging in: this drawing follows the common 30-pin layout, and a few clones swap the order.</aside>
+</section>
+<section id="wireSensors">
+<div class="prog"></div><div class="progbar" style="width:640px"></div>
+<p class="eyebrow">Step 5 of 13 · Wire · nothing plugged in</p>
+<h2 style="margin-bottom:24px">Wire the rails and both sensors</h2>
+<div class="row" style="gap:56px">
+<div class="host" style="width:1000px;height:600px">
+<svg width="1000" height="600" viewBox="0 0 1000 600" font-family="Nunito Sans, sans-serif" aria-label="Map: the breadboard's minus rail (blue) and plus rail (red) run along the top. The ESP32 lies across the middle, antenna on the left. Its 3V3 pin goes up to the plus rail and its GND pin to the minus rail. The DHT22 sits above the ESP32: its minus and plus pins go up to the rails and its out pin goes down to D4. The soil sensor lies at the bottom left: VCC to the plus rail, GND to the minus rail, AOUT to D34">
+<rect x="20" y="52" width="960" height="16" rx="4" fill="#DCE6F7"/><line x1="30" y1="60" x2="970" y2="60" stroke="#3B6FD6" stroke-width="4"/><rect x="20" y="92" width="960" height="16" rx="4" fill="#F7DCDC"/><line x1="30" y1="100" x2="970" y2="100" stroke="#D64545" stroke-width="4"/><rect x="420" y="300" width="500" height="130" rx="14" fill="#26292A"/>
+<rect x="428" y="322" width="40" height="86" rx="4" fill="#3A3F40"/>
+<rect x="472" y="330" width="50" height="70" rx="5" fill="#C3CCCE"/>
+<rect x="914" y="345" width="24" height="40" rx="5" fill="#C3CCCE"/>
+<rect x="433" y="305" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="433" y="411" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="465" y="305" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="465" y="411" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="497" y="305" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="497" y="411" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="529" y="305" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="529" y="411" width="14" height="14" rx="2" fill="#F2D27A"/>
+<text x="536" y="402" text-anchor="middle" font-size="16" font-weight="700" fill="#EAF2F0">D34</text>
+<rect x="561" y="305" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="561" y="411" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="593" y="305" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="593" y="411" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="625" y="305" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="625" y="411" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="657" y="305" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="657" y="411" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="689" y="305" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="689" y="411" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="721" y="305" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="721" y="411" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="753" y="305" width="14" height="14" rx="2" fill="#F2D27A"/>
+<text x="760" y="342" text-anchor="middle" font-size="16" font-weight="700" fill="#EAF2F0">D4</text>
+<rect x="753" y="411" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="785" y="305" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="785" y="411" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="817" y="305" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="817" y="411" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="849" y="305" width="14" height="14" rx="2" fill="#F2D27A"/>
+<text x="856" y="342" text-anchor="middle" font-size="16" font-weight="700" fill="#EAF2F0">GND</text>
+<rect x="849" y="411" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="881" y="305" width="14" height="14" rx="2" fill="#F2D27A"/>
+<text x="888" y="362" text-anchor="middle" font-size="16" font-weight="700" fill="#EAF2F0">3V3</text>
+<rect x="881" y="411" width="14" height="14" rx="2" fill="#6E7779"/>
+<text x="670" y="376" text-anchor="middle" font-size="30" font-weight="700" fill="#EAF2F0">ESP32</text>
+<path d="M40 470 H300 V540 H40 L10 505 Z" fill="#1F2A2C"/><path d="M200 470 V540" stroke="#F6F4EE" stroke-width="4"/><rect x="296" y="466" width="40" height="78" rx="4" fill="#F3F0E8" stroke="#9AA5A8" stroke-width="2"/><rect x="650" y="150" width="150" height="100" rx="8" fill="#2F6FD0"/><rect x="670" y="164" width="110" height="74" rx="6" fill="#F3F0E8"/><path d="M690 200 H760 M690 214 H760 M690 228 H760" stroke="#C9CED0" stroke-width="5"/><text x="680" y="186" text-anchor="middle" font-size="17" font-weight="700" fill="#17292C">−</text><text x="720" y="186" text-anchor="middle" font-size="17" font-weight="700" fill="#17292C">+</text><text x="760" y="186" text-anchor="middle" font-size="15" font-weight="700" fill="#17292C">out</text><path d="M336 530 H536 V418" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
+<path d="M336 530 H536 V418" fill="none" stroke="#00979D" stroke-width="7" stroke-linejoin="round"/>
+<path d="M336 505 H372 V100" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
+<path d="M336 505 H372 V100" fill="none" stroke="#D64545" stroke-width="7" stroke-linejoin="round"/>
+<path d="M336 480 H352 V60" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
+<path d="M336 480 H352 V60" fill="none" stroke="#222829" stroke-width="7" stroke-linejoin="round"/>
+<path d="M680 150 V60" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
+<path d="M680 150 V60" fill="none" stroke="#222829" stroke-width="7" stroke-linejoin="round"/>
+<path d="M720 150 V100" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
+<path d="M720 150 V100" fill="none" stroke="#D64545" stroke-width="7" stroke-linejoin="round"/>
+<path d="M760 150 V128 H820 V280 H760 V312" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
+<path d="M760 150 V128 H820 V280 H760 V312" fill="none" stroke="#3E9A55" stroke-width="7" stroke-linejoin="round"/>
+<path d="M856 312 V60" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
+<path d="M856 312 V60" fill="none" stroke="#222829" stroke-width="7" stroke-linejoin="round"/>
+<path d="M888 312 V100" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
+<path d="M888 312 V100" fill="none" stroke="#D64545" stroke-width="7" stroke-linejoin="round"/>
+<circle cx="336" cy="530" r="9" fill="#00979D" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="336" cy="505" r="9" fill="#D64545" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="336" cy="480" r="9" fill="#222829" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="372" cy="100" r="9" fill="#D64545" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="352" cy="60" r="9" fill="#222829" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="680" cy="60" r="9" fill="#222829" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="720" cy="100" r="9" fill="#D64545" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="680" cy="150" r="9" fill="#222829" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="720" cy="150" r="9" fill="#D64545" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="760" cy="150" r="9" fill="#3E9A55" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="536" cy="418" r="9" fill="#00979D" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="760" cy="312" r="9" fill="#3E9A55" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="856" cy="60" r="9" fill="#222829" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="888" cy="100" r="9" fill="#D64545" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="856" cy="312" r="9" fill="#222829" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="888" cy="312" r="9" fill="#D64545" stroke="#F6F4EE" stroke-width="3"/>
+
+</svg>
+<p class="lab soft" style="left:24px;top:22px;width:300px;font-size:20px">− rail (ground)</p>
+<p class="lab soft" style="left:24px;top:110px;width:300px;font-size:20px">+ rail (3.3 V)</p>
+<p class="lab" style="left:40px;top:556px;width:260px;text-align:center">soil sensor</p>
+<p class="lab" style="left:216px;top:469px;width:72px;font-size:16px;text-align:right;color:#EAF2F0">GND</p>
+<p class="lab" style="left:216px;top:494px;width:72px;font-size:16px;text-align:right;color:#EAF2F0">VCC</p>
+<p class="lab" style="left:216px;top:519px;width:72px;font-size:16px;text-align:right;color:#EAF2F0">AOUT</p>
+<p class="lab" style="left:650px;top:256px;width:150px;text-align:center">DHT22</p>
+</div>
+<div class="grow stack">
+<ol class="steps">
+<li><b>Red:</b> ESP32 <b>3V3</b> → + rail. <b>Black:</b> ESP32 <b>GND</b> → − rail.</li>
+<li>Soil sensor <b>VCC</b> → + rail, <b>GND</b> → − rail.</li>
+<li><b>Teal:</b> soil sensor <b>AOUT</b> → ESP32 <b>D34</b>.</li>
+<li>DHT22 <b>+</b> → + rail, <b>−</b> → − rail.</li>
+<li><b>Green:</b> DHT22 <b>out</b> → ESP32 <b>D4</b>.</li>
+</ol>
+<div class="why"><h3>Why 3V3, not 5 V</h3><p class="ctext">Powered from 3.3 V, the sensors can never send more than 3.3 V back, which is all the ESP32’s pins can take.</p></div>
+<p class="note">Follow the labels printed on each sensor, not the wire colours on its cable: the pin order differs between boards.</p>
+</div>
+</div>
+<aside>A wire only connects where its end is plugged in, marked with a dot. Crossing over a rail without plugging into it does nothing. Some breadboards split the rails halfway; if yours has a gap in the red or blue line, keep everything on one half.</aside>
+</section>
+<section id="wireDriver">
+<div class="prog"></div><div class="progbar" style="width:768px"></div>
+<p class="eyebrow">Step 6 of 13 · Wire · nothing plugged in</p>
+<h2 style="margin-bottom:24px">Wire the L298N, pump and 12 V jack</h2>
+<div class="row" style="gap:56px">
+<div class="host" style="width:1000px;height:600px">
+<svg width="1000" height="600" viewBox="0 0 1000 600" font-family="Nunito Sans, sans-serif" aria-label="Map: the ESP32 lies across the top. Orange wire from D25 straight down to the L298N's IN1 pin, yellow wire from D26 to IN2; ENA keeps its jumper cap. The pump on the left: red from its plus tab to OUT1, black from its minus tab to OUT2. At the bottom, the DC jack: plus to the 12V screw, minus to the GND screw. The 5V screw is used in Step 7">
+<rect x="420" y="50" width="500" height="130" rx="14" fill="#26292A"/>
+<rect x="428" y="72" width="40" height="86" rx="4" fill="#3A3F40"/>
+<rect x="472" y="80" width="50" height="70" rx="5" fill="#C3CCCE"/>
+<rect x="914" y="95" width="24" height="40" rx="5" fill="#C3CCCE"/>
+<rect x="433" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="433" y="161" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="465" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="465" y="161" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="497" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="497" y="161" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="529" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="529" y="161" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="561" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="561" y="161" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="593" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="593" y="161" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="625" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="625" y="161" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="657" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="657" y="161" width="14" height="14" rx="2" fill="#F2D27A"/>
+<text x="664" y="152" text-anchor="middle" font-size="16" font-weight="700" fill="#EAF2F0">D25</text>
+<rect x="689" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="689" y="161" width="14" height="14" rx="2" fill="#F2D27A"/>
+<text x="696" y="132" text-anchor="middle" font-size="16" font-weight="700" fill="#EAF2F0">D26</text>
+<rect x="721" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="721" y="161" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="753" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="753" y="161" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="785" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="785" y="161" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="817" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="817" y="161" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="849" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="849" y="161" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="881" y="55" width="14" height="14" rx="2" fill="#6E7779"/>
+<rect x="881" y="161" width="14" height="14" rx="2" fill="#6E7779"/>
+<text x="820" y="126" text-anchor="middle" font-size="30" font-weight="700" fill="#EAF2F0">ESP32</text>
+<rect x="400" y="260" width="420" height="250" rx="14" fill="#C8352E"/><rect x="590" y="262" width="208" height="26" fill="#1B1F20"/><rect x="626" y="269" width="12" height="12" fill="#C9A227"/><text x="632" y="306" text-anchor="middle" font-size="13" font-weight="700" fill="#F6F4EE" opacity="1">ENA</text><rect x="658" y="269" width="12" height="12" fill="#C9A227"/><text x="664" y="306" text-anchor="middle" font-size="13" font-weight="700" fill="#F6F4EE" opacity="1">IN1</text><rect x="690" y="269" width="12" height="12" fill="#C9A227"/><text x="696" y="306" text-anchor="middle" font-size="13" font-weight="700" fill="#F6F4EE" opacity="1">IN2</text><rect x="722" y="269" width="12" height="12" fill="#C9A227"/><text x="728" y="306" text-anchor="middle" font-size="13" font-weight="700" fill="#F6F4EE" opacity="0.6">IN3</text><rect x="754" y="269" width="12" height="12" fill="#C9A227"/><text x="760" y="306" text-anchor="middle" font-size="13" font-weight="700" fill="#F6F4EE" opacity="0.6">IN4</text><rect x="786" y="269" width="12" height="12" fill="#C9A227"/><text x="792" y="306" text-anchor="middle" font-size="13" font-weight="700" fill="#F6F4EE" opacity="0.6">ENB</text><rect x="619" y="264" width="26" height="22" rx="3" fill="#2A2E2F" stroke="#8A9496" stroke-width="2"/><rect x="779" y="264" width="26" height="22" rx="3" fill="#2A2E2F" stroke="#8A9496" stroke-width="2"/><rect x="400" y="310" width="40" height="120" fill="#2F6FD0"/><circle cx="420" cy="340" r="13" fill="#C3CCCE"/><circle cx="420" cy="400" r="13" fill="#C3CCCE"/><rect x="490" y="470" width="220" height="40" fill="#2F6FD0"/><circle cx="520" cy="490" r="13" fill="#C3CCCE"/><circle cx="600" cy="490" r="13" fill="#C3CCCE"/><circle cx="680" cy="490" r="13" fill="#C3CCCE"/><rect x="730" y="320" width="80" height="140" fill="#1E1E1E"/><path d="M738 340 H802 M738 364 H802 M738 388 H802 M738 412 H802 M738 436 H802" stroke="#3A3A3A" stroke-width="8"/><rect x="730" y="472" width="34" height="18" rx="3" fill="#1B1F20"/><text x="747" y="506" text-anchor="middle" font-size="13" font-weight="700" fill="#F6F4EE">5V-EN</text><line x1="20" y1="330" x2="60" y2="330" stroke="#9CD3E0" stroke-width="10"/><line x1="20" y1="420" x2="60" y2="420" stroke="#9CD3E0" stroke-width="10"/><rect x="50" y="300" width="80" height="150" rx="12" fill="#2F6FD0"/><rect x="120" y="318" width="170" height="114" rx="18" fill="#C3CCCE"/><rect x="290" y="332" width="26" height="86" rx="4" fill="#F3F0E8"/><circle cx="303" cy="324" r="6" fill="#D64545"/><rect x="500" y="560" width="200" height="34" rx="8" fill="#2A2E2F"/><rect x="690" y="566" width="60" height="22" rx="6" fill="#3A3F40"/><path d="M664 168 V275" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
+<path d="M664 168 V275" fill="none" stroke="#F08A3C" stroke-width="7" stroke-linejoin="round"/>
+<path d="M696 168 V275" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
+<path d="M696 168 V275" fill="none" stroke="#D4A017" stroke-width="7" stroke-linejoin="round"/>
+<path d="M316 340 H420" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
+<path d="M316 340 H420" fill="none" stroke="#D64545" stroke-width="7" stroke-linejoin="round"/>
+<path d="M316 400 H420" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
+<path d="M316 400 H420" fill="none" stroke="#222829" stroke-width="7" stroke-linejoin="round"/>
+<path d="M520 560 V490" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
+<path d="M520 560 V490" fill="none" stroke="#D64545" stroke-width="7" stroke-linejoin="round"/>
+<path d="M600 560 V490" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
+<path d="M600 560 V490" fill="none" stroke="#222829" stroke-width="7" stroke-linejoin="round"/>
+<circle cx="664" cy="168" r="9" fill="#F08A3C" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="664" cy="275" r="9" fill="#F08A3C" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="696" cy="168" r="9" fill="#D4A017" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="696" cy="275" r="9" fill="#D4A017" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="316" cy="340" r="9" fill="#D64545" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="316" cy="400" r="9" fill="#222829" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="420" cy="340" r="9" fill="#D64545" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="420" cy="400" r="9" fill="#222829" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="520" cy="490" r="9" fill="#D64545" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="600" cy="490" r="9" fill="#222829" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="520" cy="560" r="9" fill="#D64545" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="600" cy="560" r="9" fill="#222829" stroke="#F6F4EE" stroke-width="3"/>
+
+</svg>
+<p class="lab" style="left:450px;top:400px;width:280px;text-align:center;color:#EAF2F0;font-size:32px">L298N</p>
+<p class="lab" style="left:444px;top:326px;width:70px;color:#EAF2F0;font-size:18px">OUT1</p>
+<p class="lab" style="left:444px;top:386px;width:70px;color:#EAF2F0;font-size:18px">OUT2</p>
+<p class="lab" style="left:490px;top:450px;width:60px;text-align:center;color:#EAF2F0;font-size:18px">12V</p>
+<p class="lab" style="left:570px;top:450px;width:60px;text-align:center;color:#EAF2F0;font-size:18px">GND</p>
+<p class="lab" style="left:650px;top:450px;width:60px;text-align:center;color:#EAF2F0;font-size:18px">5V</p>
+<p class="lab" style="left:120px;top:356px;width:170px;text-align:center">pump</p>
+<p class="lab" style="left:760px;top:562px;width:240px;font-size:18px">DC jack → 12 V adapter</p>
+</div>
+<div class="grow stack">
+<ol class="steps">
+<li>Leave the black caps on <b>ENA</b> and <b>5V-EN</b>.</li>
+<li><b>Orange:</b> ESP32 <b>D25</b> → <b>IN1</b>. <b>Yellow:</b> <b>D26</b> → <b>IN2</b>.</li>
+<li><b>Red:</b> pump <b>+</b> (red dot) → <b>OUT1</b>. <b>Black:</b> pump <b>−</b> → <b>OUT2</b>.</li>
+<li>DC jack <b>+</b> → <b>12V</b> screw, jack <b>−</b> → <b>GND</b> screw. Adapter stays unplugged.</li>
+<li>Leave the <b>5V</b> screw for Step 7.</li>
+</ol>
+<div class="why"><h3>Why</h3><p class="ctext">IN1 and IN2 switch the pump channel on; D25 can do PWM, so it also sets the speed. The ENA cap keeps the channel enabled, so ENA needs no wire.</p></div>
+<p class="note">Use male-to-female jumpers for IN1 and IN2: the socket end pushes onto the L298N’s pins.</p>
+</div>
+</div>
+<aside>If the pump runs backwards later (water flows toward the tank), swap the two pump wires at OUT1 and OUT2. To put two wires in one screw, twist their bare ends together first, then clamp both and tug-test.</aside>
+</section>
+<section id="power">
+<div class="prog"></div><div class="progbar" style="width:896px"></div>
+<p class="eyebrow">Step 7 of 13 · Wire · power off</p>
+<h2 style="margin-bottom:24px">Power the ESP32 from the L298N’s 5 V</h2>
+<div class="row" style="gap:56px">
+<div class="host" style="width:1000px;height:600px">
+<svg width="1000" height="600" viewBox="0 0 1000 600" aria-label="Map: the ESP32 lies across the top with its USB on the left. A red wire runs from the L298N's 5V screw through the switch to the ESP32's VIN pin; a black wire runs from the L298N's GND screw to an ESP32 GND pin. The 12 V adapter stays on the 12V and GND screws, and the L298N's 5V-enable jumper is on">
+<rect x="360" y="60" width="600" height="190" rx="16" fill="#26292A"/>
+<rect x="344" y="132" width="30" height="40" rx="6" fill="#C3CCCE"/>
+<rect x="790" y="78" width="150" height="150" rx="6" fill="#C3CCCE"/>
+<rect x="944" y="88" width="16" height="130" rx="3" fill="#3A3F40"/>
+<line x1="400" y1="236" x2="760" y2="236" stroke="#5A6466" stroke-width="10" stroke-dasharray="12 12"/>
+<rect x="413" y="229" width="14" height="14" fill="#F2D27A"/>
+<rect x="453" y="229" width="14" height="14" fill="#F2D27A"/>
+<rect x="640" y="430" width="320" height="160" rx="14" fill="#C8352E"/>
+<rect x="670" y="430" width="180" height="44" fill="#2F6FD0"/>
+<circle cx="700" cy="452" r="13" fill="#C3CCCE"/>
+<circle cx="760" cy="452" r="13" fill="#C3CCCE"/>
+<circle cx="820" cy="452" r="13" fill="#C3CCCE"/>
+<rect x="866" y="440" width="40" height="22" rx="4" fill="#1B1F20"/>
+<path d="M760 452 V330 H460 V236" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
+<path d="M760 452 V330 H460 V236" fill="none" stroke="#222829" stroke-width="7" stroke-linejoin="round"/>
+<path d="M700 452 V380 H420 V236" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
+<path d="M700 452 V380 H420 V236" fill="none" stroke="#D64545" stroke-width="7" stroke-linejoin="round"/>
+<rect x="536" y="352" width="56" height="56" rx="6" fill="#2A2E2F"/>
+<path d="M592 380 L626 362" stroke="#C3CCCE" stroke-width="9" stroke-linecap="round"/>
+<circle cx="420" cy="236" r="9" fill="#D64545" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="460" cy="236" r="9" fill="#222829" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="700" cy="452" r="9" fill="#D64545" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="760" cy="452" r="9" fill="#222829" stroke="#F6F4EE" stroke-width="3"/>
+<rect x="20" y="60" width="290" height="190" rx="14" fill="#E3F1F3"/>
+<rect x="20" y="300" width="290" height="190" rx="14" fill="#FBE3D0"/>
+</svg>
+<p class="lab" style="left:560px;top:128px;width:220px;text-align:center;color:#EAF2F0;font-size:32px">ESP32</p>
+<p class="lab" style="left:380px;top:100px;width:120px;color:#EAF2F0;font-size:20px">USB</p>
+<p class="lab" style="left:384px;top:186px;width:60px;text-align:center;color:#EAF2F0;font-size:20px">VIN</p>
+<p class="lab" style="left:440px;top:186px;width:60px;text-align:center;color:#EAF2F0;font-size:20px">GND</p>
+<p class="lab" style="left:530px;top:410px;width:110px;text-align:center">switch</p>
+<p class="lab" style="left:670px;top:480px;width:60px;text-align:center;color:#EAF2F0;font-size:22px">5V</p>
+<p class="lab" style="left:730px;top:480px;width:60px;text-align:center;color:#EAF2F0;font-size:22px">GND</p>
+<p class="lab" style="left:790px;top:480px;width:60px;text-align:center;color:#EAF2F0;font-size:22px">12V</p>
+<p class="lab" style="left:852px;top:470px;width:110px;text-align:center;color:#EAF2F0;font-size:18px">5V-EN jumper ON</p>
+<p class="lab" style="left:640px;top:530px;width:320px;text-align:center;color:#EAF2F0">L298N</p>
+<p class="lab soft" style="left:640px;top:600px;width:320px;text-align:center;font-size:18px;font-weight:400">12 V adapter on 12V + GND (Step 6)</p>
+<p class="lab" style="left:40px;top:76px;width:250px;font-size:24px">Switch ON</p>
+<p class="lab" style="left:40px;top:116px;width:250px;font-size:22px;font-weight:400">The 12 V adapter runs the pump, and the L298N makes 5 V for the ESP32.</p>
+<p class="lab" style="left:40px;top:316px;width:250px;font-size:24px">Switch OFF first</p>
+<p class="lab" style="left:40px;top:356px;width:250px;font-size:22px;font-weight:400">before you plug in USB to upload, so two supplies never meet.</p>
+</div>
+<div class="grow stack">
+<ol class="steps">
+<li>Unplug the 12 V adapter and the USB cable.</li>
+<li>Check the L298N’s <b>5V-EN jumper</b> (next to the screw block) is <b>on</b>: with it on, the 5V screw gives out 5 V.</li>
+<li><b>Red:</b> L298N <b>5V</b> screw → switch → ESP32 <b>VIN</b>.</li>
+<li><b>Black:</b> L298N <b>GND</b> screw → ESP32 <b>GND</b>.</li>
+<li>The 12 V adapter stays on the <b>12V</b> and <b>GND</b> screws, as in Step 6.</li>
+</ol>
+<div class="why"><h3>The one rule</h3><p class="ctext"><b>Never 12 V on the ESP32.</b> The ESP32’s VIN takes 5 V only. If the L298N’s little regulator gets too hot to touch, or the ESP32 restarts when the pump starts, power VIN from a small 12 V → 5 V buck converter instead.</p></div>
+</div>
+</div>
+<aside>On the bench you can power the ESP32 from USB alone and leave the switch off; the pump still needs the 12 V adapter. Re-check every wire with Step 8 before switching on.</aside>
+</section>
+<section id="check" class="alt">
+<div class="prog"></div><div class="progbar" style="width:1024px"></div>
+<p class="eyebrow">Step 8 of 13 · Check · still nothing plugged in</p>
+<h2 style="margin-bottom:20px">Check all 16 wires before power</h2>
+<div class="cols2" style="gap:48px">
+<table style="font-size:24px"><tr class="hd"><th style="width:9%">#</th><th style="width:13%"></th><th>From</th><th>To</th></tr>
+<tr><td>1</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#D64545;vertical-align:middle"></span></td><td>ESP32 3V3</td><td>+ rail</td></tr><tr><td>2</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#222829;vertical-align:middle"></span></td><td>ESP32 GND</td><td>− rail</td></tr><tr><td>3</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#D64545;vertical-align:middle"></span></td><td>Soil VCC</td><td>+ rail</td></tr><tr><td>4</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#222829;vertical-align:middle"></span></td><td>Soil GND</td><td>− rail</td></tr><tr><td>5</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#00979D;vertical-align:middle"></span></td><td>Soil AOUT</td><td>ESP32 D34</td></tr><tr><td>6</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#D64545;vertical-align:middle"></span></td><td>DHT22 +</td><td>+ rail</td></tr><tr><td>7</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#222829;vertical-align:middle"></span></td><td>DHT22 −</td><td>− rail</td></tr><tr><td>8</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#3E9A55;vertical-align:middle"></span></td><td>DHT22 out</td><td>ESP32 D4</td></tr></table>
+<table style="font-size:24px"><tr class="hd"><th style="width:9%">#</th><th style="width:13%"></th><th>From</th><th>To</th></tr>
+<tr><td>9</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#F08A3C;vertical-align:middle"></span></td><td>ESP32 D25</td><td>L298N IN1</td></tr><tr><td>10</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#D4A017;vertical-align:middle"></span></td><td>ESP32 D26</td><td>L298N IN2</td></tr><tr><td>11</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#D64545;vertical-align:middle"></span></td><td>Pump +</td><td>L298N OUT1</td></tr><tr><td>12</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#222829;vertical-align:middle"></span></td><td>Pump −</td><td>L298N OUT2</td></tr><tr><td>13</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#D64545;vertical-align:middle"></span></td><td>DC jack +</td><td>L298N 12V</td></tr><tr><td>14</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#222829;vertical-align:middle"></span></td><td>DC jack −</td><td>L298N GND</td></tr><tr><td>15</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#D64545;vertical-align:middle"></span></td><td>L298N 5V → switch</td><td>ESP32 VIN</td></tr><tr><td>16</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#222829;vertical-align:middle"></span></td><td>L298N GND</td><td>ESP32 GND</td></tr></table>
+</div>
+<div class="cols3 mt" style="gap:28px">
+<p class="note"><b>Caps on:</b> ENA and 5V-EN on the L298N.</p>
+<p class="note warn"><b>Nothing 12 V</b> goes to the ESP32 or the breadboard.</p>
+<p class="note"><b>Tug-test</b> every screw terminal and push every jumper fully in.</p>
+</div>
+<aside>Point at each wire and tick it off. Two common slips: the soil sensor on a pin other than D34, and VIN wired to the 12V screw instead of 5V. Both are easy to see now and hard to find later.</aside>
+</section>
+<section id="upload">
+<div class="prog"></div><div class="progbar" style="width:1152px"></div>
+<p class="eyebrow">Step 9 of 13 · Software · USB only, switch off</p>
+<h2>Upload the ESP32 sketch</h2>
+<div class="cols2" style="gap:56px;margin-top:24px">
+<div class="card"><h3>Easiest: the setup script</h3>
+<ol class="steps" style="font-size:23px">
+<li>Switch the VIN switch <b>off</b>. Plug the ESP32 into the laptop with the data cable.</li>
+<li>In a terminal: <span class="tt">cd giga-waterer/app</span></li>
+<li>Run <span class="tt">bash setup-giga.sh --esp32</span></li>
+<li>It installs the ESP32 tools and the DHT libraries the first time (a few minutes), compiles and uploads.</li>
+<li>For a gift: <span class="tt">bash setup-giga.sh --esp32 --gift</span> leaves your Wi-Fi out.</li>
+</ol></div>
+<div class="card"><h3>Or the Arduino IDE</h3>
+<ol class="steps" style="font-size:23px">
+<li>Boards Manager → install <b>esp32 by Espressif Systems</b>.</li>
+<li>Library Manager → <b>DHT sensor library</b> (Adafruit), with its dependencies.</li>
+<li>Open <span class="tt">sketches/plant_watering_esp32</span>.</li>
+<li>Tools → Board → <b>ESP32 Dev Module</b>; pick the port.</li>
+<li>Press <b>Upload</b>.</li>
+</ol></div>
+</div>
+<p class="note mt"><b>Stuck on “Connecting…”?</b> Hold the <b>BOOT</b> button until the upload starts. <b>No port shows up?</b> Try another cable: many are charge-only.</p>
+<aside>On Linux, if the port is busy, close the Arduino IDE’s Serial Monitor. The sketch works without arduino_secrets.h: with no Wi-Fi saved it starts in phone setup mode (next step).</aside>
+</section>
+<section id="wifi">
+<div class="prog"></div><div class="progbar" style="width:1280px"></div>
+<p class="eyebrow">Step 10 of 13 · Software · Wi-Fi from a phone</p>
+<h2>Connect it to Wi-Fi from a phone</h2>
+<div class="row" style="gap:56px;margin-top:24px;align-items:flex-start">
+<div class="grow stack">
+<ol class="steps">
+<li>Switch on. The blue LED <b>blinks slowly</b>: it’s waiting for Wi-Fi.</li>
+<li>On the phone, open Wi-Fi settings and join <b>Plant-Waterer-Setup</b>, password <b>plantsetup</b>.</li>
+<li>The setup page opens by itself. If not, open the browser and go to <b>192.168.4.1</b>.</li>
+<li>Pick the home network: the <b>2.4 GHz</b> one, not the name ending in 5G. Type its password and press <b>Save and connect</b>.</li>
+<li>The LED goes off. The phone drops back to its normal Wi-Fi.</li>
+</ol>
+<p class="note">On your Wi-Fi the board is called <b>plantwaterer.local</b>. Watering works the whole time, even before Wi-Fi is set up.</p>
+</div>
+<div class="stack" style="width:620px">
+<div class="card"><h3>What the blue LED means</h3>
+<table>
+<tr class="hd"><th style="width:36%">LED</th><th>Meaning</th></tr>
+<tr><td>Slow blink</td><td>Waiting for Wi-Fi setup</td></tr>
+<tr><td>Fast flash</td><td>Watered 3 times, soil still dry: refill the bag, then <b>Clear stop</b> in the app</td></tr>
+<tr><td>Off</td><td>Connected and watering normally</td></tr>
+</table></div>
+<p class="small soft">If it can’t join for about a minute (wrong password, new router), it goes back to setup mode by itself.</p>
+</div>
+</div>
+<aside>The ESP32 only does 2.4 GHz Wi-Fi. Most routers broadcast both bands; if they share one name, it will just work. The Wi-Fi details are saved on the board and survive power cuts and new uploads.</aside>
+</section>
+<section id="test">
+<div class="prog"></div><div class="progbar" style="width:1408px"></div>
+<p class="eyebrow">Step 11 of 13 · Test · in the app</p>
+<h2>Test the sensors and pump, then calibrate</h2>
+<div class="cols3" style="gap:36px;margin-top:24px">
+<div class="card rise" style="--i:0"><h3>1 · Open the app</h3>
+<p class="ctext">On the laptop, in <span class="tt">giga-waterer/app</span>, run <span class="tt">./run.sh</span>. It finds <b>plantwaterer.local</b> by itself; if not, press <b>Find my GIGA</b> in Settings.</p></div>
+<div class="card rise" style="--i:1"><h3>2 · Sensor test</h3>
+<p class="ctext">Press <b>Start test</b>. Note the soil reading with the sensor <b>in air</b>, then <b>in a glass of water</b> (up to the white line). Type both into Settings → In air / In water. Check temperature and humidity look sensible.</p></div>
+<div class="card rise" style="--i:2"><h3>3 · Pump</h3>
+<p class="ctext">Put the tube in a cup. Press and hold <b>Hold to pump</b>: water should flow while you hold and stop when you let go. Runs backwards? Swap the pump wires (Step 6).</p></div>
+</div>
+<div class="cols2 mt" style="gap:36px">
+<p class="note"><b>Dry baseline:</b> sensor in the pot while the soil is dry → <b>Soil is dry now: record dry baseline</b>.</p>
+<p class="note"><b>Wet baseline:</b> water by hand, press <b>I just watered by hand</b>, wait the 1-minute countdown, then <b>Record wet reading</b>.</p>
+</div>
+<aside>The ESP32’s readings are scaled to the same 0–1023 range as the GIGA’s, but every sensor and board differs a little, so always calibrate with the board that will do the watering. The app then suggests a DRY number from your two baselines: press Use it.</aside>
+</section>
+<section id="gift" class="alt">
+<div class="prog"></div><div class="progbar" style="width:1536px"></div>
+<p class="eyebrow">Step 12 of 13 · Gift it</p>
+<h2>Prepare it as a gift</h2>
+<div class="cols2" style="gap:56px;margin-top:24px">
+<div class="card"><h3>Before you wrap it</h3>
+<ol class="steps" style="font-size:23px">
+<li>Upload with <span class="tt">bash setup-giga.sh --esp32 --gift</span>: no Wi-Fi details inside.</li>
+<li>Or, if it’s already on your Wi-Fi: app → Settings → <b>Move the board to a different Wi-Fi (or prepare it as a gift)</b>.</li>
+<li>Print <span class="tt">docs/gift-quickstart.html</span> (2 pages) and put it in the box.</li>
+<li>Label the switch: <b>off before USB</b>.</li>
+</ol></div>
+<div class="card"><h3>What they do</h3>
+<ol class="steps" style="font-size:23px">
+<li>Fill the water bag, put the sensor in the pot and the tube in the soil.</li>
+<li>Plug in the 12 V adapter and switch on.</li>
+<li>Join <b>Plant-Waterer-Setup</b> on their phone and pick their Wi-Fi.</li>
+<li>Optional: run the app on their laptop to see graphs and tune it.</li>
+</ol></div>
+</div>
+<p class="note mt">It waters on its own even if they never connect it to Wi-Fi: the default DRY number is used until someone calibrates.</p>
+<aside>Calibrate with their pot and soil if you can before giving it, so the dry and wet baselines are already right. If you calibrated at home, the numbers carry over: they are saved on the board.</aside>
+</section>
+<section id="fixes">
+<div class="prog"></div><div class="progbar" style="width:1664px"></div>
+<p class="eyebrow">Step 13 of 13 · Fix problems</p>
+<h2>If something doesn’t work</h2>
+<table style="margin-top:20px">
+<tr class="hd"><th style="width:32%">What you see</th><th>Try this</th></tr>
+<tr><td>No port when uploading</td><td>Use a data cable, not charge-only. On Linux, close any Serial Monitor using the port.</td></tr>
+<tr><td>Stuck on “Connecting…”</td><td>Hold <b>BOOT</b> until the upload starts.</td></tr>
+<tr><td>Soil reading stuck at 0 or 1023</td><td>AOUT must be on <b>D34</b>. Check VCC on + rail and GND on − rail.</td></tr>
+<tr><td>Temperature shows “–”</td><td>DHT22 out on <b>D4</b>; + and − the right way round (follow the labels).</td></tr>
+<tr><td>Pump doesn’t run</td><td>12 V adapter plugged in? ENA cap on? IN1 on D25, IN2 on D26? Pump wires tight in OUT1/OUT2?</td></tr>
+<tr><td>ESP32 restarts when the pump starts</td><td>Add a 12 V → 5 V buck converter for VIN, or check the GND wire between L298N and ESP32.</td></tr>
+<tr><td>Setup page doesn’t open</td><td>Go to <b>192.168.4.1</b> by hand. Turn off mobile data while setting up.</td></tr>
+<tr><td>App can’t find it</td><td>Laptop on the same Wi-Fi? Settings → <b>Find my GIGA</b>. LED blinking slowly means it needs Wi-Fi setup again.</td></tr>
+</table>
+<aside>Change one thing at a time and test again. Most problems are a jumper not pushed fully in, or a wire one pin over from where it should be: compare against the checklist in Step 8.</aside>
+</section>
+<section id="close" class="dark center">
+<p class="eyebrow">Done</p>
+<h1 style="width:1500px">Your plant now<br>waters itself.</h1>
+<p class="lead soft" style="margin-top:40px;width:1300px">Keep the water bag topped up, and glance at the app now and then.</p>
+<p class="small" style="margin-top:48px">The sketch is in sketches/plant_watering_esp32 in your GitHub repo.</p>
+<aside>If the plant, pot or soil changes, record new dry and wet baselines (Step 11).</aside>
+</section>
+</div>
+<div id="hud"></div>
+<script>
+const slides = [...document.querySelectorAll('#stage > section')];
+const hud = document.getElementById('hud');
+let i = Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.replace('#slide-', '')) || 1) - 1));
+function show(n) {
+  i = Math.max(0, Math.min(slides.length - 1, n));
+  slides.forEach((s, k) => s.classList.toggle('on', k === i));
+  hud.textContent = (i + 1) + ' / ' + slides.length + '  ·  ← → to move';
+  history.replaceState(null, '', '#slide-' + (i + 1));
+}
+function fit() {
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  const st = document.getElementById('stage');
+  st.style.transform = 'scale(' + s + ')';
+  st.style.left = (innerWidth - 1920 * s) / 2 + 'px';
+  st.style.top = (innerHeight - 1080 * s) / 2 + 'px';
+}
+addEventListener('keydown', e => {
+  if (['ArrowRight', 'PageDown', ' '].includes(e.key)) show(i + 1);
+  if (['ArrowLeft', 'PageUp'].includes(e.key)) show(i - 1);
+  if (e.key === 'Home') show(0);
+  if (e.key === 'End') show(slides.length - 1);
+});
+addEventListener('click', e => show(e.clientX > innerWidth / 2 ? i + 1 : i - 1));
+addEventListener('resize', fit);
+fit(); show(i);
+</script>
+</body>
+</html>

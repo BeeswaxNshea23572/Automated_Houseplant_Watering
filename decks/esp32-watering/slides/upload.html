@@ -1,0 +1,25 @@
+<section id="upload">
+<div class="prog"></div><div class="progbar" style="width:1152px"></div>
+<p class="eyebrow">Step 9 of 13 · Software · USB only, switch off</p>
+<h2>Upload the ESP32 sketch</h2>
+<div class="cols2" style="gap:56px;margin-top:24px">
+<div class="card"><h3>Easiest: the setup script</h3>
+<ol class="steps" style="font-size:23px">
+<li>Switch the VIN switch <b>off</b>. Plug the ESP32 into the laptop with the data cable.</li>
+<li>In a terminal: <span class="tt">cd giga-waterer/app</span></li>
+<li>Run <span class="tt">bash setup-giga.sh --esp32</span></li>
+<li>It installs the ESP32 tools and the DHT libraries the first time (a few minutes), compiles and uploads.</li>
+<li>For a gift: <span class="tt">bash setup-giga.sh --esp32 --gift</span> leaves your Wi-Fi out.</li>
+</ol></div>
+<div class="card"><h3>Or the Arduino IDE</h3>
+<ol class="steps" style="font-size:23px">
+<li>Boards Manager → install <b>esp32 by Espressif Systems</b>.</li>
+<li>Library Manager → <b>DHT sensor library</b> (Adafruit), with its dependencies.</li>
+<li>Open <span class="tt">sketches/plant_watering_esp32</span>.</li>
+<li>Tools → Board → <b>ESP32 Dev Module</b>; pick the port.</li>
+<li>Press <b>Upload</b>.</li>
+</ol></div>
+</div>
+<p class="note mt"><b>Stuck on “Connecting…”?</b> Hold the <b>BOOT</b> button until the upload starts. <b>No port shows up?</b> Try another cable: many are charge-only.</p>
+<aside>On Linux, if the port is busy, close the Arduino IDE’s Serial Monitor. The sketch works without arduino_secrets.h: with no Wi-Fi saved it starts in phone setup mode (next step).</aside>
+</section>

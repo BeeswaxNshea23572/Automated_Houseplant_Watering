@@ -1,0 +1,32 @@
+<section id="shopping">
+<div class="prog"></div><div class="progbar" style="width:256px"></div>
+<p class="eyebrow">Step 2 of 13 · Plan</p>
+<h2>Shopping list</h2>
+<div class="row" style="gap:48px;align-items:flex-start">
+<div style="width:900px">
+<table>
+<tr class="hd"><th style="width:52%">Buy for the ESP32 version</th><th>Notes</th></tr>
+<tr><td><b>ELEGOO ESP-32 dev boards, 3-pack</b> (ESP-WROOM-32, 30-pin)</td><td>About $17. One for the gift, one to test, one spare</td></tr>
+<tr><td><b>USB data cable</b> for the board</td><td>Check the socket (micro-USB or USB-C). Charge-only cables won’t upload</td></tr>
+<tr><td><b>Second breadboard</b> (830-point)</td><td>The ESP32 is wide: straddle two boards. Skip if soldering</td></tr>
+<tr><td><b>Mini toggle switch</b>, SPST</td><td>Between the L298N’s 5V and the ESP32’s VIN (Step 7)</td></tr>
+<tr><td>Optional: <b>12 V → 5 V buck converter</b></td><td>Only if the L298N’s regulator runs hot or the ESP32 resets when the pump starts</td></tr>
+</table>
+<p class="small soft" style="margin-top:20px">Amazon search terms: “ELEGOO ESP32 3PCS ESP-WROOM-32”, “830 point breadboard”, “mini toggle switch SPST”, “12V to 5V buck converter 3A”.</p>
+</div>
+<div class="card grow rise" style="--i:1">
+<h3>Reused from the GIGA build</h3>
+<ul style="font-size:23px">
+<li>Capacitive soil sensor v2.0 (with its 1 m cable)</li>
+<li>DHT22 on its 3-pin board</li>
+<li>L298N motor driver</li>
+<li>Kamoer 12 V peristaltic pump and tubing</li>
+<li>12 V 3 A adapter and DC jack</li>
+<li>Jumpers: male-to-male and male-to-female</li>
+<li>22 AWG wire, spade connectors, crimper</li>
+</ul>
+<p class="ctext"><b>No resistors needed.</b> The DHT22 board has its own.</p>
+</div>
+</div>
+<aside>If you’re building both, keep the GIGA for your own plant and put the ESP32 in the gift. Check which USB socket your ESP32 has as soon as it arrives, so you have the right cable ready.</aside>
+</section>
