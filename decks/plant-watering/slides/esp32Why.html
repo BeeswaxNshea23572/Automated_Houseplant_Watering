@@ -14,7 +14,7 @@
 <ul class="steps" style="font-size:22px">
 <li><b>Same:</b> soil sensor, DHT22, L298N, pump, 12 V adapter, switch, the box, and the whole laptop app.</li>
 <li><b>New pins:</b> GPIO34, 4, 25, 26 instead of A0, 2, 9, 8 (Step 38).</li>
-<li><b>New power:</b> the ESP32 takes <b>5 V</b> from the L298N, never 12 V (Step 39).</li>
+<li><b>New power:</b> the 12 V adapter still powers everything, through a small 12 V → 5 V buck converter for the ESP32. Never 12 V straight on it (Step 39).</li>
 <li><b>New numbers:</b> re-do the in-air and in-water calibration (Step 40).</li>
 </ul></div>
 </div>

@@ -18,7 +18,8 @@
 //   Soil sensor  VCC -> 3V3, GND -> GND, AOUT -> GPIO34
 //   DHT22        +   -> 3V3, -   -> GND, out  -> GPIO4
 //   L298N        IN1 -> GPIO25, IN2 -> GPIO26, ENA jumper cap ON
-//   Power        L298N 12V jumper ON; L298N 5V -> ESP32 VIN; all GNDs joined.
+//   Power        12 V adapter -> L298N 12V/GND and a 12V->5V buck converter;
+//                buck OUT+ -> switch -> ESP32 VIN, OUT- -> ESP32 GND. Never 12 V on VIN.
 //                NEVER put 12 V on the ESP32.
 //
 // Arduino IDE: Boards Manager -> "esp32 by Espressif Systems"; board "ESP32 Dev Module".

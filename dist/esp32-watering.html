@@ -180,7 +180,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <div class="card rise grow" style="--i:3"><x-icon name="Cloud" class="icon"></x-icon><h3>Peristaltic pump</h3><p class="ctext">Squeezes water from the tank through the tube into the pot.</p></div>
 </div>
 <div class="cols2 mt">
-<p class="note"><b>One plug runs it all:</b> the 12 V adapter powers the pump, and the L298N turns some of it into 5 V for the ESP32 (Step 7).</p>
+<p class="note"><b>One plug runs it all:</b> the 12 V adapter powers the pump, and a small buck converter turns some of it into 5 V for the ESP32 (Step 7). No USB needed once it’s built.</p>
 <p class="note"><b>The rule it follows:</b> if the soil is dry and it’s not too hot, pump for a few seconds, then wait for the water to soak in. It waters on its own; the app is for watching and tuning.</p>
 </div>
 <aside>Every later step adds one of these boxes. Steps 4 to 8 are wiring with nothing plugged in; Step 9 is the first time anything gets power.</aside>
@@ -196,10 +196,11 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <tr><td><b>ELEGOO ESP-32 dev boards, 3-pack</b> (ESP-WROOM-32, 30-pin)</td><td>About $17. One for the gift, one to test, one spare</td></tr>
 <tr><td><b>USB data cable</b> for the board</td><td>Check the socket (micro-USB or USB-C). Charge-only cables won’t upload</td></tr>
 <tr><td><b>Second breadboard</b> (830-point)</td><td>The ESP32 is wide: straddle two boards. Skip if soldering</td></tr>
-<tr><td><b>Mini toggle switch</b>, SPST</td><td>Between the L298N’s 5V and the ESP32’s VIN (Step 7)</td></tr>
-<tr><td>Optional: <b>12 V → 5 V buck converter</b></td><td>Only if the L298N’s regulator runs hot or the ESP32 resets when the pump starts</td></tr>
+<tr><td><b>12 V → 5 V buck converter</b>, fixed 5 V output</td><td>Powers the ESP32 from the 12 V adapter (Step 7). Get a 3-pack: one per board</td></tr>
+<tr><td><b>Mini toggle switch</b>, SPST</td><td>Between the buck’s 5 V and the ESP32’s VIN (Step 7)</td></tr>
+<tr><td><b>Multimeter</b>, any cheap one</td><td>To check the buck gives 5 V before it touches the ESP32</td></tr>
 </table>
-<p class="small soft" style="margin-top:20px">Amazon search terms: “ELEGOO ESP32 3PCS ESP-WROOM-32”, “830 point breadboard”, “mini toggle switch SPST”, “12V to 5V buck converter 3A”.</p>
+<p class="small soft" style="margin-top:20px">Amazon search terms: “ELEGOO ESP32 3PCS ESP-WROOM-32”, “830 point breadboard”, “12V to 5V buck converter fixed output 3A”, “mini toggle switch SPST”, “digital multimeter”.</p>
 </div>
 <div class="card grow rise" style="--i:1">
 <h3>Reused from the GIGA build</h3>
@@ -224,9 +225,9 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <div class="cols2" style="gap:40px 64px">
 <div class="leg rise" style="--i:0"><x-icon name="Home" style="width:48px;height:48px;color:#F08A3C;flex:none"></x-icon><div><h3>Electronics high, water low</h3><p class="small soft">Keep the ESP32 and L298N above and away from the tank and pot. Give every cable a drip loop.</p></div></div>
 <div class="leg rise" style="--i:1"><x-icon name="Lock" style="width:48px;height:48px;color:#F08A3C;flex:none"></x-icon><div><h3>Unplug everything before rewiring</h3><p class="small soft">12 V adapter out of the wall, and USB out of the ESP32.</p></div></div>
-<div class="leg rise" style="--i:2"><x-icon name="Lightning" style="width:48px;height:48px;color:#F08A3C;flex:none"></x-icon><div><h3>12 V never touches the ESP32</h3><p class="small soft">12 V only goes into the L298N’s 12V screw. ESP32 pins take 3.3 V; VIN takes 5 V.</p></div></div>
-<div class="leg rise" style="--i:3"><x-icon name="Warning" style="width:48px;height:48px;color:#F08A3C;flex:none"></x-icon><div><h3>Switch off before USB</h3><p class="small soft">Turn the VIN switch off before plugging in USB, so the laptop and the L298N never both power the board.</p></div></div>
-<div class="leg rise" style="--i:4"><x-icon name="Activity" style="width:48px;height:48px;color:#F08A3C;flex:none"></x-icon><div><h3>The heatsink gets warm</h3><p class="small soft">That’s normal. Too hot to touch means use a buck converter (Step 7).</p></div></div>
+<div class="leg rise" style="--i:2"><x-icon name="Lightning" style="width:48px;height:48px;color:#F08A3C;flex:none"></x-icon><div><h3>12 V never touches the ESP32</h3><p class="small soft">12 V only goes to the L298N and the buck converter’s IN. ESP32 pins take 3.3 V; VIN takes 5 V from the buck.</p></div></div>
+<div class="leg rise" style="--i:3"><x-icon name="Warning" style="width:48px;height:48px;color:#F08A3C;flex:none"></x-icon><div><h3>Switch off before USB</h3><p class="small soft">Turn the VIN switch off before plugging in USB, so the laptop and the buck converter never both power the board.</p></div></div>
+<div class="leg rise" style="--i:4"><x-icon name="Activity" style="width:48px;height:48px;color:#F08A3C;flex:none"></x-icon><div><h3>The heatsink gets warm</h3><p class="small soft">That’s normal for the L298N. The buck converter should stay cool; if it gets hot, unplug and re-check Step 7.</p></div></div>
 <div class="leg rise" style="--i:5"><x-icon name="Clock" style="width:48px;height:48px;color:#F08A3C;flex:none"></x-icon><div><h3>Watch before you trust it</h3><p class="small soft">Put a tray under the pot and watch it for a few days before leaving it alone.</p></div></div>
 </div>
 <aside>A drip loop: let each cable hang down in a U before it rises to the electronics, so water running along it drips off at the bottom of the U.</aside>
@@ -324,9 +325,9 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <tr><td>D4</td><td>DHT22 <b>out</b></td><td>5</td></tr>
 <tr><td>D25</td><td>L298N <b>IN1</b></td><td>6</td></tr>
 <tr><td>D26</td><td>L298N <b>IN2</b></td><td>6</td></tr>
-<tr><td>VIN</td><td>L298N <b>5V</b> screw, through the switch</td><td>7</td></tr>
+<tr><td>VIN</td><td>Buck converter <b>OUT+</b> (5 V), through the switch</td><td>7</td></tr>
 </table>
-<p class="note warn"><b>Never connect 12 V to any ESP32 pin.</b> VIN takes 5 V only. Keep the soil sensor on <b>D34</b>: the other analog pins stop working while Wi-Fi is on.</p>
+<p class="note warn"><b>Never connect 12 V to any ESP32 pin.</b> VIN takes 5 V only, from the buck converter. Keep the soil sensor on <b>D34</b>: the other analog pins stop working while Wi-Fi is on.</p>
 <p class="small soft">The board is wide: straddle two breadboards (or the Perma-Proto) so both rows of pins have free holes. Some boards print IO34 or just 34.</p>
 </div>
 </div>
@@ -519,7 +520,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <li><b>Orange:</b> ESP32 <b>D25</b> → <b>IN1</b>. <b>Yellow:</b> <b>D26</b> → <b>IN2</b>.</li>
 <li><b>Red:</b> pump <b>+</b> (red dot) → <b>OUT1</b>. <b>Black:</b> pump <b>−</b> → <b>OUT2</b>.</li>
 <li>DC jack <b>+</b> → <b>12V</b> screw, jack <b>−</b> → <b>GND</b> screw. Adapter stays unplugged.</li>
-<li>Leave the <b>5V</b> screw for Step 7.</li>
+<li>Leave the <b>5V</b> screw empty. Step 7 adds the ESP32’s power.</li>
 </ol>
 <div class="why"><h3>Why</h3><p class="ctext">IN1 and IN2 switch the pump channel on; D25 can do PWM, so it also sets the speed. The ENA cap keeps the channel enabled, so ENA needs no wire.</p></div>
 <p class="note">Use male-to-female jumpers for IN1 and IN2: the socket end pushes onto the L298N’s pins.</p>
@@ -530,10 +531,10 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <section id="power">
 <div class="prog"></div><div class="progbar" style="width:896px"></div>
 <p class="eyebrow">Step 7 of 13 · Wire · power off</p>
-<h2 style="margin-bottom:24px">Power the ESP32 from the L298N’s 5 V</h2>
+<h2 style="margin-bottom:24px">Power the ESP32 from the 12 V adapter</h2>
 <div class="row" style="gap:56px">
 <div class="host" style="width:1000px;height:600px">
-<svg width="1000" height="600" viewBox="0 0 1000 600" aria-label="Map: the ESP32 lies across the top with its USB on the left. A red wire runs from the L298N's 5V screw through the switch to the ESP32's VIN pin; a black wire runs from the L298N's GND screw to an ESP32 GND pin. The 12 V adapter stays on the 12V and GND screws, and the L298N's 5V-enable jumper is on">
+<svg width="1000" height="600" viewBox="0 0 1000 600" aria-label="Map: the ESP32 lies across the top with its USB on the left. Under it sits a small buck converter. A red 12 V wire runs from the L298N's 12V screw to the buck converter's IN+, and a black wire from the L298N's GND screw to IN−. An orange 5 V wire runs from the buck's OUT+ through the switch up to the ESP32's VIN pin, and a black wire from OUT− to an ESP32 GND pin. The L298N's 5V screw stays empty.">
 <rect x="360" y="60" width="600" height="190" rx="16" fill="#26292A"/>
 <rect x="344" y="132" width="30" height="40" rx="6" fill="#C3CCCE"/>
 <rect x="790" y="78" width="150" height="150" rx="6" fill="#C3CCCE"/>
@@ -541,70 +542,87 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <line x1="400" y1="236" x2="760" y2="236" stroke="#5A6466" stroke-width="10" stroke-dasharray="12 12"/>
 <rect x="413" y="229" width="14" height="14" fill="#F2D27A"/>
 <rect x="453" y="229" width="14" height="14" fill="#F2D27A"/>
+<rect x="360" y="420" width="240" height="120" rx="10" fill="#2F6FD0"/>
+<rect x="372" y="424" width="88" height="30" rx="4" fill="#1F4F99"/>
+<rect x="510" y="424" width="78" height="30" rx="4" fill="#1F4F99"/>
+<circle cx="480" cy="500" r="22" fill="#1B1F20"/>
 <rect x="640" y="430" width="320" height="160" rx="14" fill="#C8352E"/>
 <rect x="670" y="430" width="180" height="44" fill="#2F6FD0"/>
 <circle cx="700" cy="452" r="13" fill="#C3CCCE"/>
 <circle cx="760" cy="452" r="13" fill="#C3CCCE"/>
 <circle cx="820" cy="452" r="13" fill="#C3CCCE"/>
 <rect x="866" y="440" width="40" height="22" rx="4" fill="#1B1F20"/>
-<path d="M760 452 V330 H460 V236" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
-<path d="M760 452 V330 H460 V236" fill="none" stroke="#222829" stroke-width="7" stroke-linejoin="round"/>
-<path d="M700 452 V380 H420 V236" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
-<path d="M700 452 V380 H420 V236" fill="none" stroke="#D64545" stroke-width="7" stroke-linejoin="round"/>
-<rect x="536" y="352" width="56" height="56" rx="6" fill="#2A2E2F"/>
-<path d="M592 380 L626 362" stroke="#C3CCCE" stroke-width="9" stroke-linecap="round"/>
-<circle cx="420" cy="236" r="9" fill="#D64545" stroke="#F6F4EE" stroke-width="3"/>
+<path d="M820 452 V370 H530 V438" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
+<path d="M820 452 V370 H530 V438" fill="none" stroke="#D64545" stroke-width="7" stroke-linejoin="round"/>
+<path d="M760 452 V400 H570 V438" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
+<path d="M760 452 V400 H570 V438" fill="none" stroke="#222829" stroke-width="7" stroke-linejoin="round"/>
+<path d="M440 438 V320 H460 V236" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
+<path d="M440 438 V320 H460 V236" fill="none" stroke="#222829" stroke-width="7" stroke-linejoin="round"/>
+<path d="M390 438 V300 H420 V236" fill="none" stroke="#F6F4EE" stroke-width="14" stroke-linejoin="round"/>
+<path d="M390 438 V300 H420 V236" fill="none" stroke="#F08A3C" stroke-width="7" stroke-linejoin="round"/>
+<rect x="364" y="336" width="52" height="52" rx="6" fill="#2A2E2F"/>
+<path d="M390 362 L336 346" stroke="#C3CCCE" stroke-width="9" stroke-linecap="round"/>
+<circle cx="420" cy="236" r="9" fill="#F08A3C" stroke="#F6F4EE" stroke-width="3"/>
 <circle cx="460" cy="236" r="9" fill="#222829" stroke="#F6F4EE" stroke-width="3"/>
-<circle cx="700" cy="452" r="9" fill="#D64545" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="390" cy="438" r="9" fill="#F08A3C" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="440" cy="438" r="9" fill="#222829" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="530" cy="438" r="9" fill="#D64545" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="570" cy="438" r="9" fill="#222829" stroke="#F6F4EE" stroke-width="3"/>
 <circle cx="760" cy="452" r="9" fill="#222829" stroke="#F6F4EE" stroke-width="3"/>
+<circle cx="820" cy="452" r="9" fill="#D64545" stroke="#F6F4EE" stroke-width="3"/>
 <rect x="20" y="60" width="290" height="190" rx="14" fill="#E3F1F3"/>
 <rect x="20" y="300" width="290" height="190" rx="14" fill="#FBE3D0"/>
 </svg>
 <p class="lab" style="left:560px;top:128px;width:220px;text-align:center;color:#EAF2F0;font-size:32px">ESP32</p>
 <p class="lab" style="left:380px;top:100px;width:120px;color:#EAF2F0;font-size:20px">USB</p>
-<p class="lab" style="left:384px;top:186px;width:60px;text-align:center;color:#EAF2F0;font-size:20px">VIN</p>
+<p class="lab" style="left:390px;top:186px;width:60px;text-align:center;color:#EAF2F0;font-size:20px">VIN</p>
 <p class="lab" style="left:440px;top:186px;width:60px;text-align:center;color:#EAF2F0;font-size:20px">GND</p>
-<p class="lab" style="left:530px;top:410px;width:110px;text-align:center">switch</p>
-<p class="lab" style="left:670px;top:480px;width:60px;text-align:center;color:#EAF2F0;font-size:22px">5V</p>
+<p class="lab" style="left:314px;top:300px;width:60px;font-size:20px">switch</p>
+<p class="lab" style="left:336px;top:262px;width:60px;font-size:20px;color:#C9651E">5 V</p>
+<p class="lab" style="left:620px;top:332px;width:80px;font-size:20px;color:#B03030">12 V</p>
+<p class="lab" style="left:366px;top:460px;width:100px;text-align:center;color:#EAF2F0;font-size:17px">OUT+ OUT−</p>
+<p class="lab" style="left:504px;top:460px;width:90px;text-align:center;color:#EAF2F0;font-size:17px">IN+ IN−</p>
+<p class="lab" style="left:360px;top:546px;width:240px;text-align:center">buck 12 V → 5 V</p>
+<p class="lab" style="left:670px;top:480px;width:60px;text-align:center;color:#EAF2F0;font-size:18px">5V ✕</p>
 <p class="lab" style="left:730px;top:480px;width:60px;text-align:center;color:#EAF2F0;font-size:22px">GND</p>
 <p class="lab" style="left:790px;top:480px;width:60px;text-align:center;color:#EAF2F0;font-size:22px">12V</p>
 <p class="lab" style="left:852px;top:470px;width:110px;text-align:center;color:#EAF2F0;font-size:18px">5V-EN jumper ON</p>
 <p class="lab" style="left:640px;top:530px;width:320px;text-align:center;color:#EAF2F0">L298N</p>
 <p class="lab soft" style="left:640px;top:600px;width:320px;text-align:center;font-size:18px;font-weight:400">12 V adapter on 12V + GND (Step 6)</p>
 <p class="lab" style="left:40px;top:76px;width:250px;font-size:24px">Switch ON</p>
-<p class="lab" style="left:40px;top:116px;width:250px;font-size:22px;font-weight:400">The 12 V adapter runs the pump, and the L298N makes 5 V for the ESP32.</p>
+<p class="lab" style="left:40px;top:116px;width:250px;font-size:22px;font-weight:400">One 12 V plug runs it all: the pump, and the ESP32 through the buck.</p>
 <p class="lab" style="left:40px;top:316px;width:250px;font-size:24px">Switch OFF first</p>
 <p class="lab" style="left:40px;top:356px;width:250px;font-size:22px;font-weight:400">before you plug in USB to upload, so two supplies never meet.</p>
 </div>
 <div class="grow stack">
 <ol class="steps">
-<li>Unplug the 12 V adapter and the USB cable.</li>
-<li>Check the L298N’s <b>5V-EN jumper</b> (next to the screw block) is <b>on</b>: with it on, the 5V screw gives out 5 V.</li>
-<li><b>Red:</b> L298N <b>5V</b> screw → switch → ESP32 <b>VIN</b>.</li>
-<li><b>Black:</b> L298N <b>GND</b> screw → ESP32 <b>GND</b>.</li>
-<li>The 12 V adapter stays on the <b>12V</b> and <b>GND</b> screws, as in Step 6.</li>
+<li>Unplug the 12 V adapter and the USB cable. Switch <b>off</b>.</li>
+<li><b>12 V in.</b> Red: L298N <b>12V</b> screw → buck <b>IN+</b>. Black: L298N <b>GND</b> screw → buck <b>IN−</b>. Each screw now holds two wires: the jack’s and this one.</li>
+<li><b>Check it’s 5 V</b> (multimeter on DC volts): plug in the adapter, read <b>OUT+</b> to <b>OUT−</b>. You want <b>4.9–5.2 V</b>. Unplug again.</li>
+<li><b>5 V out.</b> Orange: buck <b>OUT+</b> → switch → ESP32 <b>VIN</b>. Black: buck <b>OUT−</b> → ESP32 <b>GND</b>.</li>
+<li>Leave the L298N’s <b>5V</b> screw empty and its 5V-EN cap on.</li>
 </ol>
-<div class="why"><h3>The one rule</h3><p class="ctext"><b>Never 12 V on the ESP32.</b> The ESP32’s VIN takes 5 V only. If the L298N’s little regulator gets too hot to touch, or the ESP32 restarts when the pump starts, power VIN from a small 12 V → 5 V buck converter instead.</p></div>
+<div class="why"><h3>The one rule</h3><p class="ctext"><b>Never 12 V on the ESP32.</b>  VIN takes 5 V only. The buck converter makes a steady 5 V that doesn’t sag when the pump starts, and stays cool.</p></div>
 </div>
 </div>
-<aside>On the bench you can power the ESP32 from USB alone and leave the switch off; the pump still needs the 12 V adapter. Re-check every wire with Step 8 before switching on.</aside>
+<aside>Buy a <b>fixed 5 V</b> buck converter. If yours has a little brass adjusting screw, turn it until step 3 reads 5.0 V <b>before</b> wiring VIN: some arrive set to 12 V. On the bench you can power the ESP32 from USB alone with the switch off; the pump still needs the 12 V adapter. Re-check every wire with Step 8 before switching on.</aside>
 </section>
 <section id="check" class="alt">
 <div class="prog"></div><div class="progbar" style="width:1024px"></div>
 <p class="eyebrow">Step 8 of 13 · Check · still nothing plugged in</p>
-<h2 style="margin-bottom:20px">Check all 16 wires before power</h2>
+<h2 style="margin-bottom:20px">Check all 18 wires before power</h2>
 <div class="cols2" style="gap:48px">
 <table style="font-size:24px"><tr class="hd"><th style="width:9%">#</th><th style="width:13%"></th><th>From</th><th>To</th></tr>
 <tr><td>1</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#D64545;vertical-align:middle"></span></td><td>ESP32 3V3</td><td>+ rail</td></tr><tr><td>2</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#222829;vertical-align:middle"></span></td><td>ESP32 GND</td><td>− rail</td></tr><tr><td>3</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#D64545;vertical-align:middle"></span></td><td>Soil VCC</td><td>+ rail</td></tr><tr><td>4</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#222829;vertical-align:middle"></span></td><td>Soil GND</td><td>− rail</td></tr><tr><td>5</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#00979D;vertical-align:middle"></span></td><td>Soil AOUT</td><td>ESP32 D34</td></tr><tr><td>6</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#D64545;vertical-align:middle"></span></td><td>DHT22 +</td><td>+ rail</td></tr><tr><td>7</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#222829;vertical-align:middle"></span></td><td>DHT22 −</td><td>− rail</td></tr><tr><td>8</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#3E9A55;vertical-align:middle"></span></td><td>DHT22 out</td><td>ESP32 D4</td></tr></table>
 <table style="font-size:24px"><tr class="hd"><th style="width:9%">#</th><th style="width:13%"></th><th>From</th><th>To</th></tr>
-<tr><td>9</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#F08A3C;vertical-align:middle"></span></td><td>ESP32 D25</td><td>L298N IN1</td></tr><tr><td>10</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#D4A017;vertical-align:middle"></span></td><td>ESP32 D26</td><td>L298N IN2</td></tr><tr><td>11</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#D64545;vertical-align:middle"></span></td><td>Pump +</td><td>L298N OUT1</td></tr><tr><td>12</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#222829;vertical-align:middle"></span></td><td>Pump −</td><td>L298N OUT2</td></tr><tr><td>13</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#D64545;vertical-align:middle"></span></td><td>DC jack +</td><td>L298N 12V</td></tr><tr><td>14</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#222829;vertical-align:middle"></span></td><td>DC jack −</td><td>L298N GND</td></tr><tr><td>15</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#D64545;vertical-align:middle"></span></td><td>L298N 5V → switch</td><td>ESP32 VIN</td></tr><tr><td>16</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#222829;vertical-align:middle"></span></td><td>L298N GND</td><td>ESP32 GND</td></tr></table>
+<tr><td>9</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#F08A3C;vertical-align:middle"></span></td><td>ESP32 D25</td><td>L298N IN1</td></tr><tr><td>10</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#D4A017;vertical-align:middle"></span></td><td>ESP32 D26</td><td>L298N IN2</td></tr><tr><td>11</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#D64545;vertical-align:middle"></span></td><td>Pump +</td><td>L298N OUT1</td></tr><tr><td>12</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#222829;vertical-align:middle"></span></td><td>Pump −</td><td>L298N OUT2</td></tr><tr><td>13</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#D64545;vertical-align:middle"></span></td><td>DC jack +</td><td>L298N 12V</td></tr><tr><td>14</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#222829;vertical-align:middle"></span></td><td>DC jack −</td><td>L298N GND</td></tr><tr><td>15</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#D64545;vertical-align:middle"></span></td><td>L298N 12V</td><td>buck IN+</td></tr><tr><td>16</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#222829;vertical-align:middle"></span></td><td>L298N GND</td><td>buck IN−</td></tr><tr><td>17</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#F08A3C;vertical-align:middle"></span></td><td>buck OUT+ → switch</td><td>ESP32 VIN</td></tr><tr><td>18</td><td><span style="display:inline-block;width:28px;height:10px;border-radius:5px;background:#222829;vertical-align:middle"></span></td><td>buck OUT−</td><td>ESP32 GND</td></tr></table>
 </div>
 <div class="cols3 mt" style="gap:28px">
 <p class="note"><b>Caps on:</b> ENA and 5V-EN on the L298N.</p>
-<p class="note warn"><b>Nothing 12 V</b> goes to the ESP32 or the breadboard.</p>
+<p class="note warn"><b>12 V only</b> on the L298N and buck <b>IN</b>. The buck’s OUT reads 5 V.</p>
 <p class="note"><b>Tug-test</b> every screw terminal and push every jumper fully in.</p>
 </div>
-<aside>Point at each wire and tick it off. Two common slips: the soil sensor on a pin other than D34, and VIN wired to the 12V screw instead of 5V. Both are easy to see now and hard to find later.</aside>
+<aside>Point at each wire and tick it off. Two common slips: the soil sensor on a pin other than D34, and the buck’s IN and OUT swapped, which would put 12 V on VIN. Both are easy to see now and hard to find later.</aside>
 </section>
 <section id="upload">
 <div class="prog"></div><div class="progbar" style="width:1152px"></div>
@@ -711,7 +729,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <tr><td>Soil reading stuck at 0 or 1023</td><td>AOUT must be on <b>D34</b>. Check VCC on + rail and GND on − rail.</td></tr>
 <tr><td>Temperature shows “–”</td><td>DHT22 out on <b>D4</b>; + and − the right way round (follow the labels).</td></tr>
 <tr><td>Pump doesn’t run</td><td>12 V adapter plugged in? ENA cap on? IN1 on D25, IN2 on D26? Pump wires tight in OUT1/OUT2?</td></tr>
-<tr><td>ESP32 restarts when the pump starts</td><td>Add a 12 V → 5 V buck converter for VIN, or check the GND wire between L298N and ESP32.</td></tr>
+<tr><td>ESP32 restarts when the pump starts</td><td>Check the buck’s OUT reads 5 V and its OUT− goes to an ESP32 GND, and that its IN− is on the L298N’s GND screw.</td></tr>
 <tr><td>Setup page doesn’t open</td><td>Go to <b>192.168.4.1</b> by hand. Turn off mobile data while setting up.</td></tr>
 <tr><td>App can’t find it</td><td>Laptop on the same Wi-Fi? Settings → <b>Find my plant waterer</b>. On a Mac, allow Local Network access when asked. LED blinking slowly means it needs Wi-Fi setup again.</td></tr>
 </table>
