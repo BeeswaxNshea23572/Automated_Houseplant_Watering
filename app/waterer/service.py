@@ -1,13 +1,17 @@
-"""The background service: polls the GIGA, logs data, refits the model, checks pump runs, raises alerts."""
+"""The background service: polls the plant waterer (ESP32 or GIGA), logs data, refits the model, checks pump runs,
+raises alerts, and finds the board on the network (or in Wi-Fi setup mode) by itself."""
 
 import asyncio
 import collections
+import contextlib
 import copy
 import ipaddress
 import logging
 import platform
 import shutil
+import random
 import socket
+import struct
 import subprocess
 import time
 
@@ -21,7 +25,7 @@ log = logging.getLogger("waterer")
 DEFAULTS = {
     "device_host": "",
     "api_key": "plants",
-    "poll_s": 3,               # how often to ask the GIGA for a reading (real seconds)
+    "poll_s": 3,               # how often to ask the board for a reading (real seconds)
     "store_every_s": 60,       # how often a reading is saved
     "retention_days": 90,      # older data is deleted (max 90)
     "refit_hours": 6,          # how often the model refits
@@ -32,11 +36,11 @@ DEFAULTS = {
     "wet_target": 470,         # reading a good watering should reach
     "check_min": 30,           # minutes after a pump run to check the soil got wetter
     "min_drop": 8,             # smallest drop in the reading that counts as "wetter"
-    "offline_alert_min": 5,    # alert if the GIGA can't be reached for this long
+    "offline_alert_min": 5,    # alert if the board can't be reached for this long
     "desktop_notify": True,    # pop-up notifications from the operating system
     "dry_soil": 0,             # your recorded "this is dry" reading (0 = not recorded yet)
     "wet_soil": 0,             # your recorded "just watered" reading
-    "auto_find": True,         # look for the GIGA on the network when it isn't answering
+    "auto_find": True,         # look for the board on the network when it isn't answering
     "controller": {"dry": 640, "hold_min": 0.0, "pump_s": 30.0, "soak_min": 5.0, "speed": 255,
                    "max_temp": 35.0, "max_tries": 3, "auto": True},
 }
@@ -70,7 +74,7 @@ def desktop_notify(title, message):
             esc = lambda s: s.replace("\\", "\\\\").replace('"', '\\"')
             subprocess.Popen(["osascript", "-e", f'display notification "{esc(message)}" with title "{esc(title)}"'])
         elif shutil.which("notify-send"):
-            subprocess.Popen(["notify-send", "-u", "critical", "-a", "GIGA Waterer", title, message])
+            subprocess.Popen(["notify-send", "-u", "critical", "-a", "Plant Waterer", title, message])
     except OSError as e:
         log.warning("desktop notification failed: %s", e)
 
@@ -97,6 +101,8 @@ class Service:
         self.next_find = 0.0
         self.finding = False
         self.found_note = None
+        self.setup_ap = None       # a board in Wi-Fi setup mode that this computer can see
+        self.wifi_sent = None      # the Wi-Fi we just gave it: {"ssid", "ts"}
 
     # ------------------------------------------------------------------ settings
     @property
@@ -127,7 +133,8 @@ class Service:
         cur["controller"]["speed"] = int(cur["controller"]["speed"])
         cur["controller"]["max_tries"] = int(cur["controller"]["max_tries"])
         self.db.set_setting("settings", cur)
-        if not self.sim and (cur["device_host"] != old_host or cur["api_key"] != old_key):
+        if not self.sim and (cur["device_host"] != old_host or cur["api_key"] != old_key or
+                             (self.device is None and cur["device_host"])):
             self.device = HttpDevice(cur["device_host"], cur["api_key"]) if cur["device_host"] else None
             self.boot = None
         return cur
@@ -190,7 +197,7 @@ class Service:
         now = self.clock.now()
         if self.device is None:
             self.connected = False
-            self.error = self.found_note or "Looking for the GIGA on your network..."
+            self.error = self.found_note or "Looking for your plant waterer on this network..."
             await self.auto_find()
             return
         try:
@@ -198,17 +205,18 @@ class Service:
                 st = await self.device.status()
         except DeviceError as e:
             self._offline(str(e), now)
-            if time.time() - (self.fail_since or time.time()) > 45:
+            if time.time() - (self.fail_since or time.time()) > 15:
                 await self.auto_find()           # it may have a new address after a router restart
             return
         real_now = time.time()
         if self.fail_since and real_now - self.fail_since > 60:
-            log.info("GIGA back online")
+            log.info("plant waterer back online")
         self.connected, self.error, self.last_ok, self.fail_since = True, None, real_now, None
+        self.setup_ap, self.wifi_sent, self.found_note = None, None, None
         self.status = st
         up = st["uptime_ms"] / 1000
 
-        # which boot of the GIGA is this? (its event numbers restart after a reset)
+        # which boot of the board is this? (its event numbers restart after a reset)
         stored = self.db.get_setting("boot", None)
         if self.boot is None or self.last_uptime is None or up < self.last_uptime:
             est = now - up
@@ -228,7 +236,7 @@ class Service:
                 self.db.add_watering(self.boot, e["seq"], ts_end - dur, ts_end, dur, e["dir"], e["src"],
                                      e["soil_before"])
 
-        # keep the GIGA's settings in step with the app's
+        # keep the board's settings in step with the app's
         want = device_params(s["controller"])
         if not same_cfg(want, st.get("cfg", {})):
             async with self.lock:
@@ -243,8 +251,8 @@ class Service:
 
         if st["state"] == "lockout":
             self.alert("lockout", "Watering stopped: soil still dry",
-                       f"The GIGA watered {st['cfg']['max_tries']} times in a row and the soil is still dry, so "
-                       f"it stopped (red LED). Refill the water bag and check the tubing, then press "
+                       f"The plant waterer watered {st['cfg']['max_tries']} times in a row and the soil is still dry, so "
+                       f"it stopped (its light flashes fast). Refill the water bag and check the tubing, then press "
                        f"'Clear stop' in the app.", ref=f"{self.boot}:{st['last_seq']}")
 
         self.check_pump_effect(now)
@@ -258,35 +266,79 @@ class Service:
             await asyncio.to_thread(self.refit)
 
     async def auto_find(self):
-        """Find the GIGA on the network by itself (first start, or after its address changed)."""
+        """Find the board by itself: by name (plantwaterer.local), then by scanning this network. Also notices a
+        board waiting in Wi-Fi setup mode when this computer has joined its Plant-Waterer-Setup network."""
         s = self.settings
         if self.sim or not s["auto_find"] or self.finding or time.time() < self.next_find:
             return
         self.finding = True
         self.next_find = time.time() + 30
         try:
-            res = await find_by_name(s["api_key"]) or await scan(s["api_key"])
+            self.setup_ap = await probe_setup()
+            if self.setup_ap:
+                self.next_find = time.time() + 5      # watch closely while it's being set up
+                return
+            res = await locate(s["api_key"])
         finally:
             self.finding = False
+        self.apply_found(res)
+
+    def apply_found(self, res):
         good = [f for f in res["found"] if f["key_ok"]]
         if good:
             host = good[0]["host"]
-            if host != s["device_host"]:
-                log.info("found the GIGA at %s", host)
+            if host != self.settings["device_host"] or self.device is None:
+                log.info("found the plant waterer at %s", host)
                 self.save_settings({"device_host": host})
             self.found_note = None
         elif res["found"]:
-            self.found_note = (f"Found a GIGA at {res['found'][0]['host']} but it wants a different key: "
+            self.found_note = (f"Found a plant waterer at {res['found'][0]['host']} but it wants a different key: "
                                f"type its key in Settings.")
             if self.device is None:
                 self.error = self.found_note
+
+    async def find_now(self):
+        """The 'Find it now' button: look straight away, whatever the timer says."""
+        self.setup_ap = await probe_setup()
+        if self.setup_ap:
+            return {"ip": local_ip(), "found": [], "setup": self.setup_ap}
+        res = await locate(self.settings["api_key"])
+        self.apply_found(res)
+        return res
+
+    async def send_wifi(self, ssid, password):
+        """Give a board in setup mode the home Wi-Fi details (what its own setup page does)."""
+        ap = self.setup_ap or await probe_setup()
+        if not ap:
+            raise ValueError("No plant waterer in setup mode found. Join the Wi-Fi called Plant-Waterer-Setup "
+                             "on this computer first (password plantsetup).")
+        ssid = (ssid or "").strip()
+        if not ssid or len(ssid) > 32:
+            raise ValueError("Choose your Wi-Fi network, or type its name.")
+        if len(password) > 63 or 0 < len(password) < 8:
+            raise ValueError("Wi-Fi passwords are 8 to 63 characters. Check it and try again.")
+        try:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(6.0, connect=3.0)) as client:
+                r = await client.get(f"http://{ap['host']}/save",
+                                     params={"pick": ssid, "pass": password, "key": self.settings["api_key"]})
+        except httpx.HTTPError as e:
+            raise ValueError(f"Couldn't reach the plant waterer at {ap['host']} ({e.__class__.__name__}). "
+                             f"Is this computer still on Plant-Waterer-Setup?") from e
+        if r.status_code != 200 or "Saved" not in r.text:
+            raise ValueError("The plant waterer didn't accept those details. Check the password and try again.")
+        self.setup_ap = None
+        self.wifi_sent = {"ssid": ssid, "ts": time.time()}
+        self.found_note = (f"Wi-Fi saved. Now reconnect this computer to “{ssid}”: the app finds the plant waterer "
+                           f"by itself within a minute.")
+        self.next_find = time.time() + 15
+        return {"ok": True, "ssid": ssid}
 
     def calibrate(self, point):
         """Record the soil reading right now as the dry or just-watered baseline."""
         if point not in ("dry_soil", "wet_soil"):
             raise ValueError("point must be dry_soil or wet_soil")
         if not self.connected or not self.status:
-            raise ValueError("The GIGA isn't connected, so there's no reading to record.")
+            raise ValueError("The plant waterer isn't connected, so there's no reading to record.")
         now = self.clock.now()
         # dry: average the last minute; wet: only the last ~15 s, so it is all after the water soaked in
         window = (60 if point == "dry_soil" else 15) * (self.clock.speed if self.sim else 1)
@@ -327,7 +379,7 @@ class Service:
         if self.fail_since is None:
             self.fail_since = real_now
         if real_now - self.fail_since >= self.settings["offline_alert_min"] * 60:
-            self.alert("offline", "Can't reach the GIGA",
+            self.alert("offline", "Can't reach the plant waterer",
                        f"No answer for {self.settings['offline_alert_min']} minutes ({err}). It keeps watering on its "
                        f"own, but nothing is being logged. Check it has power and Wi-Fi, and that the address in "
                        f"Settings is right.", ref=f"offline:{int(self.fail_since)}")
@@ -397,14 +449,18 @@ class Service:
     # ------------------------------------------------------------------ pump commands
     async def cmd(self, name, *args):
         if self.device is None:
-            raise DeviceError("No GIGA address yet: set it in Settings.")
+            raise DeviceError("No plant waterer found yet: see the setup steps at the top of the page.")
         async with self.lock:
             st = await getattr(self.device, name)(*args)
         self.status = st
         return st
 
 
-# ---------------------------------------------------------------------- finding the GIGA
+# ---------------------------------------------------------------------- finding the board
+
+SETUP_HOSTS = ("192.168.4.1", "192.168.3.1")     # ESP32 and GIGA setup-mode addresses
+MDNS_NAME = "plantwaterer.local"
+
 
 def local_ip():
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -417,26 +473,129 @@ def local_ip():
         s.close()
 
 
-async def find_by_name(key="", name="plantwaterer.local"):
-    """The ESP32 version announces itself as plantwaterer.local; try that before scanning."""
-    try:
-        infos = await asyncio.get_running_loop().getaddrinfo(name, 80, family=socket.AF_INET)
-    except (OSError, UnicodeError):
+def ours(r):
+    """Is this HTTP answer from a plant waterer? Returns 'ok', 'key' (wrong key), 'setup' or None."""
+    if r.status_code == 403 and "wrong key" in r.text:
+        return "key"
+    if r.status_code != 200 or "giga-waterer" not in r.text:
         return None
-    for info in infos:
-        host = info[4][0]
+    try:
+        return "setup" if r.json().get("setup") else "ok"
+    except ValueError:
+        return None
+
+
+def mdns_query(name=MDNS_NAME, timeout=1.5):
+    """Ask the local network who is `name` (multicast DNS), without needing Avahi or Bonjour. Returns IPv4 strings."""
+    qid = random.randint(1, 0xFFFF)
+    qname = b"".join(bytes([len(p)]) + p.encode() for p in name.split(".")) + b"\0"
+    packet = struct.pack(">HHHHHH", qid, 0, 1, 0, 0, 0) + qname + struct.pack(">HH", 1, 0x8001)  # A, IN + unicast reply
+    found = []
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+    try:
+        sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 255)
+        ip = local_ip()
+        if ip:
+            with contextlib.suppress(OSError):
+                sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(ip))
+        sock.settimeout(timeout)
+        sock.sendto(packet, ("224.0.0.251", 5353))
+        end = time.time() + timeout
+        while time.time() < end and not found:
+            sock.settimeout(max(0.05, end - time.time()))
+            try:
+                data, _ = sock.recvfrom(2048)
+            except (socket.timeout, OSError):
+                break
+            found += parse_a_records(data, qname)
+    except OSError:
+        pass
+    finally:
+        sock.close()
+    return found
+
+
+def parse_a_records(data, qname):
+    """The IPv4 addresses for qname in a DNS answer (good enough for a one-question mDNS reply)."""
+    out = []
+    try:
+        _, flags, qd, an, ns, ar = struct.unpack(">HHHHHH", data[:12])
+        if not flags & 0x8000:
+            return out
+        pos = 12
+
+        def skip_name(p):
+            while True:
+                n = data[p]
+                if n == 0:
+                    return p + 1
+                if n & 0xC0 == 0xC0:
+                    return p + 2
+                p += n + 1
+        for _ in range(qd):
+            pos = skip_name(pos) + 4
+        for _ in range(an + ns + ar):
+            pos = skip_name(pos)
+            rtype, _, _, rdlen = struct.unpack(">HHIH", data[pos:pos + 10])
+            pos += 10
+            if rtype == 1 and rdlen == 4:
+                out.append(socket.inet_ntoa(data[pos:pos + 4]))
+            pos += rdlen
+    except (IndexError, struct.error):
+        pass
+    return out
+
+
+async def resolve_name(name=MDNS_NAME):
+    """plantwaterer.local through the computer's own resolver (macOS, Linux with Avahi), else a direct mDNS query."""
+    hosts = []
+    with contextlib.suppress(OSError, UnicodeError, asyncio.TimeoutError):
+        infos = await asyncio.wait_for(
+            asyncio.get_running_loop().getaddrinfo(name, 80, family=socket.AF_INET), 3)
+        hosts = [i[4][0] for i in infos]
+    if not hosts:
+        hosts = await asyncio.to_thread(mdns_query, name)
+    return list(dict.fromkeys(hosts))
+
+
+async def find_by_name(key="", name=MDNS_NAME):
+    """The ESP32 announces itself as plantwaterer.local; try that before scanning."""
+    for host in await resolve_name(name):
         try:
             async with httpx.AsyncClient(timeout=httpx.Timeout(2.0, connect=1.5)) as client:
                 r = await client.get(f"http://{host}/status", params={"k": key} if key else None)
-            if (r.status_code == 200 and "giga-waterer" in r.text) or (r.status_code == 403 and "wrong key" in r.text):
-                return {"ip": host, "found": [{"host": host, "key_ok": r.status_code == 200}]}
+            kind = ours(r)
+            if kind in ("ok", "key"):
+                return {"ip": local_ip(), "found": [{"host": host, "key_ok": kind == "ok"}]}
         except httpx.HTTPError:
             pass
     return None
 
 
+async def probe_setup():
+    """A board in Wi-Fi setup mode, if this computer has joined its Plant-Waterer-Setup network."""
+    async with httpx.AsyncClient(timeout=httpx.Timeout(1.5, connect=1.0)) as client:
+        for host in SETUP_HOSTS:
+            try:
+                r = await client.get(f"http://{host}/status")
+            except httpx.HTTPError:
+                continue
+            if ours(r) == "setup":
+                j = r.json()
+                nets = sorted({n["ssid"]: n for n in j.get("networks", []) if n.get("ssid")}.values(),
+                              key=lambda n: -n.get("rssi", -100))
+                return {"host": host, "board": j.get("board", "esp32"), "networks": nets}
+            if r.status_code == 200 and ("Plant-Waterer" in r.text or "plant waterer" in r.text.lower()):
+                return {"host": host, "board": "giga" if host.endswith(".3.1") else "esp32", "networks": []}
+    return None
+
+
+async def locate(key=""):
+    return await find_by_name(key) or await scan(key)
+
+
 async def scan(key=""):
-    """Look for the GIGA on this computer's /24 network."""
+    """Look for the board on this computer's /24 network."""
     ip = local_ip()
     if not ip:
         return {"ip": None, "found": []}
@@ -448,9 +607,9 @@ async def scan(key=""):
             async with sem:
                 try:
                     r = await client.get(f"http://{host}/status", params={"k": key} if key else None)
-                    if (r.status_code == 200 and "giga-waterer" in r.text) or \
-                            (r.status_code == 403 and "wrong key" in r.text):
-                        found.append({"host": str(host), "key_ok": r.status_code == 200})
+                    kind = ours(r)
+                    if kind in ("ok", "key"):
+                        found.append({"host": str(host), "key_ok": kind == "ok"})
                 except (httpx.HTTPError, ValueError):
                     pass
         await asyncio.gather(*(probe(h) for h in net.hosts() if str(h) != ip))

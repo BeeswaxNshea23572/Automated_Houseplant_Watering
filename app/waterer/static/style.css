@@ -170,3 +170,7 @@ button.ready { background: var(--leaf); border-color: var(--leaf); color: #fff; 
 .monitor td.badv { color: var(--danger); font-weight: 600; }
 .grid2 label > input:not([type=checkbox]), .grid2 label > select, .grid3 label > input { width: 100%; }
 a { color: var(--accent); }
+
+.setupform { background: var(--panel); border: 1px solid var(--line, #d9e2dc); border-radius: 12px; padding: 12px 14px; margin: 8px 0; }
+.setupform select { width: 100%; }
+[hidden] { display: none !important; }

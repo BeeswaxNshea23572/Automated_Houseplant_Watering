@@ -1,13 +1,15 @@
-"""Start the app:  python -m waterer            (real GIGA)
-                  python -m waterer --sim      (simulated GIGA with made-up history)"""
+"""Start the app:  python -m waterer            (the real board: ESP32 or GIGA)
+                  python -m waterer --sim      (simulated board with made-up history)"""
 
 import argparse
 import logging
 import os
+import socket
 import threading
 import time
 import webbrowser
 
+import httpx
 import uvicorn
 
 from .db import DB
@@ -17,7 +19,7 @@ from .service import Service
 
 
 def backfill(db, days, seed=1):
-    """Make `days` of simulated history, then hand back the simulated GIGA to keep running live."""
+    """Make `days` of simulated history, then hand back the simulated board to keep running live."""
     end = time.time()
     clock = ManualClock(end - days * 86400)
     sim = SimGiga(clock, seed=seed)
@@ -42,9 +44,27 @@ def backfill(db, days, seed=1):
     return sim
 
 
+def port_free(host, port):
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)   # as uvicorn does: a just-closed port is fine
+        try:
+            s.bind((host, port))
+            return True
+        except OSError:
+            return False
+
+
+def already_us(port):
+    try:
+        r = httpx.get(f"http://127.0.0.1:{port}/api/settings", timeout=1.5)
+        return r.status_code == 200 and "settings" in r.json()
+    except (httpx.HTTPError, ValueError):
+        return False
+
+
 def main():
-    p = argparse.ArgumentParser(prog="waterer", description="GIGA plant waterer dashboard")
-    p.add_argument("--sim", action="store_true", help="use a simulated GIGA (no hardware needed)")
+    p = argparse.ArgumentParser(prog="waterer", description="Plant waterer dashboard (ESP32 or GIGA)")
+    p.add_argument("--sim", action="store_true", help="use a simulated board (no hardware needed)")
     p.add_argument("--sim-days", type=float, default=30, help="days of made-up history to start with (sim only)")
     p.add_argument("--sim-speed", type=float, default=60, help="simulated seconds per real second (sim only)")
     p.add_argument("--data", default=os.path.expanduser("~/.giga-waterer"), help="where the database is kept")
@@ -74,8 +94,21 @@ def main():
         if s["device_host"]:
             service.device = HttpDevice(s["device_host"], s["api_key"])
 
+    # already running (double-clicked twice)? just open it. Port taken by something else? use the next free one.
+    port = a.port
+    for _ in range(20):
+        if port_free(a.host, port):
+            break
+        if already_us(port):
+            url = f"http://localhost:{port}"
+            print(f"\n  Plant Waterer is already running: opening {url}\n")
+            if not a.no_browser:
+                webbrowser.open(url)
+            return
+        port += 1
+    a.port = port
     url = f"http://{'localhost' if a.host in ('127.0.0.1', '0.0.0.0') else a.host}:{a.port}"
-    print(f"\n  GIGA Waterer is running: open {url}\n  Press Ctrl+C to stop.\n")
+    print(f"\n  Plant Waterer is running: open {url}\n  Press Ctrl+C to stop.\n")
     if not a.no_browser:
         threading.Timer(1.5, lambda: webbrowser.open(url)).start()
     uvicorn.run(create_app(service), host=a.host, port=a.port, log_level="warning")

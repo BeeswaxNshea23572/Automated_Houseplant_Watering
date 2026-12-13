@@ -14,7 +14,6 @@ from fastapi.staticfiles import StaticFiles
 
 from . import model as M
 from .device import DeviceError
-from .service import scan
 
 HERE = os.path.dirname(__file__)
 PLOTLY_JS = os.path.join(os.path.dirname(plotly.__file__), "package_data", "plotly.min.js")
@@ -29,7 +28,7 @@ def create_app(service):
         if service.device:
             await service.device.close()
 
-    app = FastAPI(title="GIGA Waterer", lifespan=lifespan)
+    app = FastAPI(title="Plant Waterer", lifespan=lifespan)
     app.mount("/static", StaticFiles(directory=os.path.join(HERE, "static")), name="static")
 
     @app.exception_handler(DeviceError)
@@ -60,7 +59,8 @@ def create_app(service):
             "calib": {"air": s["air"], "water": s["water"], "wet_target": s["wet_target"],
                       "dry_soil": s["dry_soil"], "wet_soil": s["wet_soil"], "suggest_dry": service.suggest_dry()},
             "configured": bool(s["device_host"]) or service.sim, "finding": service.finding,
-            "host": s["device_host"],
+            "host": s["device_host"], "setup_ap": service.setup_ap, "wifi_sent": service.wifi_sent,
+            "board": (service.status or {}).get("board", "giga") if service.connected and not service.sim else None,
             "rec": service.recommendation(), "recent": recent,
             "last_watering": ws[-1] if ws else None,
             "alerts": service.db.alerts(),
@@ -136,14 +136,14 @@ def create_app(service):
 
     @app.get("/api/sensors")
     async def sensors():
-        """A fresh reading straight from the GIGA, for the sensor test table."""
+        """A fresh reading straight from the board, for the sensor test table."""
         st = await service.cmd("status")
         return {"ts": time.time(), "status": st, "calib": {"air": service.settings["air"], "water": service.settings["water"]}}
 
     @app.post("/api/wifi/forget")
     async def wifi_forget():
         if service.device is None:
-            raise DeviceError("No GIGA connected.")
+            raise DeviceError("No plant waterer connected.")
         async with service.lock:
             res = await service.device.wifi_forget()
         return res
@@ -159,7 +159,12 @@ def create_app(service):
 
     @app.get("/api/scan")
     async def do_scan():
-        return await scan(service.settings["api_key"])
+        return await service.find_now()
+
+    @app.post("/api/device_wifi")
+    async def device_wifi(body: dict = Body(...)):
+        """Send home Wi-Fi details to a board in setup mode (this computer is on Plant-Waterer-Setup)."""
+        return await service.send_wifi(str(body.get("ssid", "")), str(body.get("password", "")))
 
     # ------------------------------------------------------------------ feedback
     @app.post("/api/adjust")

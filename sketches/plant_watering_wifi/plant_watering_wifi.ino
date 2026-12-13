@@ -39,7 +39,7 @@
 #define API_KEY "plants"
 #endif
 
-const char* FW = "giga-waterer/1.1";
+const char* FW = "giga-waterer/1.2";
 
 // ---- Pins ----
 const int SOIL    = A0;
@@ -110,6 +110,7 @@ bool setupMode = false, everConnected = false;
 int wifiFails = 0;
 unsigned long setupSince = 0;
 String apOptions;          // <option>s for the setup page, from the last scan
+String apJson;             // the same networks as JSON, for the laptop app
 
 // ---------------------------------------------------------------- pump
 void motorOff() {
@@ -287,6 +288,7 @@ void startSetupMode() {
   Serial.println("Starting Wi-Fi setup mode: looking for networks...");
   WiFi.disconnect();
   apOptions = "";
+  apJson = "";
   int n = WiFi.scanNetworks();
   for (int i = 0; i < n && i < 40; i++) {
     String name = String(WiFi.SSID(i));
@@ -295,6 +297,7 @@ void startSetupMode() {
     if (apOptions.indexOf(opt) >= 0) continue;                 // same name on two channels
     int rssi = WiFi.RSSI(i);
     apOptions += opt + (rssi > -60 ? " (strong)" : rssi > -75 ? " (ok)" : " (weak)") + "</option>";
+    apJson += String(apJson.length() ? "," : "") + "{\"ssid\":\"" + jsonEsc(name) + "\",\"rssi\":" + String(rssi) + "}";
   }
   int r = WiFi.beginAP(AP_NAME, AP_PASS);
   server.begin();
@@ -570,6 +573,8 @@ void handleClient() {
         c.stop();
         restart();
       }
+    } else if (path == "/status") {        // lets the laptop app see it's waiting for Wi-Fi
+      send(c, 200, String("{\"fw\":\"") + FW + "\",\"board\":\"giga\",\"setup\":true,\"networks\":[" + apJson + "]}");
     } else if (path == "/favicon.ico") {
       send(c, 404, "{}");
     } else {

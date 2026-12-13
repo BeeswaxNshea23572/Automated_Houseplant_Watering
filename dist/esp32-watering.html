@@ -634,15 +634,15 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <section id="wifi">
 <div class="prog"></div><div class="progbar" style="width:1280px"></div>
 <p class="eyebrow">Step 10 of 13 · Software · Wi-Fi from a phone</p>
-<h2>Connect it to Wi-Fi from a phone</h2>
+<h2>Connect it to Wi-Fi from a phone or the app</h2>
 <div class="row" style="gap:56px;margin-top:24px;align-items:flex-start">
 <div class="grow stack">
 <ol class="steps">
 <li>Switch on. The blue LED <b>blinks slowly</b>: it’s waiting for Wi-Fi.</li>
-<li>On the phone, open Wi-Fi settings and join <b>Plant-Waterer-Setup</b>, password <b>plantsetup</b>.</li>
-<li>The setup page opens by itself. If not, open the browser and go to <b>192.168.4.1</b>.</li>
+<li>On a phone <b>or the laptop</b>, join the Wi-Fi <b>Plant-Waterer-Setup</b>, password <b>plantsetup</b>.</li>
+<li>Phone: the setup page opens by itself (or go to <b>192.168.4.1</b>). Laptop: the Plant Waterer app shows the same form.</li>
 <li>Pick the home network: the <b>2.4 GHz</b> one, not the name ending in 5G. Type its password and press <b>Save and connect</b>.</li>
-<li>The LED goes off. The phone drops back to its normal Wi-Fi.</li>
+<li>The LED goes off. Put the phone or laptop back on its normal Wi-Fi.</li>
 </ol>
 <p class="note">On your Wi-Fi the board is called <b>plantwaterer.local</b>. Watering works the whole time, even before Wi-Fi is set up.</p>
 </div>
@@ -665,7 +665,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <h2>Test the sensors and pump, then calibrate</h2>
 <div class="cols3" style="gap:36px;margin-top:24px">
 <div class="card rise" style="--i:0"><h3>1 · Open the app</h3>
-<p class="ctext">On the laptop, in <span class="tt">giga-waterer/app</span>, run <span class="tt">./run.sh</span>. It finds <b>plantwaterer.local</b> by itself; if not, press <b>Find my GIGA</b> in Settings.</p></div>
+<p class="ctext">On the laptop, in <span class="tt">giga-waterer/app</span>, run <span class="tt">./run.sh</span>. It finds <b>plantwaterer.local</b> by itself; if not, press <b>Look for it now</b> on the Connect card.</p></div>
 <div class="card rise" style="--i:1"><h3>2 · Sensor test</h3>
 <p class="ctext">Press <b>Start test</b>. Note the soil reading with the sensor <b>in air</b>, then <b>in a glass of water</b> (up to the white line). Type both into Settings → In air / In water. Check temperature and humidity look sensible.</p></div>
 <div class="card rise" style="--i:2"><h3>3 · Pump</h3>
@@ -713,7 +713,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <tr><td>Pump doesn’t run</td><td>12 V adapter plugged in? ENA cap on? IN1 on D25, IN2 on D26? Pump wires tight in OUT1/OUT2?</td></tr>
 <tr><td>ESP32 restarts when the pump starts</td><td>Add a 12 V → 5 V buck converter for VIN, or check the GND wire between L298N and ESP32.</td></tr>
 <tr><td>Setup page doesn’t open</td><td>Go to <b>192.168.4.1</b> by hand. Turn off mobile data while setting up.</td></tr>
-<tr><td>App can’t find it</td><td>Laptop on the same Wi-Fi? Settings → <b>Find my GIGA</b>. LED blinking slowly means it needs Wi-Fi setup again.</td></tr>
+<tr><td>App can’t find it</td><td>Laptop on the same Wi-Fi? Settings → <b>Find my plant waterer</b>. On a Mac, allow Local Network access when asked. LED blinking slowly means it needs Wi-Fi setup again.</td></tr>
 </table>
 <aside>Change one thing at a time and test again. Most problems are a jumper not pushed fully in, or a wire one pin over from where it should be: compare against the checklist in Step 8.</aside>
 </section>

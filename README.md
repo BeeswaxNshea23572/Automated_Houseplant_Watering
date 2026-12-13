@@ -17,9 +17,9 @@ Two beginner slide decks for the Arduino GIGA R1, plus every sketch they use.
 - **Packing plan:** `docs/packing-plan.html` covers boxing the build: box choice, holes, layout, 12 V to VIN, the longer soil-sensor cable, waterproofing and a shopping list.
 - **Rebuild after editing:** `python3 tools/build_html.py`
 
-## Laptop app (GIGA Waterer dashboard)
+## Laptop app (Plant Waterer dashboard, ESP32 or GIGA)
 
-`app/` is a dashboard for Ubuntu and macOS that talks to the GIGA over your Wi-Fi: live and history charts, correlation plots, a drying model that refits itself, hold-to-pump and reverse controls, feedback that the model learns from, and an alert when pumping doesn't wet the soil. Try it without hardware:
+`app/` is a dashboard for Linux and macOS that finds the plant waterer (ESP32 or GIGA) on your Wi-Fi by itself, can put a new board on your Wi-Fi from the laptop, and shows live and history charts, correlation plots, a drying model that refits itself, hold-to-pump and reverse controls, feedback that the model learns from, and an alert when pumping doesn't wet the soil. Try it without hardware:
 
 ```bash
 cd app && ./run.sh --sim

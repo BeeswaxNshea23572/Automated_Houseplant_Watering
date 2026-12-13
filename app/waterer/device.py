@@ -1,4 +1,4 @@
-"""Talking to the GIGA over Wi-Fi, plus a simulated GIGA for trying the app without hardware.
+"""Talking to the plant waterer (ESP32 or GIGA) over Wi-Fi, plus a simulated one for trying the app without hardware.
 
 Both expose the same async methods: status, events, config, hold, run, stop, reset.
 """
@@ -39,7 +39,7 @@ class DeviceError(Exception):
 
 
 class HttpDevice:
-    """The real GIGA. Every call is a short HTTP GET to the sketch's tiny web server."""
+    """The real board (ESP32 or GIGA). Every call is a short HTTP GET to the sketch's tiny web server."""
 
     def __init__(self, host, key=""):
         self.host = host.strip()
@@ -57,11 +57,11 @@ class HttpDevice:
         try:
             r = await self.client.get(self.base + path, params=params)
         except httpx.HTTPError as e:
-            raise DeviceError(f"can't reach the GIGA at {self.host}: {e.__class__.__name__}") from e
+            raise DeviceError(f"can't reach the plant waterer at {self.host}: {e.__class__.__name__}") from e
         if r.status_code == 403:
-            raise DeviceError("the GIGA refused the key: check the key in Settings matches API_KEY")
+            raise DeviceError("the plant waterer refused the key: check the App key in Settings matches the board's")
         if r.status_code != 200:
-            raise DeviceError(f"GIGA answered {r.status_code}")
+            raise DeviceError(f"the plant waterer answered {r.status_code}")
         return r.json()
 
     async def status(self):
@@ -94,7 +94,7 @@ class HttpDevice:
         return await self._get("/reset")
 
     async def wifi_forget(self):
-        """Wipe the GIGA's saved Wi-Fi; it restarts into setup mode."""
+        """Wipe the board's saved Wi-Fi; it restarts into setup mode."""
         try:
             return await self._get("/wifi", forget=1)
         except DeviceError:

@@ -78,20 +78,20 @@
   <div class="card step">
     <div class="num">2</div>
     <div>
-      <h2>Connect it to your Wi-Fi (use your phone)</h2>
+      <h2>Connect it to your Wi-Fi (phone or computer)</h2>
       <p>About a minute after switching on, the <b>blue light blinks</b>. That means it's ready to be set up.</p>
       <ol>
-        <li>On your phone, open the Wi-Fi list and join this network:
+        <li>On your phone (or your computer), open the Wi-Fi list and join this network:
           <div class="wifi">
             <div><span>Network</span><b>Plant-Waterer-Setup</b></div>
             <div><span>Password</span><b>plantsetup</b></div>
           </div>
           If the phone says "no internet", choose <b>stay connected</b>.</li>
-        <li>The setup page usually opens by itself. If it doesn't, go to <b>http://192.168.3.1</b> in the phone's browser (or <b>http://192.168.4.1</b> if the box has an ESP32 inside)</li>
+        <li>On a phone the setup page usually opens by itself. If it doesn't, go to <b>http://192.168.4.1</b> (ESP32 inside) or <b>http://192.168.3.1</b> (GIGA inside). On a computer with the app running (step 3), the app shows the same form.</li>
         <li>Pick your home Wi-Fi, type its password, and press <b>Save and connect</b>.<br>
           <span class="note">The waterer needs a <b>2.4 GHz</b> network. If your router shows two names, choose the one
           that does <i>not</i> end in "5G".</span></li>
-        <li>The blue light stops blinking once it has joined. Switch your phone back to your home Wi-Fi.</li>
+        <li>The blue light stops blinking once it has joined. Switch your phone or computer back to your home Wi-Fi.</li>
       </ol>
     </div>
   </div>
@@ -99,14 +99,13 @@
   <div class="card step">
     <div class="num">3</div>
     <div>
-      <h2>Start the app on your computer (Mac or Ubuntu Linux)</h2>
+      <h2>Start the app on your computer (Mac or Linux)</h2>
       <ol>
         <li>Copy the <b>giga-waterer</b> folder you were given onto your computer (for example, the Desktop).</li>
-        <li>Open <b>Terminal</b> in the folder <code>giga-waterer/app</code> and run:
-          <pre>./run.sh</pre>
-          The first time it sets itself up (about a minute), then opens the dashboard in your browser.
-          <span class="note">On Ubuntu, if it asks for <code>venv</code>, run <code>sudo apt install python3-venv</code> first.</span></li>
-        <li>The app finds the waterer on your Wi-Fi by itself. The top of the page says <b>GIGA connected</b>.</li>
+        <li><b>Mac:</b> in <code>giga-waterer/app</code>, double-click <b>Plant Waterer.command</b> (the first time: right-click, <b>Open</b>, <b>Open</b>). <b>Linux:</b> open Terminal in that folder and run <code>./run.sh</code>.
+          The first time it sets itself up (about a minute, online), then opens the dashboard in your browser.
+          <span class="note">Needs Python 3: on a Mac from python.org; on Ubuntu <code>sudo apt install python3-venv</code>. If the Mac asks to find devices on your local network, choose <b>Allow</b>.</span></li>
+        <li>The app finds the waterer on your Wi-Fi by itself. The top of the page says <b>ESP32 connected</b> (or <b>GIGA connected</b>). If it's not on your Wi-Fi yet, the app shows how.</li>
         <li>Optional: add a Desktop icon so you never need Terminal again:
           <pre>./run.sh --install-shortcut</pre></li>
       </ol>
@@ -131,8 +130,8 @@
     <h2>What the lights mean</h2>
     <div class="lights">
       <div class="light"><span class="dot blue"></span><div><b>Blue blinking</b><br>Waiting for Wi-Fi setup (step 2). Watering still works.</div></div>
-      <div class="light"><span class="dot red"></span><div><b>Red on</b><br>It watered 3 times and the soil stayed dry, so it stopped. Refill the bag, check the tube, then press <b>Clear stop</b> in the app.</div></div>
-      <div class="light"><span class="dot off"></span><div><b>No blue or red</b><br>All good: connected and watering normally.</div></div>
+      <div class="light"><span class="dot red"></span><div><b>Fast flashing</b> (red on a GIGA)<br>It watered 3 times and the soil stayed dry, so it stopped. Refill the bag, check the tube, then press <b>Clear stop</b> in the app.</div></div>
+      <div class="light"><span class="dot off"></span><div><b>Off</b><br>All good: connected and watering normally.</div></div>
     </div>
   </div>
 
@@ -140,8 +139,8 @@
     <h2>If something's not right</h2>
     <table>
       <tr><td>Blue light starts blinking again after setup</td><td>The Wi-Fi password was probably mistyped. Do step 2 again.</td></tr>
-      <tr><td>The app says it can't find the waterer</td><td>Your computer and the waterer must be on the same home Wi-Fi (not a guest network). Press <b>Find it now</b> in the app.</td></tr>
-      <tr><td>New router, new Wi-Fi password, or moving house</td><td>In the app: <b>Settings → Move the GIGA to a different Wi-Fi</b>, then do step 2. (If the app can't reach it, just switch it on: after about a minute it goes into setup mode by itself.)</td></tr>
+      <tr><td>The app says it can't find the waterer</td><td>Your computer and the waterer must be on the same home Wi-Fi (not a guest network). Press <b>Look for it now</b> in the app.</td></tr>
+      <tr><td>New router, new Wi-Fi password, or moving house</td><td>In the app: <b>Settings → Move the board to a different Wi-Fi</b>, then do step 2. (If the app can't reach it, just switch it on: after about a minute it goes into setup mode by itself.)</td></tr>
       <tr><td>The app asks for a key</td><td>Type <code>plants</code> (unless someone changed it under "Advanced" on the setup page).</td></tr>
       <tr><td>The plant looks too wet or too dry</td><td>Use <b>How's the plant doing?</b> in the app to water more or less (for example +20 %). It learns from these changes.</td></tr>
     </table>

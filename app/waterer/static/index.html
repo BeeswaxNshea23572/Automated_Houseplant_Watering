@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GIGA Waterer</title>
+<title>Plant Waterer</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2c-1.6 2.2-2.4 3.4-2.4 4.4a2.4 2.4 0 0 0 4.8 0c0-1-.8-2.2-2.4-4.4z' fill='%2300767B'/><path d='M16 18v-8' stroke='%233E8E4F' stroke-width='1.8'/><path d='M16 13c1-4 5-6 9-5-1 4-5 6-9 5zM16 15c-1-4-5-6-9-5 1 4 5 6 9 5z' fill='%233E8E4F'/><path d='M8 17h16v3.2H8zM9.5 20.2h13L21 29H11z' fill='%23C2662D'/></svg>">
 <link rel="stylesheet" href="/static/style.css">
 <script src="/plotly.min.js"></script>
@@ -11,7 +11,7 @@
 <body>
 <header>
   <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2c-1.6 2.2-2.4 3.4-2.4 4.4a2.4 2.4 0 0 0 4.8 0c0-1-.8-2.2-2.4-4.4z" fill="var(--accent)"/><path d="M16 18v-8" stroke="var(--leaf)" stroke-width="1.8" stroke-linecap="round"/><path d="M16 13c1-4 5-6 9-5-1 4-5 6-9 5z" fill="var(--leaf)"/><path d="M16 15c-1-4-5-6-9-5 1 4 5 6 9 5z" fill="var(--leaf)"/><rect x="8" y="17" width="16" height="3.2" rx="1" fill="var(--pot)"/><path d="M9.5 20.2h13L21 29H11z" fill="var(--pot)"/></svg>
-  <h1>GIGA Waterer</h1>
+  <h1>Plant Waterer</h1>
   <span id="conn" class="pill">connecting…</span>
   <span id="simBadge" class="pill sim" hidden>simulator</span>
   <span class="grow"></span>
@@ -22,20 +22,39 @@
   <section id="alerts" hidden></section>
 
   <section id="setupCard" class="card setup" hidden>
-    <h2>Connect your plant waterer to Wi-Fi</h2>
+    <h2>Connect your plant waterer</h2>
     <p id="setupStatus" class="hint"></p>
-    <ol class="steps">
-      <li><b>Plug in the waterer.</b> After about a minute its <b>blue light blinks</b>: it's ready to be set up.
-        (If it was set up on another Wi-Fi before, it waits about a minute for that network first.)</li>
-      <li>On your phone or this computer, open the Wi-Fi list and join <b>Plant-Waterer-Setup</b>.
-        Password: <code>plantsetup</code>. If your phone warns "no internet", choose <b>stay connected</b>.</li>
-      <li>The setup page usually opens by itself. If not, open <a href="http://192.168.3.1" target="_blank" rel="noopener"><b>http://192.168.3.1</b></a> (GIGA) or <a href="http://192.168.4.1" target="_blank" rel="noopener"><b>http://192.168.4.1</b></a> (ESP32), pick your home
-        Wi-Fi, type its password and press <b>Save and connect</b>. Use the 2.4 GHz network: if your router shows two
-        names, pick the one <i>not</i> ending in 5G.</li>
-      <li>Reconnect this computer to your home Wi-Fi. This app finds the waterer by itself within a minute;
-        the blue light stops blinking once it's connected.</li>
+
+    <div id="setupForm" class="setupform" hidden>
+      <p><b id="setupFound">Found your plant waterer, waiting for Wi-Fi.</b> Pick the Wi-Fi it should use (your home
+        network) and type its password.</p>
+      <div class="grid2">
+        <label>Wi-Fi network <select id="wNet"></select></label>
+        <label id="wOtherL" hidden>Network name <input id="wOther" type="text" maxlength="32" autocomplete="off"></label>
+        <label>Wi-Fi password <input id="wPass" type="password" maxlength="63" autocomplete="off"></label>
+      </div>
+      <label class="check"><input id="wShow" type="checkbox"> Show password</label>
+      <div class="row"><button id="wSend">Connect the plant waterer</button><span id="wMsg" class="msg"></span></div>
+      <p class="hint">Use the 2.4 GHz network: if your router shows two names, pick the one <i>not</i> ending in 5G.</p>
+    </div>
+
+    <div id="setupSent" class="setupform" hidden>
+      <p><b>Wi-Fi saved.</b> The plant waterer is joining <b id="sentSsid"></b>. Now put this computer back on
+        <b id="sentSsid2"></b> (Wi-Fi menu). This page finds the plant waterer by itself within a minute.</p>
+    </div>
+
+    <ol id="setupSteps" class="steps">
+      <li><b>Plug in the plant waterer and switch it on.</b> If it already knows this Wi-Fi, it shows up here by itself
+        in about a minute: nothing else to do.</li>
+      <li>If it's new, its <b>blue light blinks slowly</b>: it's waiting for Wi-Fi. On <b>this computer</b>, open the
+        Wi-Fi menu and join <b>Plant-Waterer-Setup</b> (password <code>plantsetup</code>). This page then lets you
+        pick your home Wi-Fi.
+        <span class="hint">Or use a phone: join the same network and the setup page opens by itself
+        (or go to 192.168.4.1 on an ESP32, 192.168.3.1 on a GIGA).</span></li>
+      <li>Put this computer back on your home Wi-Fi. The app finds the plant waterer by itself; its blue light
+        stops blinking once it's connected.</li>
     </ol>
-    <div class="row"><button id="setupFind">Find it now</button><span id="setupMsg" class="msg"></span></div>
+    <div class="row"><button id="setupFind" class="ghost">Look for it now</button><span id="setupMsg" class="msg"></span></div>
   </section>
 
   <section class="hero">
@@ -105,7 +124,7 @@
 
     <div class="card">
       <h2>Watering settings</h2>
-      <p class="hint">The GIGA waters when the soil reading has stayed above <b>Dry at</b> for the <b>dry period</b>,
+      <p class="hint">The plant waterer waters when the soil reading has stayed above <b>Dry at</b> for the <b>dry period</b>,
         then pumps for the <b>pump time</b>. It keeps working even when this app is closed.</p>
       <div class="grid2">
         <label>Dry at (reading) <input id="cDry" type="number" min="100" max="1023"></label>
@@ -169,7 +188,7 @@
     <div id="stChecks" class="checks"></div>
     <div id="stMon" class="monitor"><table><thead><tr><th>time</th><th>soil raw</th><th>soil avg</th><th>moisture</th>
       <th>temp °C</th><th>humidity %</th><th>state</th><th>Wi-Fi dBm</th></tr></thead><tbody id="stBody"></tbody></table></div>
-    <p class="hint">Readings straight from the GIGA once a second, like the Arduino Serial Monitor. Things to try: lift the soil
+    <p class="hint">Readings straight from the board once a second, like the Arduino Serial Monitor. Things to try: lift the soil
       sensor into the air (raw goes up toward your "in air" number), dip it in a glass of water (raw drops toward your "in
       water" number), breathe gently on the DHT22 (humidity jumps, then settles).</p>
   </section>
@@ -212,22 +231,22 @@
     <div class="head"><h2>Changes and results</h2><span id="prefText" class="hint"></span></div>
     <div class="tablewrap"><table id="adjTable"><thead><tr><th>When</th><th>Change</th><th>By</th><th>Before → after</th><th>Auto check</th><th>Your verdict</th></tr></thead><tbody></tbody></table></div>
   </section>
-  <footer><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M7 20h10M10 20c5.5-2.5.8-6.4 3-10M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8zM14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg> The GIGA keeps watering even when this app is closed.</footer>
+  <footer><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M7 20h10M10 20c5.5-2.5.8-6.4 3-10M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8zM14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg> The plant waterer keeps watering even when this app is closed.</footer>
 </main>
 
 <dialog id="settings">
   <form method="dialog" id="settingsForm">
     <h2>Settings</h2>
-    <fieldset><legend>GIGA connection</legend>
-      <p class="hint">The app finds the GIGA on your network by itself. Type an address only if that doesn't work.</p>
-      <label class="full">Address (IP shown in the Serial Monitor) <input id="sHost" placeholder="e.g. 192.168.1.57"></label>
-      <div class="row"><button type="button" id="scan" class="ghost">Find my GIGA</button><span id="scanMsg" class="msg"></span></div>
+    <fieldset><legend>Plant waterer connection</legend>
+      <p class="hint">The app finds the plant waterer on your network by itself (as plantwaterer.local, or by scanning). Type an address only if that doesn't work.</p>
+      <label class="full">Address (found by itself; or type its IP) <input id="sHost" placeholder="e.g. 192.168.1.57"></label>
+      <div class="row"><button type="button" id="scan" class="ghost">Find my plant waterer</button><span id="scanMsg" class="msg"></span></div>
       <label class="full">Key (the "App key" from the setup page: plants, unless you changed it) <input id="sKey"></label>
-      <label class="check"><input id="sAutoFind" type="checkbox"> Find the GIGA automatically if its address changes</label>
+      <label class="check"><input id="sAutoFind" type="checkbox"> Find the plant waterer automatically if its address changes</label>
       <p class="hint" id="sWifiNow"></p>
       <button type="button" id="wifiForget" class="ghost">Move the board to a different Wi-Fi (or prepare it as a gift)</button>
-      <p class="hint">This wipes the Wi-Fi saved on the GIGA. It restarts with the blue light blinking, ready for the
-        setup steps (join <b>Plant-Waterer-Setup</b>, open 192.168.3.1 on a GIGA or 192.168.4.1 on an ESP32). Watering keeps working meanwhile.</p>
+      <p class="hint">This wipes the Wi-Fi saved on the board. It restarts with the blue light blinking, ready for the
+        setup steps at the top of this page (join <b>Plant-Waterer-Setup</b> on this computer or a phone). Watering keeps working meanwhile.</p>
     </fieldset>
     <fieldset><legend>Soil sensor calibration</legend>
       <div class="grid3">

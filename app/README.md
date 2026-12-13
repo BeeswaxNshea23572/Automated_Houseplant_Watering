@@ -1,98 +1,80 @@
-# GIGA Waterer: the laptop app
+# Plant Waterer: the laptop app
 
-A dashboard that runs on your laptop (Ubuntu or macOS), talks to the GIGA over your home Wi-Fi, and:
+A dashboard that runs on your laptop (**Linux or macOS**), talks to the plant waterer (the **ESP32** or the **GIGA** version) over your home Wi-Fi, and:
 
+- **finds the plant waterer by itself** as soon as it starts, and walks you through putting a new one on your Wi-Fi
 - records soil moisture, temperature and humidity (keeps at most 90 days, then deletes the oldest)
 - draws live charts, history, and correlation plots between all of them
 - fits a model of how fast the soil dries from temperature, humidity and time of year, refits it every few hours, and shows it as charts and an equation
 - sets the watering: how long the soil may stay dry, then how long to pump
 - has a **Hold to pump** button (pumps only while held) and a **direction** switch (forward / reverse)
 - takes feedback ("water 20 % more", "water 10 % less often"), records whether each change worked, and feeds that into its recommendations
-- **warns you if pumping doesn't make the soil wetter** (empty bag, tube out of the pot, pump not running), plus alerts if the GIGA gives up after its maximum tries or goes offline
+- **warns you if pumping doesn't make the soil wetter** (empty bag, tube out of the pot, pump not running), plus alerts if the plant waterer gives up after its maximum tries or goes offline
 
-The GIGA does the actual watering on its own. If the laptop is off or asleep, the plant still gets watered with the last settings the app sent.
+The plant waterer does the actual watering on its own. If the laptop is off or asleep, the plant still gets watered with the last settings the app sent.
 
-## 1. Try it without hardware
+## 1. Start it
 
-```bash
-cd app
-./run.sh --sim
-```
+The whole `app` folder is portable: copy it (or the downloaded zip) anywhere, on Linux or a Mac.
 
-The browser opens on http://localhost:8765 with a simulated GIGA and 30 days of made-up history, running 60× faster than real time. To test the "soil didn't get wetter" alert: **Settings → Simulator → Pretend the water bag is empty**, then press **Run**. About 30 seconds later (30 simulated minutes) the alert appears.
-
-The simulator uses its own database, which it wipes on each start. Your real data is never touched.
-
-## 2. Install
-
-**Ubuntu / Pop!_OS**
-
-```bash
-sudo apt install python3 python3-venv
-```
-
-**macOS:** Python 3.10 or newer from python.org or `brew install python`.
-
-The first `./run.sh` creates `app/.venv` and installs FastAPI, numpy and Plotly into it. Nothing is installed system-wide.
-
-## 3. Put the GIGA on your Wi-Fi
-
-**From your phone (no code editing):** upload the sketch once with `bash app/setup-giga.sh --gift` (or plain Arduino IDE upload with no `arduino_secrets.h`). With no Wi-Fi saved, the GIGA makes its own network:
-
-1. About a minute after power-on the **blue light blinks**.
-2. Join the Wi-Fi **Plant-Waterer-Setup** (password `plantsetup`) from a phone or laptop.
-3. Open **http://192.168.3.1**, pick your home Wi-Fi (2.4 GHz, not the one ending in 5G), type its password, press **Save and connect**.
-4. The GIGA saves it in its flash memory (it survives power cuts and re-uploads), restarts, and joins. The app finds it by itself.
-
-If it can't join (wrong password, new router), it goes back into setup mode after about a minute. To move it to another network on purpose: app **Settings → Move the GIGA to a different Wi-Fi**.
-
-**From this laptop by USB (bakes your Wi-Fi into the sketch):**
-
-**Easiest:** plug the GIGA into the laptop by USB and run one script. It asks for your Wi-Fi name and password, uploads the sketch, finds the GIGA's address, tests it over Wi-Fi, and opens the dashboard already connected:
-
-```bash
-bash app/setup-giga.sh
-```
-
-(`bash app/setup-giga.sh --no-upload` skips the upload and just connects.) The manual steps are below if you prefer.
-
-
-1. In `sketches/plant_watering_wifi/`, copy `arduino_secrets.example.h` to `arduino_secrets.h`.
-2. Fill in your Wi-Fi name, password, and a key of your choice (`API_KEY`). That file is in `.gitignore`, so it is never committed.
-   The GIGA only joins **2.4 GHz** networks.
-3. Open `plant_watering_wifi.ino` in the Arduino IDE (board **Arduino Giga R1**, library **DHT sensor library** by Adafruit) and upload it.
-4. Open the Serial Monitor at 115200. It prints `Connected. Open the app and use this address: 192.168.x.y`.
-5. **Recommended:** in your router's settings, give the GIGA a fixed address (often called "DHCP reservation" or "static lease") so the address never changes.
-
-The wiring is the same as the build deck. The Wi-Fi sketch replaces `plant_watering.ino`.
-
-## 4. Connect the app
+**Linux (Ubuntu, Pop!_OS, Debian):** once, `sudo apt install python3 python3-venv`. Then:
 
 ```bash
 cd app
 ./run.sh
 ```
 
-Open **Settings**, enter the GIGA's address and your `API_KEY` (or press **Find my GIGA** to scan your network), and enter your soil calibration (in air / in water). Press **Save**. The header pill turns green when it's connected.
+**macOS:** once, install Python 3 from https://www.python.org/downloads/ (or `brew install python`). Then either double-click **`Plant Waterer.command`** in the `app` folder (the first time: right-click it, **Open**, **Open**), or run `./run.sh` in Terminal.
 
-Options: `./run.sh --port 9000`, `./run.sh --no-browser`, `./run.sh --host 0.0.0.0` (lets your phone on the same Wi-Fi open the dashboard), `./run.sh --data /some/folder`.
+The first start takes about a minute and needs internet: it makes a private Python environment in `app/.venv` (nothing is installed system-wide). Later starts are quick and work offline. If you copy the folder to another computer, it rebuilds `.venv` by itself.
 
-Your data lives in `~/.giga-waterer/waterer.db` (SQLite). **Settings → Download all readings** gives a CSV.
+`./run.sh --install-shortcut` adds a **Plant Waterer** icon to the Desktop (and the app menu on Linux). Starting it twice just opens the one already running. If port 8765 is busy, it uses the next free one.
+
+## 2. Connect the plant waterer
+
+The browser opens on the dashboard. If the board isn't connected yet, a **Connect your plant waterer** card at the top shows where things stand:
+
+- **It's already on your Wi-Fi:** nothing to do. The app finds it within a few seconds, first by name (`plantwaterer.local`, ESP32), then by scanning your network. The header pill says **ESP32 connected** (or **GIGA connected**).
+- **It's new, or on a different Wi-Fi** (its blue light blinks slowly): on **this computer**, join the Wi-Fi **Plant-Waterer-Setup** (password `plantsetup`). The card turns into a form listing the networks the plant waterer can see: pick your home Wi-Fi (the 2.4 GHz one, not the name ending in 5G), type its password, press **Connect the plant waterer**. Then put the computer back on your home Wi-Fi; the app finds the board by itself within a minute.
+- **Or from a phone:** join Plant-Waterer-Setup on the phone; the setup page opens by itself (or go to **http://192.168.4.1** on an ESP32, **http://192.168.3.1** on a GIGA).
+
+The Wi-Fi details are saved on the board and survive power cuts and new uploads. If it can't join (wrong password, new router), it goes back to setup mode by itself after about a minute. To move it to another network on purpose: **Settings → Move the board to a different Wi-Fi**.
+
+**macOS:** the first time, macOS may ask whether Terminal (or Python) may "find devices on your local network". Choose **Allow**, or the app can't reach the plant waterer. (Changed your mind? System Settings → Privacy & Security → Local Network.)
+
+Options: `./run.sh --sim` (try it with a simulated board and 30 days of made-up history, no hardware), `./run.sh --port 9000`, `./run.sh --no-browser`, `./run.sh --host 0.0.0.0` (lets your phone on the same Wi-Fi open the dashboard), `./run.sh --data /some/folder`.
+
+Your data lives in `~/.giga-waterer/waterer.db` (SQLite). **Settings → Download all readings** gives a CSV. The simulator uses its own database, wiped on each start; your real data is never touched. To test the "soil didn't get wetter" alert in the simulator: **Settings → Simulator → Pretend the water bag is empty**, then press **Run**; about 30 seconds later the alert appears.
+
+## 3. Uploading the sketch
+
+Plug the board into the laptop by USB and run one script. It installs the Arduino tools and libraries the first time, compiles, uploads, then connects the app:
+
+```bash
+bash app/setup-giga.sh --esp32     # ESP32 (add --gift to leave your Wi-Fi out)
+bash app/setup-giga.sh             # GIGA
+```
+
+It asks for your Wi-Fi name and password and bakes them into the upload; with `--gift` it doesn't, and the board starts in setup mode (section 2). `--no-upload` skips the upload and just connects.
+
+**Manually, in the Arduino IDE:** open `sketches/plant_watering_esp32` (board **ESP32 Dev Module**, core **esp32 by Espressif Systems**) or `sketches/plant_watering_wifi` (board **Arduino Giga R1**), install the **DHT sensor library** by Adafruit, and upload. With no `arduino_secrets.h` the board starts in setup mode; to bake Wi-Fi in instead, copy `arduino_secrets.example.h` to `arduino_secrets.h` and fill it in (that file is in `.gitignore`, so it's never committed). Both boards only join **2.4 GHz** networks.
+
+**Recommended:** in your router's settings, give the board a fixed address ("DHCP reservation"), so it never changes.
 
 ## Giving it as a gift
 
-1. Plug the GIGA into your laptop and run `bash app/setup-giga.sh --gift`. It uploads a build with **no Wi-Fi details inside** (your password isn't given away) and, if the app is running, wipes any Wi-Fi saved on the GIGA.
+1. Plug the board into your laptop and run `bash app/setup-giga.sh --esp32 --gift` (or `--gift` alone for a GIGA). It uploads a build with **no Wi-Fi details inside** (your password isn't given away) and, if the app is running, wipes any Wi-Fi saved on the board.
 2. Print **`docs/gift-quickstart.html`** and put it in the box. It walks the new owner through the phone setup, starting the app, and the lights.
 3. Give them the `giga-waterer` folder (USB stick or the zip). They run `./run.sh` in `giga-waterer/app`, and optionally `./run.sh --install-shortcut` for a Desktop icon (Ubuntu and Mac).
 
 ## Using an ESP32 instead of the GIGA
 
-`sketches/plant_watering_esp32` answers the app exactly like the GIGA sketch, so nothing in the app changes.
+`sketches/plant_watering_esp32` answers the app exactly like the GIGA sketch, and the app treats both the same.
 
 - Wiring: soil AOUT → **GPIO34**, DHT22 → **GPIO4**, L298N IN1 → **GPIO25**, IN2 → **GPIO26**, sensors on **3V3**/GND. Power the ESP32's **VIN from the L298N's 5V screw** (5V-enable jumper on) — **never 12 V**. Slides 37–40 of the build deck show it.
 - Upload and connect: `bash app/setup-giga.sh --esp32` (add `--gift` for a gift build). This installs the "esp32 by Espressif Systems" core if needed. If the upload hangs at "Connecting…", hold the BOOT button.
 - Wi-Fi from a phone: join **Plant-Waterer-Setup** (password `plantsetup`); the setup page pops up by itself, or open **http://192.168.4.1**. Choose the 2.4 GHz network.
-- On your Wi-Fi the board is **plantwaterer.local**; the app looks for that name first, then scans.
+- On your Wi-Fi the board is **plantwaterer.local**; the app looks for that name first (with its own mDNS lookup, so it works on Linux without Avahi), then scans.
 - Readings are scaled to 0–1023, but re-check the in-air/in-water numbers with the Sensor test and record new baselines.
 
 ## Baselines, hand watering and the sensor test
@@ -105,14 +87,14 @@ Your data lives in `~/.giga-waterer/waterer.db` (SQLite). **Settings → Downloa
 
 | Part | Where | What it does |
 |---|---|---|
-| GIGA sketch | `sketches/plant_watering_wifi` | Reads sensors, waters on its own, serves a small HTTP API on port 80 |
-| Service | `waterer/service.py` | Polls the GIGA every 3 s, saves a reading each minute, checks every watering, refits the model |
+| Board sketch | `sketches/plant_watering_esp32` or `sketches/plant_watering_wifi` (GIGA) | Reads sensors, waters on its own, serves a small HTTP API on port 80; in setup mode, a Wi-Fi setup page and `/status` with the networks it can see |
+| Service | `waterer/service.py` | Finds the board (mDNS name, network scan, or setup mode), polls it every 3 s, saves a reading each minute, checks every watering, refits the model |
 | Model | `waterer/model.py` | Ridge regression of drying rate on temperature, humidity, season and soil level; pump response; learning from your feedback |
 | Web app | `waterer/server.py`, `waterer/static/` | The dashboard |
 
-### Safety on the GIGA
+### Safety on the board
 
-- **Hold to pump** sends a message every 250 ms while held. The GIGA stops the pump 0.7 s after the last one, so a dropped Wi-Fi connection or closed tab can't leave it running. One press can last at most 60 s.
+- **Hold to pump** sends a message every 250 ms while held. The board stops the pump 0.7 s after the last one, so a dropped Wi-Fi connection or closed tab can't leave it running. One press can last at most 60 s.
 - A timed run is capped at 120 s.
 - Automatic watering won't run above the max temperature, and gives up after the max tries in a row (red LED and an alert). **Clear stop** resets it.
 
@@ -125,7 +107,7 @@ After every forward run of 3 s or more, the app waits the **check time** (defaul
 - **Amount +x %** makes the pump time x % longer.
 - **Frequency +x %** shortens the dry period. If that is already 0, it raises the "dry at" threshold toward wetter soil instead.
 - After the judging period (default 7 days), each change is scored automatically by how much of the time the soil stayed between the wet target and the dry threshold. You can override that with **Worked** / **Didn't work**. Your verdicts count twice as much as the automatic ones.
-- The recommendation (pump time, dry period) comes from the fitted drying rate, the measured pump response and what your feedback says you prefer. **Apply recommendation** sends it to the GIGA, or turn on auto-apply in Settings.
+- The recommendation (pump time, dry period) comes from the fitted drying rate, the measured pump response and what your feedback says you prefer. **Apply recommendation** sends it to the board, or turn on auto-apply in Settings.
 - The time-of-year terms are held near zero until there is close to a year of data. With only 90 days kept, the model can't see a full year, so it learns the season slowly from refit to refit (each refit is saved in the model history chart).
 
 ## Troubleshooting
@@ -133,7 +115,7 @@ After every forward run of 3 s or more, the app waits the **check time** (defaul
 | Symptom | Fix |
 |---|---|
 | `python3 -m venv` fails on Ubuntu | `sudo apt install python3-venv`, delete `app/.venv`, run again |
-| Header says "offline" | Check the GIGA's Serial Monitor for its address. Laptop and GIGA must be on the same network (not a guest network) |
+| Header says "offline" | Is the board on, and its blue light not blinking? (Blinking slowly = it needs Wi-Fi setup, section 2.) Laptop and board must be on the same network (not a guest network) |
 | "wrong key" | The key in Settings must match `API_KEY` in `arduino_secrets.h` |
-| Find my GIGA finds nothing | Some routers block devices from seeing each other ("AP isolation"). Turn it off or type the address |
+| Find my plant waterer finds nothing | Some routers block devices from seeing each other ("AP isolation"). Turn it off or type the address |
 | No desktop pop-ups on Linux | `sudo apt install libnotify-bin` |

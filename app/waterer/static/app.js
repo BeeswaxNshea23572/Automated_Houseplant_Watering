@@ -1,4 +1,4 @@
-// GIGA Waterer dashboard
+// Plant Waterer dashboard (ESP32 or GIGA)
 "use strict";
 
 const $ = (id) => document.getElementById(id);
@@ -96,7 +96,7 @@ async function refreshLive() {
   renderBaselines(j.calib, j.controller);
   $("simBadge").hidden = !j.sim;
   const conn = $("conn");
-  conn.textContent = j.connected ? "GIGA connected" : (j.error || "not connected");
+  conn.textContent = j.connected ? (j.sim ? "Simulator running" : `${j.board === "esp32" ? "ESP32" : "GIGA"} connected`) : (j.error || "not connected");
   conn.className = "pill " + (j.connected ? "ok" : "bad");
   conn.title = j.error || "";
 
@@ -221,7 +221,7 @@ function fillCtrlOnce(c) { if (!ctrlFilled) { fillCtrl(c); ctrlFilled = true; } 
 async function saveCtrl() {
   const controller = { dry: +$("cDry").value, hold_min: +$("cHold").value, pump_s: +$("cPump").value, soak_min: +$("cSoak").value,
     max_temp: +$("cTemp").value, max_tries: +$("cTries").value, speed: +$("cSpeed").value, auto: $("cAuto").checked };
-  try { const j = await api("/api/settings", { controller }); fillCtrl(j.settings.controller); msg($("ctrlMsg"), "Saved; sent to the GIGA."); }
+  try { const j = await api("/api/settings", { controller }); fillCtrl(j.settings.controller); msg($("ctrlMsg"), "Saved; sent to the plant waterer."); }
   catch (e) { msg($("ctrlMsg"), e.message, true); }
 }
 
@@ -422,19 +422,58 @@ function renderSetup(j) {
   const show = !j.sim && !j.connected;
   $("setupCard").hidden = !show;
   if (!show) return;
-  $("setupStatus").textContent = j.configured
-    ? `Can't reach the waterer at ${j.host} right now${j.finding ? "; looking for it on your network…" : "."} ` +
-      "If it's new to this Wi-Fi, or the Wi-Fi name or password changed, follow these steps."
-    : (j.error || "Looking for the waterer on your network…") + " If this is the first time, follow these steps.";
+  const ap = j.setup_ap, sent = j.wifi_sent;
+  $("setupForm").hidden = !ap;
+  $("setupSent").hidden = !(sent && !ap);
+  $("setupSteps").hidden = !!(ap || sent);
+  if (ap) {
+    $("setupFound").textContent = `Found your plant waterer (${ap.board === "giga" ? "GIGA" : "ESP32"}), waiting for Wi-Fi.`;
+    const sel = $("wNet"), keep = sel.value;
+    const names = ap.networks.map((n) => n.ssid);
+    const sig = (r) => (r > -60 ? "strong" : r > -75 ? "ok" : "weak");
+    const want = ap.networks.map((n) => `${n.ssid}|${sig(n.rssi)}`).join("\n");
+    if (sel.dataset.list !== want) {             // only rebuild when the list changes, so typing isn't lost
+      sel.innerHTML = "";
+      for (const n of ap.networks) sel.add(new Option(`${n.ssid} (${sig(n.rssi)})${/5g/i.test(n.ssid) ? " – 5 GHz, won't work" : ""}`, n.ssid));
+      sel.add(new Option("Other (type its name)…", ""));
+      sel.dataset.list = want;
+      if (names.includes(keep)) sel.value = keep;
+      else { const best = ap.networks.find((n) => !/5g/i.test(n.ssid)); sel.value = best ? best.ssid : ""; }
+      $("wOtherL").hidden = sel.value !== "";
+    }
+    $("setupStatus").textContent = "This computer is on the plant waterer's setup network.";
+  } else if (sent) {
+    $("sentSsid").textContent = $("sentSsid2").textContent = sent.ssid;
+    $("setupStatus").textContent = j.error || "Looking for the plant waterer…";
+  } else {
+    $("setupStatus").textContent = j.configured
+      ? `Can't reach the plant waterer at ${j.host} right now${j.finding ? "; looking for it on your network…" : "."} ` +
+        "If it's new to this Wi-Fi, or the Wi-Fi name or password changed, follow these steps."
+      : (j.finding ? "Looking for your plant waterer on this network… " : (j.error || "") + " ") +
+        "If this is the first time, follow these steps.";
+  }
+}
+async function sendWifi() {
+  const ssid = $("wNet").value || $("wOther").value.trim();
+  if (!ssid) return msg($("wMsg"), "Choose your Wi-Fi network, or type its name.", true);
+  msg($("wMsg"), "Sending…");
+  try {
+    await api("/api/device_wifi", { ssid, password: $("wPass").value });
+    $("wPass").value = "";
+    msg($("wMsg"), "");
+    refreshLive();
+  } catch (e) { msg($("wMsg"), e.message, true); }
 }
 async function setupFind() {
-  msg($("setupMsg"), "Looking on your network (up to 10 s)…");
+  msg($("setupMsg"), "Looking (up to 15 s)…");
   try {
     const j = await api("/api/scan");
     const good = j.found.find((f) => f.key_ok);
-    if (good) { await api("/api/settings", { device_host: good.host }); msg($("setupMsg"), `Found it at ${good.host}. Connecting…`); refreshAll(); }
-    else if (j.found.length) msg($("setupMsg"), `Found a waterer at ${j.found[0].host}, but its key is different. Open Settings and type the App key you chose.`, true);
-    else msg($("setupMsg"), `Not found on ${j.ip || "this network"} yet. Is this computer back on your home Wi-Fi, and has the blue light stopped blinking?`, true);
+    if (j.setup) msg($("setupMsg"), "Found it in setup mode: pick your Wi-Fi above.");
+    else if (good) { msg($("setupMsg"), `Found it at ${good.host}. Connecting…`); }
+    else if (j.found.length) msg($("setupMsg"), `Found a plant waterer at ${j.found[0].host}, but its key is different. Open Settings and type the App key you chose.`, true);
+    else msg($("setupMsg"), `Not found on ${j.ip || "this network"} yet. If its blue light blinks slowly, join Plant-Waterer-Setup on this computer (step 2).`, true);
+    refreshAll();
   } catch (e) { msg($("setupMsg"), e.message, true); }
 }
 
@@ -506,7 +545,7 @@ function checkSensors(st, c) {
 async function stTick() {
   let j;
   try { j = await api("/api/sensors"); } catch (e) {
-    $("stChecks").innerHTML = `<div class="check-item bad"><b>✗ GIGA</b>${e.message}</div>`; return;
+    $("stChecks").innerHTML = `<div class="check-item bad"><b>✗ Plant waterer</b>${e.message}</div>`; return;
   }
   const st = j.status, c = j.calib;
   const t = new Date(j.ts * 1000).toLocaleTimeString([], { hour12: false }) + "." + String(Math.floor((j.ts % 1) * 1000)).padStart(3, "0");
@@ -535,7 +574,7 @@ async function openSettings() {
   $("sEval").value = s.eval_days; $("sAutoApply").checked = s.auto_apply;
   $("sDrySoil").value = s.dry_soil; $("sWetSoil").value = s.wet_soil; $("sAutoFind").checked = s.auto_find;
   const st = LIVE && LIVE.status;
-  $("sWifiNow").textContent = LIVE && LIVE.connected && st && st.wifi ? `The GIGA is on the Wi-Fi network "${st.wifi}".` : "";
+  $("sWifiNow").textContent = LIVE && LIVE.connected && st && st.wifi ? `The plant waterer is on the Wi-Fi network "${st.wifi}".` : "";
   $("simBox").hidden = !j.sim;
   msg($("sMsg"), ""); msg($("scanMsg"), "");
   $("settings").showModal();
@@ -552,7 +591,7 @@ async function scanNet() {
   msg($("scanMsg"), "Looking on your network (up to 10 s)…");
   try {
     const j = await api("/api/scan");
-    if (!j.found.length) return msg($("scanMsg"), `Nothing found on ${j.ip || "this network"}. Is the GIGA on and connected? Check the Serial Monitor for its address.`, true);
+    if (!j.found.length) return msg($("scanMsg"), `Nothing found on ${j.ip || "this network"}. Is the plant waterer switched on and its blue light not blinking? If it blinks, use the setup steps at the top of the page.`, true);
     const f = j.found[0];
     $("sHost").value = f.host;
     msg($("scanMsg"), `Found it at ${f.host}${f.key_ok ? "" : " — but the key doesn't match"}. Press Save.`, !f.key_ok);
@@ -570,6 +609,9 @@ function wire() {
   $("saveSettings").onclick = saveSettings;
   $("scan").onclick = scanNet;
   $("setupFind").onclick = setupFind;
+  $("wSend").onclick = sendWifi;
+  $("wNet").onchange = () => { $("wOtherL").hidden = $("wNet").value !== ""; };
+  $("wShow").onchange = () => { $("wPass").type = $("wShow").checked ? "text" : "password"; };
   $("recDry").onclick = () => record("dry_soil");
   $("recWet").onclick = () => { stopCountdown(); record("wet_soil"); };
   $("handWater").onclick = handWatered;
@@ -585,8 +627,8 @@ function wire() {
     try { await navigator.clipboard.writeText(text); $("stCopy").textContent = "Copied"; setTimeout(() => { $("stCopy").textContent = "Copy"; }, 1500); } catch (e) { /* clipboard blocked */ }
   };
   $("wifiForget").onclick = async () => {
-    if (!confirm("Wipe the Wi-Fi saved on the GIGA?\n\nIt restarts with the blue light blinking. Then join \"Plant-Waterer-Setup\" (password plantsetup) and open http://192.168.3.1 (GIGA) or http://192.168.4.1 (ESP32) to pick a network.")) return;
-    try { await api("/api/wifi/forget", {}); msg($("sMsg"), "Done. The GIGA is restarting into setup mode (blue light blinks)."); }
+    if (!confirm("Wipe the Wi-Fi saved on the plant waterer?\n\nIt restarts with the blue light blinking. Then join \"Plant-Waterer-Setup\" (password plantsetup) on this computer or a phone, and pick a network.")) return;
+    try { await api("/api/wifi/forget", {}); msg($("sMsg"), "Done. The plant waterer is restarting into setup mode (blue light blinks)."); }
     catch (e) { msg($("sMsg"), e.message, true); }
   };
   $("browserNotify").onclick = async () => {

@@ -43,7 +43,7 @@
 #define API_KEY "plants"
 #endif
 
-const char* FW = "giga-waterer/esp32-1.0";   // "giga-waterer" lets the app recognise it
+const char* FW = "giga-waterer/esp32-1.1";   // "giga-waterer" lets the app recognise it
 const char* HOSTNAME = "plantwaterer";        // http://plantwaterer.local
 
 // ---- Pins ----
@@ -106,6 +106,7 @@ const char* AP_PASS = "plantsetup";
 bool setupMode = false, everConnected = false, mdnsOn = false;
 unsigned long wifiStart = 0, lostSince = 0, setupSince = 0;
 String apOptions;          // <option>s for the setup page, from the last scan
+String apJson;             // the same networks as JSON, for the laptop app
 
 // ---------------------------------------------------------------- pump
 // IN1 is always driven by PWM (0 = off), so it never switches between PWM and digital.
@@ -292,6 +293,7 @@ void startSetupMode() {
   WiFi.disconnect(true);
   WiFi.mode(WIFI_AP_STA);
   apOptions = "";
+  apJson = "";
   int n = WiFi.scanNetworks();
   for (int i = 0; i < n && i < 40; i++) {
     String name = WiFi.SSID(i);
@@ -300,6 +302,7 @@ void startSetupMode() {
     if (apOptions.indexOf(opt) >= 0) continue;                 // same name on two channels
     int rssi = WiFi.RSSI(i);
     apOptions += opt + (rssi > -60 ? " (strong)" : rssi > -75 ? " (ok)" : " (weak)") + "</option>";
+    apJson += String(apJson.length() ? "," : "") + "{\"ssid\":\"" + jsonEsc(name) + "\",\"rssi\":" + String(rssi) + "}";
   }
   WiFi.scanDelete();
   WiFi.softAP(AP_NAME, AP_PASS);
@@ -502,6 +505,8 @@ void handleRequest() {
         delay(1500);
         restart();
       }
+    } else if (path == "/status") {         // lets the laptop app see it's waiting for Wi-Fi
+      sendJson(200, String("{\"fw\":\"") + FW + "\",\"board\":\"esp32\",\"setup\":true,\"networks\":[" + apJson + "]}");
     } else if (path == "/favicon.ico") {
       server.send(404, "text/plain", "");
     } else {
