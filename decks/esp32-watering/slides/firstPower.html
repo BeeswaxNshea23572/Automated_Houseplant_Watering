@@ -1,13 +1,13 @@
 <section id="firstPower">
 <div class="prog"></div><div class="progbar" style="width:1294px"></div>
-<p class="eyebrow">Step 14 of 18 · Power up · first time on 12 V</p>
-<h2>First power-up on the 12 V adapter</h2>
+<p class="eyebrow">Step 14 of 18 · Power up · 12 V only, from now on</p>
+<h2>Switch to the 12 V adapter alone</h2>
 <div class="row" style="gap:56px;margin-top:16px">
 <div class="grow stack">
 <ol class="steps">
-<li><b>Unplug the USB cable.</b> Put the pump’s outlet tube in a cup, and its inlet in water.</li>
+<li><b>Unplug the 12 V adapter and the USB cable.</b> Put the pump’s outlet tube in a cup, and its inlet in water.</li>
 <li>Move the red VIN wire from <span class="tt">3e</span> back to <span class="tt">8e</span> (black back to <span class="tt">9e</span> if it moved too).</li>
-<li>Plug in the 12 V adapter. Both red power LEDs light, and the ESP32’s blue LED <b>blinks slowly</b>: it’s running and waiting for Wi-Fi.</li>
+<li>Plug in the 12 V adapter. Both red power LEDs light. The ESP32’s blue LED <b>blinks slowly</b> (waiting for Wi-Fi setup) or stays off (it already knows your Wi-Fi): the app finds it either way.</li>
 <li>After a minute, touch the L298N’s heatsink and the small black regulator by its screws. <b>Warm is fine. Too hot to hold: unplug.</b></li>
 <li>The pump may run a few seconds by itself: with its sensor in the air the board thinks the soil is dry. That’s expected.</li>
 </ol>
@@ -19,5 +19,5 @@
 <p class="note"><b>Resets when the pump starts?</b> The blue LED starts its slow blink again each time. See Step 18.</p>
 </div>
 </div>
-<aside>From now on the rule is simple. Before USB: adapter out, red VIN wire to 3e. After USB: red wire back to 8e, then the adapter. ESP32 dark on the adapter? The wire is still in 3e.</aside>
+<aside>This is how it runs for good: the 12 V adapter alone, and the app finds it over Wi-Fi. Back to USB testing? Repeat Step 13’s setup. ESP32 dark on the adapter? The VIN wire is still in 3e.</aside>
 </section>

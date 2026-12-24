@@ -32,6 +32,8 @@ The first start takes about a minute and needs internet: it makes a private Pyth
 
 ## 2. Connect the plant waterer
 
+Everyday use is just this: **plug in the plant waterer's 12 V adapter and start the app.** No USB cable, nothing to install on the board.
+
 The browser opens on the dashboard. If the board isn't connected yet, a **Connect your plant waterer** card at the top shows where things stand:
 
 - **It's already on your Wi-Fi:** nothing to do. The app finds it within a few seconds, first by name (`plantwaterer.local`, ESP32), then by scanning your network. The header pill says **ESP32 connected** (or **GIGA connected**).
@@ -46,7 +48,15 @@ Options: `./run.sh --sim` (try it with a simulated board and 30 days of made-up 
 
 Your data lives in `~/.giga-waterer/waterer.db` (SQLite). **Settings → Download all readings** gives a CSV. The simulator uses its own database, wiped on each start; your real data is never touched. To test the "soil didn't get wetter" alert in the simulator: **Settings → Simulator → Pretend the water bag is empty**, then press **Run**; about 30 seconds later the alert appears.
 
-## 3. Uploading the sketch
+## 3. Uploading the sketch (USB, for testing)
+
+**ESP32: get the power right before plugging in USB.** The board normally runs on the L298N's 5 V, so USB must not feed VIN at the same time:
+
+1. Unplug the 12 V adapter.
+2. Move the red VIN wire from **8e** to **3e**, an empty strip. The black stays on GND. (Red and black in one plug? Move the plug to 3e/4e and add a black jumper **4c → 9c** once, so the black still reaches GND.)
+3. Plug in USB. The 12 V adapter can now go back in, to run the pump while you test.
+
+When you're done testing: adapter out, USB out, VIN wire back to 8e, adapter in. From then on it runs on the 12 V adapter alone. The build deck's Step 13 shows this.
 
 Plug the board into the laptop by USB and run one script. It installs the Arduino tools and libraries the first time, compiles, uploads, then connects the app:
 
@@ -55,7 +65,7 @@ bash app/setup-giga.sh --esp32     # ESP32 (add --gift to leave your Wi-Fi out)
 bash app/setup-giga.sh             # GIGA
 ```
 
-It asks for your Wi-Fi name and password and bakes them into the upload; with `--gift` it doesn't, and the board starts in setup mode (section 2). `--no-upload` skips the upload and just connects.
+It asks for your Wi-Fi name and password and bakes them into the upload; with `--gift` it doesn't, and the board starts in setup mode (section 2). `--no-upload` skips the upload and just connects. Run it again after each change to the sketch: your calibration, settings and history stay in the app, and the app sends its settings to the freshly uploaded board by itself.
 
 **Manually, in the Arduino IDE:** open `sketches/plant_watering_esp32` (board **ESP32 Dev Module**, core **esp32 by Espressif Systems**) or `sketches/plant_watering_wifi` (board **Arduino Giga R1**), install the **DHT sensor library** by Adafruit, and upload. With no `arduino_secrets.h` the board starts in setup mode; to bake Wi-Fi in instead, copy `arduino_secrets.example.h` to `arduino_secrets.h` and fill it in (that file is in `.gitignore`, so it's never committed). Both boards only join **2.4 GHz** networks.
 
@@ -71,7 +81,7 @@ It asks for your Wi-Fi name and password and bakes them into the upload; with `-
 
 `sketches/plant_watering_esp32` answers the app exactly like the GIGA sketch, and the app treats both the same.
 
-- Wiring: soil AOUT → **GPIO34**, DHT22 → **GPIO4**, L298N IN1 → **GPIO25**, IN2 → **GPIO26**, sensors on **3V3**/GND. Power the ESP32's **VIN from the L298N's 5V screw** (5V-enable jumper on) — **never 12 V**. Slides 37–40 of the build deck show it.
+- Wiring: soil AOUT → **GPIO34**, DHT22 → **GPIO4**, L298N IN1 → **GPIO25**, IN2 → **GPIO26**, sensors on **3V3**/GND. Power the ESP32's **VIN from the L298N's 5V screw** (5V-enable jumper on), **never 12 V**, so the 12 V adapter alone runs everything. The ESP32 build deck (`decks/esp32-watering`) shows the wiring (Step 9) and the USB testing setup (Step 13).
 - Upload and connect: `bash app/setup-giga.sh --esp32` (add `--gift` for a gift build). This installs the "esp32 by Espressif Systems" core if needed. If the upload hangs at "Connecting…", hold the BOOT button.
 - Wi-Fi from a phone: join **Plant-Waterer-Setup** (password `plantsetup`); the setup page pops up by itself, or open **http://192.168.4.1**. Choose the 2.4 GHz network.
 - On your Wi-Fi the board is **plantwaterer.local**; the app looks for that name first (with its own mDNS lookup, so it works on Linux without Avahi), then scans.

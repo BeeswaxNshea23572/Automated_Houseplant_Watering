@@ -112,6 +112,7 @@ find_port() {
 IP=""
 if [ "$UPLOAD" = 1 ]; then
   say "Looking for the board on USB (close the Arduino IDE's Serial Monitor if it's open)"
+  [ "$BOARD" = esp32 ] && warn "ESP32 on USB: the red VIN wire must be parked in 3e, moved with the 12 V adapter out (build deck Step 13)."
   PORT="$(find_port)"
   [ -n "$PORT" ] || die "no board found on USB. Plug it in with a data cable (not charge-only) and run this again. On Linux, if you just ran usermod -aG dialout, log out and back in first."
   echo "Found it on $PORT"
@@ -220,7 +221,8 @@ pkill -f "python -m waterer" 2>/dev/null || true
 APP_PID=$!
 trap 'kill $APP_PID 2>/dev/null' INT TERM
 for _ in $(seq 1 120); do curl -s -o /dev/null http://127.0.0.1:8765/api/settings && break; sleep 1; done
-BODY="$(IP="$IP" KEY="$KEY" python3 -c 'import json,os; print(json.dumps({"device_host":os.environ["IP"],"api_key":os.environ["KEY"],"air":855,"water":317}))')"
+# address and key only: your calibration (in air / in water) survives re-uploads
+BODY="$(IP="$IP" KEY="$KEY" python3 -c 'import json,os; print(json.dumps({"device_host":os.environ["IP"],"api_key":os.environ["KEY"]}))')"
 curl -s -o /dev/null -X POST -H 'content-type: application/json' -d "$BODY" http://127.0.0.1:8765/api/settings
 URL=http://localhost:8765
 (command -v xdg-open >/dev/null && xdg-open "$URL" || open "$URL") >/dev/null 2>&1 || true

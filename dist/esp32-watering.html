@@ -484,40 +484,38 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 </section>
 <section id="upload">
 <div class="prog"></div><div class="progbar" style="width:1202px"></div>
-<p class="eyebrow">Step 13 of 18 · Software · USB only, VIN wire parked</p>
-<h2>Upload the ESP32 sketch</h2>
+<p class="eyebrow">Step 13 of 18 · Software · testing on USB, for now</p>
+<h2>Upload and test on USB</h2>
 <div class="cols2" style="gap:56px;margin-top:24px">
-<div class="card"><h3>Easiest: the setup script</h3>
-<ol class="steps" style="font-size:23px">
-<li>Adapter <b>out</b>. Move the red VIN wire from <span class="tt">8e</span> to <span class="tt">3e</span> (black too, if it shares the plug). Then plug in USB.</li>
-<li>Open a terminal in the project’s <span class="tt">app</span> folder (right-click the folder → Open in Terminal).</li>
-<li>Run <span class="tt">bash setup-giga.sh --esp32</span></li>
-<li>It installs the ESP32 tools and the DHT libraries the first time (a few minutes), compiles and uploads.</li>
-<li>For a gift: <span class="tt">bash setup-giga.sh --esp32 --gift</span> leaves your Wi-Fi out.</li>
+<div class="card"><h3>Set up for USB testing</h3>
+<ol class="steps" style="font-size:22px">
+<li>Unplug the 12 V adapter.</li>
+<li>Move the red VIN wire from <span class="tt">8e</span> to <span class="tt">3e</span>, an empty strip. The black stays on GND.</li>
+<li>Red and black in one plug? Move the plug to <span class="tt">3e</span>/<span class="tt">4e</span> and add a black jumper <span class="tt">4c</span> → <span class="tt">9c</span> once, so the black still reaches GND.</li>
+<li>Plug the ESP32 into the laptop. Then the 12 V adapter can go back in to run the pump.</li>
 </ol></div>
-<div class="card"><h3>Or the Arduino IDE</h3>
-<ol class="steps" style="font-size:23px">
-<li>Boards Manager → install <b>esp32 by Espressif Systems</b>.</li>
-<li>Library Manager → <b>DHT sensor library</b> (Adafruit), with its dependencies.</li>
-<li>Open <span class="tt">sketches/plant_watering_esp32</span>.</li>
-<li>Tools → Board → <b>ESP32 Dev Module</b>; pick the port.</li>
-<li>Press <b>Upload</b>.</li>
+<div class="card"><h3>Each test round</h3>
+<ol class="steps" style="font-size:22px">
+<li>In a terminal in the <span class="tt">app</span> folder: <span class="tt">bash setup-giga.sh --esp32</span></li>
+<li>It compiles, uploads, shows the board’s messages, then opens the app already connected. The first run installs the tools (a few minutes) and asks for your Wi-Fi.</li>
+<li>Changed the code? Run it again. Just reconnect: add <span class="tt">--no-upload</span>.</li>
+<li>Your calibration and history stay in the app between uploads.</li>
 </ol></div>
 </div>
-<div class="why mt"><h3>Why USB only, VIN wire parked</h3><p class="ctext">The laptop powers the ESP32 through USB while it uploads. With the red wire in <span class="tt">3e</span>, an empty strip, the L298N’s 5 V can’t meet the laptop’s 5 V on VIN. Uploading first, before 12 V, also proves the board works on its own.</p></div>
-<p class="note"><b>Stuck on “Connecting…”?</b> Hold the <b>BOOT</b> button until the upload starts. <b>No port shows up?</b> Try another cable: many are charge-only.</p>
-<aside>On Linux, if the port is busy, close the Arduino IDE’s Serial Monitor. The sketch works without arduino_secrets.h: with no Wi-Fi saved it starts in phone setup mode (next step).</aside>
+<div class="why mt"><h3>Why park VIN</h3><p class="ctext">USB powers the ESP32 now, so the L298N’s 5 V must not reach VIN too. With the black still on GND, the adapter can run the pump while USB powers the board, so you can test everything. Move the VIN wire only with the adapter out.</p></div>
+<p class="note" style="margin-top:16px"><b>Stuck on “Connecting…”?</b> Hold the <b>BOOT</b> button until the upload starts. <b>No port shows up?</b> Try another cable: many are charge-only.</p>
+<aside>Arduino IDE instead: install esp32 by Espressif Systems and the Adafruit DHT sensor library, open sketches/plant_watering_esp32, board ESP32 Dev Module, Upload. Tools → Serial Monitor at 115200 shows its messages; close it before the script uploads.</aside>
 </section>
 <section id="firstPower">
 <div class="prog"></div><div class="progbar" style="width:1294px"></div>
-<p class="eyebrow">Step 14 of 18 · Power up · first time on 12 V</p>
-<h2>First power-up on the 12 V adapter</h2>
+<p class="eyebrow">Step 14 of 18 · Power up · 12 V only, from now on</p>
+<h2>Switch to the 12 V adapter alone</h2>
 <div class="row" style="gap:56px;margin-top:16px">
 <div class="grow stack">
 <ol class="steps">
-<li><b>Unplug the USB cable.</b> Put the pump’s outlet tube in a cup, and its inlet in water.</li>
+<li><b>Unplug the 12 V adapter and the USB cable.</b> Put the pump’s outlet tube in a cup, and its inlet in water.</li>
 <li>Move the red VIN wire from <span class="tt">3e</span> back to <span class="tt">8e</span> (black back to <span class="tt">9e</span> if it moved too).</li>
-<li>Plug in the 12 V adapter. Both red power LEDs light, and the ESP32’s blue LED <b>blinks slowly</b>: it’s running and waiting for Wi-Fi.</li>
+<li>Plug in the 12 V adapter. Both red power LEDs light. The ESP32’s blue LED <b>blinks slowly</b> (waiting for Wi-Fi setup) or stays off (it already knows your Wi-Fi): the app finds it either way.</li>
 <li>After a minute, touch the L298N’s heatsink and the small black regulator by its screws. <b>Warm is fine. Too hot to hold: unplug.</b></li>
 <li>The pump may run a few seconds by itself: with its sensor in the air the board thinks the soil is dry. That’s expected.</li>
 </ol>
@@ -529,7 +527,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <p class="note"><b>Resets when the pump starts?</b> The blue LED starts its slow blink again each time. See Step 18.</p>
 </div>
 </div>
-<aside>From now on the rule is simple. Before USB: adapter out, red VIN wire to 3e. After USB: red wire back to 8e, then the adapter. ESP32 dark on the adapter? The wire is still in 3e.</aside>
+<aside>This is how it runs for good: the 12 V adapter alone, and the app finds it over Wi-Fi. Back to USB testing? Repeat Step 13’s setup. ESP32 dark on the adapter? The VIN wire is still in 3e.</aside>
 </section>
 <section id="wifi">
 <div class="prog"></div><div class="progbar" style="width:1387px"></div>
@@ -538,7 +536,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <div class="row" style="gap:56px;margin-top:24px;align-items:flex-start">
 <div class="grow stack">
 <ol class="steps">
-<li>Running on 12 V from Step 14, the blue LED <b>blinks slowly</b>: it’s offering its own Wi-Fi.</li>
+<li>On 12 V from Step 14, the blue LED <b>blinks slowly</b>: it’s offering its own Wi-Fi. <b>LED off?</b> It already joined the Wi-Fi you gave the script: skip to Step 16.</li>
 <li>On a phone <b>or the laptop</b>, join the Wi-Fi <b>Plant-Waterer-Setup</b>, password <b>plantsetup</b>.</li>
 <li>Phone: the setup page opens by itself (or go to <b>192.168.4.1</b>). Laptop: the Plant Waterer app shows the same form.</li>
 <li>Pick the home network: the <b>2.4 GHz</b> one, not the name ending in 5G. Type its password and press <b>Save and connect</b>.</li>
@@ -612,7 +610,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <tr><td>Soil reading stuck at 0 or 1023</td><td>The yellow wire must be in <b>D34</b>’s strip. Check red on the + power strip and both blacks on the − one, and that the ESP32’s pins are pushed fully into the breadboard.</td></tr>
 <tr><td>Temperature shows “–”</td><td>DHT22 out on <b>D4</b>; + and − the right way round (follow the labels).</td></tr>
 <tr><td>ESP32 dark on the adapter</td><td>Red VIN wire still parked in <b>3e</b>? Adapter out, move it back to <b>8e</b>, plug in again.</td></tr>
-<tr><td>Pump doesn’t run</td><td>12 V adapter plugged in? ENA cap on? IN1 on D25, IN2 on D26? Pump wires tight in OUT1/OUT2?</td></tr>
+<tr><td>Pump doesn’t run</td><td>12 V adapter plugged in? ENA cap on? IN1 on D25, IN2 on D26? Pump wires tight in OUT1/OUT2? On USB: is the black still on GND (Step 13)?</td></tr>
 <tr><td>ESP32 restarts when the pump starts</td><td>Add a 12 V → 5 V buck converter for VIN, or check the GND wire between L298N and ESP32.</td></tr>
 <tr><td>Setup page doesn’t open</td><td>Go to <b>192.168.4.1</b> by hand. Turn off mobile data while setting up.</td></tr>
 <tr><td>App can’t find it</td><td>Laptop on the same Wi-Fi? Settings → <b>Find my plant waterer</b>. On a Mac, allow Local Network access when asked. LED blinking slowly means it needs Wi-Fi setup again.</td></tr>

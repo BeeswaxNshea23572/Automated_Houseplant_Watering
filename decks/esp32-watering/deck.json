@@ -45,7 +45,7 @@
       "start": "pins"
     },
     "s3": {
-      "description": "Laptop app, upload, first power-up, Wi-Fi, test and calibrate",
+      "description": "Laptop app, testing on USB, then the 12 V adapter alone: Wi-Fi, test and calibrate",
       "start": "laptop"
     },
     "s4": {
