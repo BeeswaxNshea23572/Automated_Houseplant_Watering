@@ -1,11 +1,11 @@
 <section id="upload">
 <div class="prog"></div><div class="progbar" style="width:1202px"></div>
-<p class="eyebrow">Step 13 of 18 · Software · USB only, switch off</p>
+<p class="eyebrow">Step 13 of 18 · Software · USB only, VIN wire parked</p>
 <h2>Upload the ESP32 sketch</h2>
 <div class="cols2" style="gap:56px;margin-top:24px">
 <div class="card"><h3>Easiest: the setup script</h3>
 <ol class="steps" style="font-size:23px">
-<li>Switch the VIN switch <b>off</b>. Plug the ESP32 into the laptop with the data cable.</li>
+<li>Adapter <b>out</b>. Move the red VIN wire from <span class="tt">8e</span> to <span class="tt">3e</span> (black too, if it shares the plug). Then plug in USB.</li>
 <li>Open a terminal in the project’s <span class="tt">app</span> folder (right-click the folder → Open in Terminal).</li>
 <li>Run <span class="tt">bash setup-giga.sh --esp32</span></li>
 <li>It installs the ESP32 tools and the DHT libraries the first time (a few minutes), compiles and uploads.</li>
@@ -20,7 +20,7 @@
 <li>Press <b>Upload</b>.</li>
 </ol></div>
 </div>
-<div class="why mt"><h3>Why USB only, switch off</h3><p class="ctext">The laptop powers the ESP32 through USB while it uploads. With the switch off, the L298N’s 5 V can’t meet the laptop’s 5 V on the same pin. Uploading first, before 12 V, also proves the board works on its own.</p></div>
+<div class="why mt"><h3>Why USB only, VIN wire parked</h3><p class="ctext">The laptop powers the ESP32 through USB while it uploads. With the red wire in <span class="tt">3e</span>, an empty strip, the L298N’s 5 V can’t meet the laptop’s 5 V on VIN. Uploading first, before 12 V, also proves the board works on its own.</p></div>
 <p class="note"><b>Stuck on “Connecting…”?</b> Hold the <b>BOOT</b> button until the upload starts. <b>No port shows up?</b> Try another cable: many are charge-only.</p>
 <aside>On Linux, if the port is busy, close the Arduino IDE’s Serial Monitor. The sketch works without arduino_secrets.h: with no Wi-Fi saved it starts in phone setup mode (next step).</aside>
 </section>

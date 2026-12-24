@@ -148,10 +148,15 @@ def jack():
             t(1036, 388, "DC jack", 14, 700, "#14272A", "middle"),
             t(1078, 444, "+", 13, 700, RED) , t(994, 444, "−", 14, 700, "#14272A", "end")]
 
-def switch():
-    return ['<rect x="852" y="672" width="48" height="24" rx="5" fill="#1C1F20"/>',
-            '<path d="M876 684 L892 664" stroke="#C3CCCE" stroke-width="5" stroke-linecap="round"/>',
-            t(876, 666, "switch", 13, 700, "#14272A", "middle")]
+def parked():
+    """Step 9: where the red VIN wire parks (an empty strip) whenever USB is in."""
+    x, y = X(28), Y2('e')
+    return [f'<line x1="{x}" y1="629" x2="{x}" y2="{y - 9}" stroke="{RED}" stroke-width="2.5"/>',
+            f'<circle cx="{x}" cy="{y}" r="9" fill="#FFFFFF" stroke="{RED}" stroke-width="3" stroke-dasharray="4 3"/>',
+            f'<rect x="796" y="568" width="128" height="61" rx="8" fill="#FFFFFF" stroke="{RED}" stroke-width="2"/>',
+            t(860, 586, "before USB:", 13, 700, RED, "middle"),
+            t(860, 602, "adapter out, then", 13, 400, "#14272A", "middle"),
+            t(860, 618, "red wire to 3e", 13, 700, "#14272A", "middle")]
 
 # (step, colour, path, [(x, y, tag, tag_dx, tag_dy)])
 WIRES = [
@@ -197,7 +202,7 @@ USED = {7: {"3V3", "GND", "D4", "D34"}, 8: {"3V3", "GND", "D4", "D34", "D25", "D
 ARIA = {
     7: "Breadboard map for Step 7. Two half-size breadboards with the ESP32 bridging them in rows 22 to 8. Red jumper from hole 8f (3V3) to board 1's plus power strip, black from 9f (GND) to the minus strip. The soil sensor's cable comes in from the top left: red into the plus strip, both black wires into the minus strip, yellow into hole 27a; a teal jumper runs from 27e to hole 19e on board 2 (D34). The DHT22 sits to the right with its pins in the order plus, out, minus: plus to the plus strip, minus to the minus strip, out to hole 12f (D4).",
     8: "Breadboard map for Step 8. Orange jumper from hole 15e on board 2 (D25) to the L298N's IN1 pin, amber from 14e (D26) to IN2. Pump plus (red dot) to OUT1, pump minus to OUT2. DC jack plus to the 12V screw, minus to the GND screw. Caps stay on ENA and 5V-EN.",
-    9: "Breadboard map for Step 9. Black wire from hole 9e on board 2 (the GND next to VIN) to the L298N's GND screw. Red wire from hole 8e (VIN) through the switch to the L298N's 5V screw.",
+    9: "Breadboard map for Step 9. Black wire from hole 9e on board 2 (the GND next to VIN) to the L298N's GND screw. Red wire from hole 8e (VIN) to the L298N's 5V screw. A dashed circle marks hole 3e, an empty strip where the red wire is parked, with the adapter unplugged, whenever USB is plugged in.",
 }
 
 def svg(step):
@@ -210,7 +215,7 @@ def svg(step):
         parts += l298n() + pump() + jack()
     parts += wire_svg(step)
     if step >= 9:
-        parts += switch()
+        parts += parked()
     return (f'<svg width="1150" height="723" viewBox="0 0 1240 780" font-family="Nunito Sans, sans-serif" aria-label="{ARIA[step]}">'
             + "".join(parts) + "</svg>")
 
