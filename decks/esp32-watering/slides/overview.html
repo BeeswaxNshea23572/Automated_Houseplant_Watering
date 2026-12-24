@@ -12,7 +12,7 @@
 <div class="card rise grow" style="--i:3"><x-icon name="Cloud" class="icon"></x-icon><h3>Peristaltic pump</h3><p class="ctext">Squeezes water from the tank through the tube into the pot.</p></div>
 </div>
 <div class="cols2 mt">
-<p class="note"><b>One plug runs it all:</b> the 12 V adapter powers the pump, and a small buck converter turns some of it into 5 V for the ESP32 (Step 7). No USB needed once it’s built.</p>
+<p class="note"><b>One plug runs it all:</b> the 12 V adapter powers the pump, and the L298N turns some of it into 5 V for the ESP32 (Step 7).</p>
 <p class="note"><b>The rule it follows:</b> if the soil is dry and it’s not too hot, pump for a few seconds, then wait for the water to soak in. It waters on its own; the app is for watching and tuning.</p>
 </div>
 <aside>Every later step adds one of these boxes. Steps 4 to 8 are wiring with nothing plugged in; Step 9 is the first time anything gets power.</aside>

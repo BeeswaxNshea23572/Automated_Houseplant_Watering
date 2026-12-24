@@ -90,9 +90,9 @@
 <tr><td>D4</td><td>DHT22 <b>out</b></td><td>2 (Step 15)</td></tr>
 <tr><td>D25</td><td>L298N <b>IN1</b></td><td>9 (Step 16)</td></tr>
 <tr><td>D26</td><td>L298N <b>IN2</b></td><td>8 (Step 16)</td></tr>
-<tr><td>VIN</td><td>Buck converter <b>OUT+</b> (5 V), through the switch</td><td>Step 39</td></tr>
+<tr><td>VIN</td><td>L298N <b>5V</b> screw, through the switch</td><td>Step 39</td></tr>
 </table>
-<p class="note warn"><b>Never connect 12 V to any ESP32 pin.</b> VIN takes 5 V only, from the buck converter. The soil sensor must stay on <b>D34</b> (or D32–D39): the other analog pins stop working while Wi-Fi is on.</p>
+<p class="note warn"><b>Never connect 12 V to any ESP32 pin.</b> VIN takes 5 V only. The soil sensor must stay on <b>D34</b> (or D32–D39): the other analog pins stop working while Wi-Fi is on.</p>
 <p class="small soft">The board is wide: on one breadboard it leaves only one free row on one side, so straddle two breadboards or wire it on the Perma-Proto. Labels on some boards say IO34 or just 34.</p>
 </div>
 </div>
