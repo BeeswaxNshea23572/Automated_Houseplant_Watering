@@ -1,7 +1,9 @@
 """Draw the ESP32 breadboard wiring maps for Steps 7-9 of the ESP32 deck.
 
 The ESP32 bridges two half-size breadboards: its D23..3V3 pins sit in board 1's
-row j, its EN..VIN pins in board 2's row a, both in rows 9-23 (Step 6).
+row j, its EN..VIN pins in board 2's row a. The boards are numbered 30 at the
+antenna end down to 1 at the USB end: D23 and EN in row 22, 3V3 and VIN in
+row 8 (Step 6). Board 1's kept power strip has + outside and - inside.
 Each step shows its own wires bright and the earlier steps' wires faded.
 
     python3 tools/esp32_breadboard.py   # rewrites the three slides' diagrams
@@ -11,8 +13,9 @@ import pathlib, re
 P = 22
 BX = 260                      # x of row 1
 def X(r): return BX + (r - 1) * P
+def N(r): return 31 - r       # the number printed on the board: row 30 is at the antenna end
 
-RAIL_M, RAIL_P = 86, 108      # board 1 outer power strip: - and +
+RAIL_P, RAIL_M = 86, 108      # board 1 outer power strip: + outside, - inside
 A1 = 154                      # board 1 row a
 def Y1(l): return A1 + "abcde".index(l) * P if l in "abcde" else 274 + "fghij".index(l) * P
 J1 = Y1("j")                  # 362
@@ -39,9 +42,9 @@ def boards():
     # board 2: only its a-e half matters here
     o.append(f'<rect x="{BX - 32}" y="{A2 - 16}" width="{29 * P + 64}" height="{676 - A2 + 16}" rx="10" fill="#FFFFFF" stroke="#C9C3B4" stroke-width="2"/>')
     o.append(f'<rect x="{BX - 32}" y="250" width="{29 * P + 64}" height="16" fill="#ECE8DC"/>')
-    o.append(f'<line x1="{BX - 14}" y1="75" x2="{X(29) + 14}" y2="75" stroke="#3B6FD6" stroke-width="3"/>')
-    o.append(f'<line x1="{BX - 14}" y1="119" x2="{X(29) + 14}" y2="119" stroke="#D64545" stroke-width="3"/>')
-    o.append(t(BX - 22, 80, "−", 16, 700, "#3B6FD6", "middle") + t(BX - 22, 113, "+", 16, 700, "#D64545", "middle"))
+    o.append(f'<line x1="{BX - 14}" y1="75" x2="{X(29) + 14}" y2="75" stroke="#D64545" stroke-width="3"/>')
+    o.append(f'<line x1="{BX - 14}" y1="119" x2="{X(29) + 14}" y2="119" stroke="#3B6FD6" stroke-width="3"/>')
+    o.append(t(BX - 22, 91, "+", 16, 700, "#D64545", "middle") + t(BX - 22, 113, "−", 16, 700, "#3B6FD6", "middle"))
     for c in range(29):
         if c % 6 != 5:
             o.append(sq(X(c + 1), RAIL_M) + sq(X(c + 1), RAIL_P))
@@ -50,10 +53,10 @@ def boards():
             o.append(sq(X(r), Y1(l)))
         for l in "abcde":
             o.append(sq(X(r), Y2(l)))
-        if r in (1, 5, 10, 15, 20, 25, 30):
-            o.append(t(X(r), 138, r, 12, 700, "#8A8F8F", "middle"))
-        if r in (1, 5, 10, 15, 20):
-            o.append(t(X(r), 669, r, 12, 700, "#8A8F8F", "middle"))
+        if N(r) in (30, 25, 20, 15, 10, 5, 1):
+            o.append(t(X(r), 138, N(r), 12, 700, "#8A8F8F", "middle"))
+        if N(r) in (30, 25, 20, 15, 10):
+            o.append(t(X(r), 669, N(r), 12, 700, "#8A8F8F", "middle"))
     for l in "abcdefghij":
         o.append(t(BX - 20, Y1(l) + 4, l, 12, 400, "#8A8F8F", "middle"))
     for l in "abcde":
@@ -152,24 +155,24 @@ def switch():
 
 # (step, colour, path, [(x, y, tag, tag_dx, tag_dy)])
 WIRES = [
-    (7, RED, f"M{X(23)} {Y1('f')} V{RAIL_P}", [(X(23), Y1('f'), "23f", 10, 18), (X(23), RAIL_P, None)]),
-    (7, BLACK, f"M{X(22)} {Y1('f')} V{RAIL_M}", [(X(22), Y1('f'), "22f", -46, 18), (X(22), RAIL_M, None)]),
-    (7, YEL, f"M220 18 H{X(4)} V{Y1('a')}", [(X(4), Y1('a'), "4a", 10, -6)]),
+    (7, RED, f"M{X(23)} {Y1('f')} V{RAIL_P}", [(X(23), Y1('f'), "8f", 10, 18), (X(23), RAIL_P, None)]),
+    (7, BLACK, f"M{X(22)} {Y1('f')} V{RAIL_M}", [(X(22), Y1('f'), "9f", -46, 18), (X(22), RAIL_M, None)]),
+    (7, YEL, f"M220 18 H{X(4)} V{Y1('a')}", [(X(4), Y1('a'), "27a", 10, -6)]),
     (7, RED, f"M220 28 H{X(3)} V{RAIL_P}", [(X(3), RAIL_P, None)]),
     (7, BLACK, f"M220 38 H{X(2)} V{RAIL_M}", [(X(2), RAIL_M, None)]),
     (7, BLACK, f"M220 48 H{X(1)} V{RAIL_M}", [(X(1), RAIL_M, None)]),
-    (7, TEAL, f"M{X(4)} {Y1('e')} V744 H{X(12)} V{Y2('e')}", [(X(4), Y1('e'), "4e", 10, 18), (X(12), Y2('e'), "12e", 10, -8)]),
+    (7, TEAL, f"M{X(4)} {Y1('e')} V744 H{X(12)} V{Y2('e')}", [(X(4), Y1('e'), "27e", 10, 18), (X(12), Y2('e'), "19e", 10, -8)]),
     (7, BLACK, f"M980 160 H{X(27)} V{RAIL_M}", [(X(27), RAIL_M, None)]),
     (7, RED, f"M980 100 H{X(29)} V{RAIL_P}", [(X(29), RAIL_P, None)]),
-    (7, GREEN, f"M980 130 H860 V40 H{X(19)} V{Y1('f')}", [(X(19), Y1('f'), "19f", -46, 18)]),
-    (8, ORANGE, f"M{X(16)} {Y2('e')} V724 H972 V{HDR['IN1']} H996", [(X(16), Y2('e'), "16e", -46, -8), (996, HDR['IN1'], None)]),
-    (8, AMBER, f"M{X(17)} {Y2('e')} V708 H960 V{HDR['IN2']} H996", [(X(17), Y2('e'), "17e", 10, -8), (996, HDR['IN2'], None)]),
+    (7, GREEN, f"M980 130 H860 V40 H{X(19)} V{Y1('f')}", [(X(19), Y1('f'), "12f", -46, 18)]),
+    (8, ORANGE, f"M{X(16)} {Y2('e')} V724 H972 V{HDR['IN1']} H996", [(X(16), Y2('e'), "15e", -46, -8), (996, HDR['IN1'], None)]),
+    (8, AMBER, f"M{X(17)} {Y2('e')} V708 H960 V{HDR['IN2']} H996", [(X(17), Y2('e'), "14e", 10, -8), (996, HDR['IN2'], None)]),
     (8, RED, "M1108 464 V490 H1124 V507", [(1124, 507, None)]),
     (8, BLACK, "M1168 464 V507", [(1168, 507, None)]),
     (8, RED, "M1066 432 H1080 V470 H980 V524 H999", [(999, 524, None)]),
     (8, BLACK, "M1006 432 H968 V554 H999", [(999, 554, None)]),
-    (9, BLACK, f"M{X(22)} {Y2('e')} V694 H944 V562 H999", [(X(22), Y2('e'), "22e", -46, -8), (999, 562, None)]),
-    (9, RED, f"M{X(23)} {Y2('e')} V684 H932 V{SCREW['5V']} H999", [(X(23), Y2('e'), "23e", 10, -8), (999, SCREW['5V'], None)]),
+    (9, BLACK, f"M{X(22)} {Y2('e')} V694 H944 V562 H999", [(X(22), Y2('e'), "9e", -46, -8), (999, 562, None)]),
+    (9, RED, f"M{X(23)} {Y2('e')} V684 H932 V{SCREW['5V']} H999", [(X(23), Y2('e'), "8e", 10, -8), (999, SCREW['5V'], None)]),
 ]
 
 def wire_svg(step):
@@ -192,9 +195,9 @@ def wire_svg(step):
 USED = {7: {"3V3", "GND", "D4", "D34"}, 8: {"3V3", "GND", "D4", "D34", "D25", "D26"},
         9: {"3V3", "GND", "D4", "D34", "D25", "D26", "VIN"}}
 ARIA = {
-    7: "Breadboard map for Step 7. Two half-size breadboards with the ESP32 bridging them in rows 9 to 23. Red jumper from hole 23f (3V3) to board 1's plus power strip, black from 22f (GND) to the minus strip. The soil sensor's cable comes in from the top left: red into the plus strip, both black wires into the minus strip, yellow into hole 4a; a teal jumper runs from 4e to hole 12e on board 2 (D34). The DHT22 sits to the right with its pins in the order plus, out, minus: plus to the plus strip, minus to the minus strip, out to hole 19f (D4).",
-    8: "Breadboard map for Step 8. Orange jumper from hole 16e on board 2 (D25) to the L298N's IN1 pin, amber from 17e (D26) to IN2. Pump plus (red dot) to OUT1, pump minus to OUT2. DC jack plus to the 12V screw, minus to the GND screw. Caps stay on ENA and 5V-EN.",
-    9: "Breadboard map for Step 9. Black wire from hole 22e on board 2 (the GND next to VIN) to the L298N's GND screw. Red wire from hole 23e (VIN) through the switch to the L298N's 5V screw.",
+    7: "Breadboard map for Step 7. Two half-size breadboards with the ESP32 bridging them in rows 22 to 8. Red jumper from hole 8f (3V3) to board 1's plus power strip, black from 9f (GND) to the minus strip. The soil sensor's cable comes in from the top left: red into the plus strip, both black wires into the minus strip, yellow into hole 27a; a teal jumper runs from 27e to hole 19e on board 2 (D34). The DHT22 sits to the right with its pins in the order plus, out, minus: plus to the plus strip, minus to the minus strip, out to hole 12f (D4).",
+    8: "Breadboard map for Step 8. Orange jumper from hole 15e on board 2 (D25) to the L298N's IN1 pin, amber from 14e (D26) to IN2. Pump plus (red dot) to OUT1, pump minus to OUT2. DC jack plus to the 12V screw, minus to the GND screw. Caps stay on ENA and 5V-EN.",
+    9: "Breadboard map for Step 9. Black wire from hole 9e on board 2 (the GND next to VIN) to the L298N's GND screw. Red wire from hole 8e (VIN) through the switch to the L298N's 5V screw.",
 }
 
 def svg(step):
