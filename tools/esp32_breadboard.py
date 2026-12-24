@@ -101,7 +101,7 @@ def dht():
             t(1055, 200, "DHT22", 16, 700, "#14272A", "middle"),
             t(1055, 217, "pin order varies: go by", 11, 400, "#6A7678", "middle"),
             t(1055, 231, "the labels on yours", 11, 400, "#6A7678", "middle"),
-            t(988, 104, "out", 12, 700, "#FFFFFF"), t(992, 135, "+", 15, 700, "#FFFFFF"),
+            t(992, 105, "+", 15, 700, "#FFFFFF"), t(988, 134, "out", 12, 700, "#FFFFFF"),
             t(992, 165, "−", 15, 700, "#FFFFFF")]
 
 SCREW = {"12V": 528, "GND": 558, "5V": 588}
@@ -159,9 +159,9 @@ WIRES = [
     (7, BLACK, f"M220 38 H{X(2)} V{RAIL_M}", [(X(2), RAIL_M, None)]),
     (7, BLACK, f"M220 48 H{X(1)} V{RAIL_M}", [(X(1), RAIL_M, None)]),
     (7, TEAL, f"M{X(4)} {Y1('e')} V744 H{X(12)} V{Y2('e')}", [(X(4), Y1('e'), "4e", 10, 18), (X(12), Y2('e'), "12e", 10, -8)]),
-    (7, BLACK, f"M980 160 H{X(28)} V{RAIL_M}", [(X(28), RAIL_M, None)]),
-    (7, RED, f"M980 130 H{X(29)} V{RAIL_P}", [(X(29), RAIL_P, None)]),
-    (7, GREEN, f"M980 100 H950 V40 H{X(19)} V{Y1('f')}", [(X(19), Y1('f'), "19f", -46, 18)]),
+    (7, BLACK, f"M980 160 H{X(27)} V{RAIL_M}", [(X(27), RAIL_M, None)]),
+    (7, RED, f"M980 100 H{X(29)} V{RAIL_P}", [(X(29), RAIL_P, None)]),
+    (7, GREEN, f"M980 130 H860 V40 H{X(19)} V{Y1('f')}", [(X(19), Y1('f'), "19f", -46, 18)]),
     (8, ORANGE, f"M{X(16)} {Y2('e')} V724 H972 V{HDR['IN1']} H996", [(X(16), Y2('e'), "16e", -46, -8), (996, HDR['IN1'], None)]),
     (8, AMBER, f"M{X(17)} {Y2('e')} V708 H960 V{HDR['IN2']} H996", [(X(17), Y2('e'), "17e", 10, -8), (996, HDR['IN2'], None)]),
     (8, RED, "M1108 464 V490 H1124 V507", [(1124, 507, None)]),
@@ -192,7 +192,7 @@ def wire_svg(step):
 USED = {7: {"3V3", "GND", "D4", "D34"}, 8: {"3V3", "GND", "D4", "D34", "D25", "D26"},
         9: {"3V3", "GND", "D4", "D34", "D25", "D26", "VIN"}}
 ARIA = {
-    7: "Breadboard map for Step 7. Two half-size breadboards with the ESP32 bridging them in rows 9 to 23. Red jumper from hole 23f (3V3) to board 1's plus power strip, black from 22f (GND) to the minus strip. The soil sensor's cable comes in from the top left: red into the plus strip, both black wires into the minus strip, yellow into hole 4a; a teal jumper runs from 4e to hole 12e on board 2 (D34). The DHT22 sits to the right: minus to the minus strip, plus to the plus strip, out to hole 19f (D4).",
+    7: "Breadboard map for Step 7. Two half-size breadboards with the ESP32 bridging them in rows 9 to 23. Red jumper from hole 23f (3V3) to board 1's plus power strip, black from 22f (GND) to the minus strip. The soil sensor's cable comes in from the top left: red into the plus strip, both black wires into the minus strip, yellow into hole 4a; a teal jumper runs from 4e to hole 12e on board 2 (D34). The DHT22 sits to the right with its pins in the order plus, out, minus: plus to the plus strip, minus to the minus strip, out to hole 19f (D4).",
     8: "Breadboard map for Step 8. Orange jumper from hole 16e on board 2 (D25) to the L298N's IN1 pin, amber from 17e (D26) to IN2. Pump plus (red dot) to OUT1, pump minus to OUT2. DC jack plus to the 12V screw, minus to the GND screw. Caps stay on ENA and 5V-EN.",
     9: "Breadboard map for Step 9. Black wire from hole 22e on board 2 (the GND next to VIN) to the L298N's GND screw. Red wire from hole 23e (VIN) through the switch to the L298N's 5V screw.",
 }
