@@ -1,0 +1,23 @@
+<section id="laptop">
+<div class="prog"></div><div class="progbar" style="width:1040px"></div>
+<p class="eyebrow">Step 10 of 16 · Software · nothing plugged in yet</p>
+<h2>Get the laptop ready</h2>
+<div class="cols2" style="gap:48px;margin-top:16px">
+<div class="card"><h3>Linux (Pop!_OS, Ubuntu)</h3>
+<ol class="steps" style="font-size:23px">
+<li>Download the newest project from GitHub (<b>Code → Download ZIP</b>) and unzip it, or <span class="tt">git pull</span> if you cloned it. Replace your old folder: older apps don’t know the ESP32.</li>
+<li>Once: <span class="tt">sudo apt install python3-venv</span></li>
+<li>Once: <span class="tt">sudo usermod -aG dialout $USER</span>, then log out and back in.</li>
+<li>Optional, in the <span class="tt">app</span> folder: <span class="tt">./run.sh --install-shortcut</span> puts a Plant Waterer icon on the desktop.</li>
+</ol></div>
+<div class="card"><h3>Mac</h3>
+<ol class="steps" style="font-size:23px">
+<li>Download and unzip the project the same way.</li>
+<li>Install Python 3 from <b>python.org</b>.</li>
+<li>In the <span class="tt">app</span> folder, the app starts from <b>Plant Waterer.command</b>. The first time: right-click it, <b>Open</b>, <b>Open</b>.</li>
+<li>When the Mac asks to find devices on your local network, choose <b>Allow</b>.</li>
+</ol></div>
+</div>
+<div class="why mt"><h3>Why</h3><p class="ctext">The project folder holds the app <b>and</b> the sketches: the upload script looks for <span class="tt">sketches/</span> next to <span class="tt">app/</span>, so keep them together. <b>dialout</b> is the Linux group allowed to talk to USB boards; without it the upload says “permission denied”. The app’s first start needs internet for about a minute; after that it works offline.</p></div>
+<aside>The Linux steps also work on a Mac for uploading: open Terminal in the app folder and run the same bash command in the next step. Windows isn’t covered.</aside>
+</section>

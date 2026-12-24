@@ -23,10 +23,12 @@ for a in "$@"; do
   esac
 done
 if [ "$BOARD" = esp32 ]; then
+  BNAME=ESP32
   SKETCH_NAME=plant_watering_esp32; FQBN=esp32:esp32:esp32; CORE=esp32:esp32
   CORE_URL=https://espressif.github.io/arduino-esp32/package_esp32_index.json
   UPLOAD_HELP="hold the board's BOOT button while the upload starts, then let go"
 else
+  BNAME=GIGA
   SKETCH_NAME=plant_watering_wifi; FQBN=arduino:mbed_giga:giga; CORE=arduino:mbed_giga; CORE_URL=""
   UPLOAD_HELP="double-tap the GIGA's RESET button (green LED pulses)"
 fi
@@ -55,12 +57,12 @@ elif [ "$UPLOAD" = 1 ] && [ -f "$SECRETS" ]; then
   case "${A:-y}" in [Nn]*) ;; *) REUSE=y; KEY="$(sed -n 's/^#define API_KEY *"\(.*\)"/\1/p' "$SECRETS")" ;; esac
 fi
 if [ "$UPLOAD" = 1 ] && [ "$REUSE" = n ]; then
-  say "Wi-Fi details for the GIGA (2.4 GHz network, not the one ending in 5G)"
+  say "Wi-Fi details for the $BNAME (2.4 GHz network, not the one ending in 5G)"
   CUR=""
   command -v nmcli >/dev/null && CUR="$(nmcli -t -f active,ssid dev wifi 2>/dev/null | awk -F: '$1=="yes"{print $2; exit}')" || true
   read -r -p "Wi-Fi name [${CUR}]: " SSID; SSID="${SSID:-$CUR}"
   [ -n "$SSID" ] || die "no Wi-Fi name given"
-  case "$SSID" in *5G|*5g|*5GHz|*-5|*_5) warn "That looks like a 5 GHz network. The GIGA only joins 2.4 GHz; use the name without 5G." ; read -r -p "Wi-Fi name: " SSID ;; esac
+  case "$SSID" in *5G|*5g|*5GHz|*-5|*_5) warn "That looks like a 5 GHz network. The $BNAME only joins 2.4 GHz; use the name without 5G." ; read -r -p "Wi-Fi name: " SSID ;; esac
   read -r -s -p "Wi-Fi password: " PASS; echo
   read -r -p "App key [plants]: " K; KEY="${K:-plants}"
   esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
@@ -83,7 +85,7 @@ if [ "$UPLOAD" = 1 ]; then
     mkdir -p "$HOME/.local/bin"
     curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR="$HOME/.local/bin" sh
   fi
-  say "Installing the GIGA board package and DHT library (first time takes a few minutes)"
+  say "Installing the $BNAME board package and DHT library (first time takes a few minutes)"
   arduino-cli core update-index >/dev/null
   if [ -n "$CORE_URL" ]; then
     arduino-cli core update-index --additional-urls "$CORE_URL" >/dev/null
@@ -109,9 +111,9 @@ find_port() {
 
 IP=""
 if [ "$UPLOAD" = 1 ]; then
-  say "Looking for the GIGA on USB (close the Arduino IDE's Serial Monitor if it's open)"
+  say "Looking for the board on USB (close the Arduino IDE's Serial Monitor if it's open)"
   PORT="$(find_port)"
-  [ -n "$PORT" ] || die "no GIGA found on USB. Plug it in with a data USB-C cable and run this again."
+  [ -n "$PORT" ] || die "no board found on USB. Plug it in with a data cable (not charge-only) and run this again. On Linux, if you just ran usermod -aG dialout, log out and back in first."
   echo "Found it on $PORT"
 
   BUILD="$SKETCH"
@@ -121,7 +123,7 @@ if [ "$UPLOAD" = 1 ]; then
     mkdir -p "$BUILD"
     cp "$SKETCH/$SKETCH_NAME.ino" "$BUILD/"
     if [ -n "$(curl -s -m 3 http://127.0.0.1:8765/api/live 2>/dev/null | grep -o '"connected":true')" ]; then
-      echo "Wiping the Wi-Fi saved on the GIGA (through the running app)..."
+      echo "Wiping the Wi-Fi saved on the $BNAME (through the running app)..."
       curl -s -m 5 -X POST -H 'content-type: application/json' -d '{}' http://127.0.0.1:8765/api/wifi/forget >/dev/null || true
       sleep 3
       PORT="$(find_port)"
@@ -130,7 +132,7 @@ if [ "$UPLOAD" = 1 ]; then
   say "Compiling the Wi-Fi sketch"
   arduino-cli compile -b "$FQBN" "$BUILD" \
     || die "the sketch didn't compile. Copy the red error lines above and send them to Claude."
-  say "Uploading to the GIGA"
+  say "Uploading to the $BNAME"
   arduino-cli upload -b "$FQBN" -p "$PORT" "$BUILD" \
     || die "upload failed. Try again; if it keeps failing, $UPLOAD_HELP."
 
@@ -142,8 +144,8 @@ if [ "$UPLOAD" = 1 ]; then
     echo "They join the Wi-Fi \"Plant-Waterer-Setup\" (password plantsetup); the setup page opens"
     echo "by itself on most phones, or they open http://$SETUP_IP."
     echo
-    echo "If the GIGA had Wi-Fi saved from its setup page, wipe it first: start the app, then"
-    echo "Settings -> \"Move the GIGA to a different Wi-Fi\". (The script did this for you if the app was running.)"
+    echo "If the $BNAME had Wi-Fi saved from its setup page, wipe it first: start the app, then"
+    echo "Settings -> \"Move the board to a different Wi-Fi\". (The script did this for you if the app was running.)"
     exit 0
   fi
 
@@ -160,19 +162,19 @@ if [ "$UPLOAD" = 1 ]; then
     done
   fi
   if [ "$OPENED" = 1 ]; then
-    echo "Reading the GIGA's messages (up to 60 s)..."
+    echo "Reading the $BNAME's messages (up to 60 s)..."
     END=$((SECONDS + 60))
     while [ $SECONDS -lt $END ]; do
       IFS= read -r -t 5 LINE <&3 || continue
       LINE="${LINE//$'\r'/}"
-      echo "  GIGA: $LINE"
+      echo "  $BNAME: $LINE"
       if [[ "$LINE" =~ ([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+) ]] && [ "${BASH_REMATCH[1]}" != "0.0.0.0" ]; then
         IP="${BASH_REMATCH[1]}"; break
       fi
     done
     exec 3<&- || true
   else
-    warn "Couldn't read the GIGA over USB (port busy). That's OK: searching the network instead."
+    warn "Couldn't read the $BNAME over USB (port busy). That's OK: searching the network instead."
   fi
 fi
 
@@ -186,7 +188,7 @@ scan_net() {
   seq 1 254 | xargs -P 64 -I{} sh -c 'r=$(curl -s -m 2 "http://'"$net"'.{}/status?k='"$KEY"'" 2>/dev/null); case "$r" in *giga-waterer*|*"wrong key"*) echo "'"$net"'.{}";; esac' | head -1 || true
 }
 if [ -z "$IP" ]; then
-  say "Searching your network for the GIGA (up to 2 minutes)"
+  say "Searching your network for the $BNAME (up to 2 minutes)"
   for _ in 1 2 3 4; do
     IP="$(scan_net)"
     [ -n "$IP" ] && { echo "Found it at $IP"; break; }
@@ -195,19 +197,19 @@ if [ -z "$IP" ]; then
 fi
 
 if [ -z "$IP" ]; then
-  warn "Couldn't find the GIGA on the network. Most likely the Wi-Fi name or password is wrong, or it's a 5 GHz network."
+  warn "Couldn't find the $BNAME on the network. Most likely the Wi-Fi name or password is wrong, or it's a 5 GHz network."
   warn "To check: open the Arduino IDE, Tools > Serial Monitor at 115200, and see what it prints."
-  read -r -p "Type the GIGA's address if you know it (or press Enter to stop): " IP
-  [ -n "$IP" ] || die "GIGA not found. Run again with the right Wi-Fi details."
+  read -r -p "Type the $BNAME's address if you know it (or press Enter to stop): " IP
+  [ -n "$IP" ] || die "$BNAME not found. Run again with the right Wi-Fi details."
 fi
 
 # ---------------------------------------------------------------- test it over Wi-Fi
 say "Testing http://$IP over Wi-Fi"
 REPLY_TXT="$(curl -s -m 5 "http://$IP/status?k=$KEY" || true)"
 case "$REPLY_TXT" in
-  *giga-waterer*) echo "OK, the GIGA answered over Wi-Fi:"; echo "$REPLY_TXT" | head -c 300; echo ;;
-  *"wrong key"*)  die "the GIGA answered but the key is wrong. Run again and use the key in $SECRETS." ;;
-  *)              die "no answer from $IP. Laptop and GIGA must be on the same network (not a guest network); some routers block this ('AP/client isolation')." ;;
+  *giga-waterer*) echo "OK, the $BNAME answered over Wi-Fi:"; echo "$REPLY_TXT" | head -c 300; echo ;;
+  *"wrong key"*)  die "the $BNAME answered but the key is wrong. Run again and use the key in $SECRETS." ;;
+  *)              die "no answer from $IP. Laptop and $BNAME must be on the same network (not a guest network); some routers block this ('AP/client isolation')." ;;
 esac
 
 # ---------------------------------------------------------------- start the app, connected
@@ -222,6 +224,6 @@ BODY="$(IP="$IP" KEY="$KEY" python3 -c 'import json,os; print(json.dumps({"devic
 curl -s -o /dev/null -X POST -H 'content-type: application/json' -d "$BODY" http://127.0.0.1:8765/api/settings
 URL=http://localhost:8765
 (command -v xdg-open >/dev/null && xdg-open "$URL" || open "$URL") >/dev/null 2>&1 || true
-say "Connected to the GIGA at $IP. Dashboard: $URL   (Ctrl+C to stop)"
+say "Connected to the $BNAME at $IP. Dashboard: $URL   (Ctrl+C to stop)"
 echo "Next time, just run:  cd \"$APP\" && ./run.sh"
 wait $APP_PID

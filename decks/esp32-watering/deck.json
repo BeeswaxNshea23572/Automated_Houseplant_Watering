@@ -22,8 +22,11 @@
     "wireSensors",
     "wireDriver",
     "power",
+    "schematic",
     "check",
+    "laptop",
     "upload",
+    "firstPower",
     "wifi",
     "test",
     "gift",
@@ -36,12 +39,12 @@
       "start": "cover"
     },
     "s2": {
-      "description": "Wire everything with nothing plugged in",
+      "description": "Wire everything with nothing plugged in, then check it against the schematic",
       "start": "pins"
     },
     "s3": {
-      "description": "Upload, Wi-Fi from a phone, test and calibrate",
-      "start": "upload"
+      "description": "Laptop app, upload, first power-up, Wi-Fi, test and calibrate",
+      "start": "laptop"
     },
     "s4": {
       "description": "Gift it and fix problems",

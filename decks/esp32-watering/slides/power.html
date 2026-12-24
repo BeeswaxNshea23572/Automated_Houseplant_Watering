@@ -1,6 +1,6 @@
 <section id="power">
-<div class="prog"></div><div class="progbar" style="width:896px"></div>
-<p class="eyebrow">Step 7 of 13 · Wire · power off</p>
+<div class="prog"></div><div class="progbar" style="width:728px"></div>
+<p class="eyebrow">Step 7 of 16 · Wire · power off</p>
 <h2 style="margin-bottom:24px">Power the ESP32 from the L298N’s 5 V</h2>
 <div class="row" style="gap:56px">
 <div class="host" style="width:1000px;height:600px">
@@ -55,8 +55,8 @@
 <li><b>Black:</b> L298N <b>GND</b> screw → ESP32 <b>GND</b>.</li>
 <li>The 12 V adapter stays on the <b>12V</b> and <b>GND</b> screws, as in Step 6.</li>
 </ol>
-<div class="why"><h3>The one rule</h3><p class="ctext"><b>Never 12 V on the ESP32.</b> The ESP32’s VIN takes 5 V only. If the L298N’s little regulator gets too hot to touch, or the ESP32 restarts when the pump starts, power VIN from a small 12 V → 5 V buck converter instead.</p></div>
+<div class="why"><h3>Why this way</h3><p class="ctext">The <b>5V-EN</b> cap turns on the L298N’s small regulator: 12 V in, 5 V out at the 5V screw. <b>VIN</b> takes that 5 V, and the ESP32 makes its own 3.3 V from it. The <b>switch</b> cuts it whenever USB is in. The <b>GND</b> wire gives both boards the same reference. <b>Never 12 V on VIN:</b> the red wire starts at <b>5V</b>, not 12V.</p></div>
 </div>
 </div>
-<aside>On the bench you can power the ESP32 from USB alone and leave the switch off; the pump still needs the 12 V adapter. Re-check every wire with Step 8 before switching on.</aside>
+<aside>On the bench you can power the ESP32 from USB alone and leave the switch off; the pump still needs the 12 V adapter. If the ESP32 ever restarts when the pump starts, a 12 V → 5 V buck converter in place of the 5V screw fixes it (Step 16). Re-check every wire with Step 9 before switching on.</aside>
 </section>

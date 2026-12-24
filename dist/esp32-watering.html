@@ -161,14 +161,14 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <div style="width:1000px">
 <p class="eyebrow">ESP32 · Step-by-step build</p>
 <h1>Plant waterer<br>on an ESP32</h1>
-<p class="lead soft" style="margin-top:32px">Every wire, in order, then Wi-Fi from a phone.</p>
+<p class="lead soft" style="margin-top:32px">Every wire in order, why it’s there, then Wi-Fi from a phone or laptop.</p>
 <p class="small" style="margin-top:48px">ESP-WROOM-32 · soil sensor · DHT22 · L298N · 12 V peristaltic pump</p>
 </div>
-<aside>This is the gift version of the plant waterer: the same sensors, motor driver and pump as the GIGA build, with a small ESP32 board as the brain. Follow the steps in order: wire with nothing plugged in, check every wire, then upload and connect it to Wi-Fi from a phone.</aside>
+<aside>This is the gift version of the plant waterer: the same sensors, motor driver and pump as the GIGA build, with a small ESP32 board as the brain. Follow the steps in order: wire with nothing plugged in, check every wire, then get the laptop ready, upload, power it up and connect it to Wi-Fi.</aside>
 </section>
 <section id="overview">
-<div class="prog"></div><div class="progbar" style="width:128px"></div>
-<p class="eyebrow">Step 1 of 13 · Plan</p>
+<div class="prog"></div><div class="progbar" style="width:104px"></div>
+<p class="eyebrow">Step 1 of 16 · Plan</p>
 <h2>What you’re building</h2>
 <div style="display:flex;align-items:center;gap:20px">
 <div class="card rise grow" style="--i:0"><x-icon name="Search" class="icon"></x-icon><h3>Sensors</h3><p class="ctext">The soil sensor says how wet the soil is. The DHT22 says how warm and humid the room is.</p></div>
@@ -183,11 +183,11 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <p class="note"><b>One plug runs it all:</b> the 12 V adapter powers the pump, and the L298N turns some of it into 5 V for the ESP32 (Step 7).</p>
 <p class="note"><b>The rule it follows:</b> if the soil is dry and it’s not too hot, pump for a few seconds, then wait for the water to soak in. It waters on its own; the app is for watching and tuning.</p>
 </div>
-<aside>Every later step adds one of these boxes. Steps 4 to 8 are wiring with nothing plugged in; Step 9 is the first time anything gets power.</aside>
+<aside>Every later step adds one of these boxes. Steps 4 to 9 are wiring and checking with nothing plugged in. Step 11 is the first time anything gets power (USB only), and Step 12 the first time on the 12 V adapter.</aside>
 </section>
 <section id="shopping">
-<div class="prog"></div><div class="progbar" style="width:256px"></div>
-<p class="eyebrow">Step 2 of 13 · Plan</p>
+<div class="prog"></div><div class="progbar" style="width:208px"></div>
+<p class="eyebrow">Step 2 of 16 · Plan</p>
 <h2>Shopping list</h2>
 <div class="row" style="gap:48px;align-items:flex-start">
 <div style="width:900px">
@@ -218,22 +218,22 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>If you’re building both, keep the GIGA for your own plant and put the ESP32 in the gift. Check which USB socket your ESP32 has as soon as it arrives, so you have the right cable ready.</aside>
 </section>
 <section id="safety" class="dark">
-<div class="prog"></div><div class="progbar" style="width:384px"></div>
-<p class="eyebrow">Step 3 of 13 · Plan</p>
+<div class="prog"></div><div class="progbar" style="width:312px"></div>
+<p class="eyebrow">Step 3 of 16 · Plan</p>
 <h2>Safety rules for water and electronics</h2>
 <div class="cols2" style="gap:40px 64px">
 <div class="leg rise" style="--i:0"><x-icon name="Home" style="width:48px;height:48px;color:#F08A3C;flex:none"></x-icon><div><h3>Electronics high, water low</h3><p class="small soft">Keep the ESP32 and L298N above and away from the tank and pot. Give every cable a drip loop.</p></div></div>
 <div class="leg rise" style="--i:1"><x-icon name="Lock" style="width:48px;height:48px;color:#F08A3C;flex:none"></x-icon><div><h3>Unplug everything before rewiring</h3><p class="small soft">12 V adapter out of the wall, and USB out of the ESP32.</p></div></div>
 <div class="leg rise" style="--i:2"><x-icon name="Lightning" style="width:48px;height:48px;color:#F08A3C;flex:none"></x-icon><div><h3>12 V never touches the ESP32</h3><p class="small soft">12 V only goes into the L298N’s 12V screw. ESP32 pins take 3.3 V; VIN takes 5 V.</p></div></div>
 <div class="leg rise" style="--i:3"><x-icon name="Warning" style="width:48px;height:48px;color:#F08A3C;flex:none"></x-icon><div><h3>Switch off before USB</h3><p class="small soft">Turn the VIN switch off before plugging in USB, so the laptop and the L298N never both power the board.</p></div></div>
-<div class="leg rise" style="--i:4"><x-icon name="Activity" style="width:48px;height:48px;color:#F08A3C;flex:none"></x-icon><div><h3>The heatsink gets warm</h3><p class="small soft">That’s normal. Too hot to touch means use a buck converter (Step 7).</p></div></div>
+<div class="leg rise" style="--i:4"><x-icon name="Activity" style="width:48px;height:48px;color:#F08A3C;flex:none"></x-icon><div><h3>The heatsink gets warm</h3><p class="small soft">That’s normal. Too hot to hold means unplug and check Step 16.</p></div></div>
 <div class="leg rise" style="--i:5"><x-icon name="Clock" style="width:48px;height:48px;color:#F08A3C;flex:none"></x-icon><div><h3>Watch before you trust it</h3><p class="small soft">Put a tray under the pot and watch it for a few days before leaving it alone.</p></div></div>
 </div>
 <aside>A drip loop: let each cable hang down in a U before it rises to the electronics, so water running along it drips off at the bottom of the U.</aside>
 </section>
 <section id="pins">
-<div class="prog"></div><div class="progbar" style="width:512px"></div>
-<p class="eyebrow">Step 4 of 13 · Wire · nothing plugged in</p>
+<div class="prog"></div><div class="progbar" style="width:416px"></div>
+<p class="eyebrow">Step 4 of 16 · Wire · nothing plugged in</p>
 <h2 style="margin-bottom:24px">Find the seven pins you’ll use</h2>
 <div class="row" style="gap:48px">
 <div class="host" style="width:520px;height:640px">
@@ -333,8 +333,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>The wire colours in the table match the maps on the next three slides. Check the names printed beside the pins on your own board before plugging in: this drawing follows the common 30-pin layout, and a few clones swap the order.</aside>
 </section>
 <section id="wireSensors">
-<div class="prog"></div><div class="progbar" style="width:640px"></div>
-<p class="eyebrow">Step 5 of 13 · Wire · nothing plugged in</p>
+<div class="prog"></div><div class="progbar" style="width:520px"></div>
+<p class="eyebrow">Step 5 of 16 · Wire · nothing plugged in</p>
 <h2 style="margin-bottom:24px">Wire the rails and both sensors</h2>
 <div class="row" style="gap:56px">
 <div class="host" style="width:1000px;height:600px">
@@ -435,8 +435,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>A wire only connects where its end is plugged in, marked with a dot. Crossing over a rail without plugging into it does nothing. Some breadboards split the rails halfway; if yours has a gap in the red or blue line, keep everything on one half.</aside>
 </section>
 <section id="wireDriver">
-<div class="prog"></div><div class="progbar" style="width:768px"></div>
-<p class="eyebrow">Step 6 of 13 · Wire · nothing plugged in</p>
+<div class="prog"></div><div class="progbar" style="width:624px"></div>
+<p class="eyebrow">Step 6 of 16 · Wire · nothing plugged in</p>
 <h2 style="margin-bottom:24px">Wire the L298N, pump and 12 V jack</h2>
 <div class="row" style="gap:56px">
 <div class="host" style="width:1000px;height:600px">
@@ -528,8 +528,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>If the pump runs backwards later (water flows toward the tank), swap the two pump wires at OUT1 and OUT2. To put two wires in one screw, twist their bare ends together first, then clamp both and tug-test.</aside>
 </section>
 <section id="power">
-<div class="prog"></div><div class="progbar" style="width:896px"></div>
-<p class="eyebrow">Step 7 of 13 · Wire · power off</p>
+<div class="prog"></div><div class="progbar" style="width:728px"></div>
+<p class="eyebrow">Step 7 of 16 · Wire · power off</p>
 <h2 style="margin-bottom:24px">Power the ESP32 from the L298N’s 5 V</h2>
 <div class="row" style="gap:56px">
 <div class="host" style="width:1000px;height:600px">
@@ -584,14 +584,26 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <li><b>Black:</b> L298N <b>GND</b> screw → ESP32 <b>GND</b>.</li>
 <li>The 12 V adapter stays on the <b>12V</b> and <b>GND</b> screws, as in Step 6.</li>
 </ol>
-<div class="why"><h3>The one rule</h3><p class="ctext"><b>Never 12 V on the ESP32.</b> The ESP32’s VIN takes 5 V only. If the L298N’s little regulator gets too hot to touch, or the ESP32 restarts when the pump starts, power VIN from a small 12 V → 5 V buck converter instead.</p></div>
+<div class="why"><h3>Why this way</h3><p class="ctext">The <b>5V-EN</b> cap turns on the L298N’s small regulator: 12 V in, 5 V out at the 5V screw. <b>VIN</b> takes that 5 V, and the ESP32 makes its own 3.3 V from it. The <b>switch</b> cuts it whenever USB is in. The <b>GND</b> wire gives both boards the same reference. <b>Never 12 V on VIN:</b> the red wire starts at <b>5V</b>, not 12V.</p></div>
 </div>
 </div>
-<aside>On the bench you can power the ESP32 from USB alone and leave the switch off; the pump still needs the 12 V adapter. Re-check every wire with Step 8 before switching on.</aside>
+<aside>On the bench you can power the ESP32 from USB alone and leave the switch off; the pump still needs the 12 V adapter. If the ESP32 ever restarts when the pump starts, a 12 V → 5 V buck converter in place of the 5V screw fixes it (Step 16). Re-check every wire with Step 9 before switching on.</aside>
+</section>
+<section id="schematic">
+<div class="prog"></div><div class="progbar" style="width:832px"></div>
+<p class="eyebrow">Step 8 of 16 · Understand · the whole circuit</p>
+<h2 style="margin-bottom:16px">The whole circuit on one page</h2>
+<svg width="1600" height="577" viewBox="0 0 1664 600" font-family="Nunito Sans, sans-serif" aria-label="Schematic of the whole circuit. Left: the soil sensor and DHT22 take 3.3 V and GND from the ESP32; soil AOUT goes to D34 and DHT22 out to D4. Right: ESP32 D25 and D26 go to the L298N IN1 and IN2; ESP32 GND goes to the L298N GND; the L298N 5V goes through a switch to ESP32 VIN. The L298N OUT1 and OUT2 go to the pump, and the DC jack from the 12 V adapter goes to the L298N 12V and GND."><rect x="60" y="70" width="240" height="280" rx="14" fill="#1F4F99"/><text x="80" y="108" text-anchor="start" font-size="26" font-weight="700" fill="#EAF2F0">Soil sensor</text><rect x="60" y="380" width="240" height="200" rx="14" fill="#2E7D5B"/><text x="80" y="418" text-anchor="start" font-size="26" font-weight="700" fill="#EAF2F0">DHT22</text><rect x="640" y="40" width="300" height="560" rx="14" fill="#26292A"/><text x="790.0" y="78" text-anchor="middle" font-size="26" font-weight="700" fill="#EAF2F0">ESP32</text><rect x="1180" y="40" width="280" height="560" rx="14" fill="#C8352E"/><text x="1320.0" y="78" text-anchor="middle" font-size="26" font-weight="700" fill="#EAF2F0">L298N</text><rect x="1510" y="60" width="150" height="190" rx="14" fill="#5A6466"/><text x="1585.0" y="98" text-anchor="middle" font-size="26" font-weight="700" fill="#EAF2F0">Pump</text><circle cx="1585" cy="170" r="40" fill="#C3CCCE"/><text x="1585" y="180" text-anchor="middle" font-size="30" font-weight="700" fill="#26292A">M</text><rect x="1510" y="390" width="150" height="170" rx="14" fill="#3A3F40"/><text x="1585.0" y="428" text-anchor="middle" font-size="26" font-weight="700" fill="#EAF2F0">DC jack</text><text x="1585" y="470" text-anchor="middle" font-size="18" font-weight="400" fill="#EAF2F0">from the</text><text x="1585" y="494" text-anchor="middle" font-size="18" font-weight="700" fill="#EAF2F0">12 V adapter</text><text x="290" y="120" text-anchor="end" font-size="20" font-weight="700" fill="#EAF2F0">VCC</text><text x="290" y="200" text-anchor="end" font-size="20" font-weight="700" fill="#EAF2F0">GND</text><text x="290" y="300" text-anchor="end" font-size="20" font-weight="700" fill="#EAF2F0">AOUT</text><text x="290" y="420" text-anchor="end" font-size="20" font-weight="700" fill="#EAF2F0">out</text><text x="290" y="480" text-anchor="end" font-size="20" font-weight="700" fill="#EAF2F0">+</text><text x="290" y="540" text-anchor="end" font-size="20" font-weight="700" fill="#EAF2F0">−</text><text x="652" y="120" text-anchor="start" font-size="20" font-weight="700" fill="#EAF2F0">3V3</text><text x="652" y="200" text-anchor="start" font-size="20" font-weight="700" fill="#EAF2F0">GND</text><text x="652" y="300" text-anchor="start" font-size="20" font-weight="700" fill="#EAF2F0">D34</text><text x="652" y="420" text-anchor="start" font-size="20" font-weight="700" fill="#EAF2F0">D4</text><text x="928" y="120" text-anchor="end" font-size="20" font-weight="700" fill="#EAF2F0">D25</text><text x="928" y="200" text-anchor="end" font-size="20" font-weight="700" fill="#EAF2F0">D26</text><text x="928" y="420" text-anchor="end" font-size="20" font-weight="700" fill="#EAF2F0">GND</text><text x="928" y="530" text-anchor="end" font-size="20" font-weight="700" fill="#EAF2F0">VIN</text><text x="1192" y="120" text-anchor="start" font-size="20" font-weight="700" fill="#EAF2F0">IN1</text><text x="1192" y="200" text-anchor="start" font-size="20" font-weight="700" fill="#EAF2F0">IN2</text><text x="1192" y="420" text-anchor="start" font-size="20" font-weight="700" fill="#EAF2F0">GND</text><text x="1192" y="530" text-anchor="start" font-size="20" font-weight="700" fill="#EAF2F0">5V</text><text x="1448" y="120" text-anchor="end" font-size="20" font-weight="700" fill="#EAF2F0">OUT1</text><text x="1448" y="200" text-anchor="end" font-size="20" font-weight="700" fill="#EAF2F0">OUT2</text><text x="1448" y="420" text-anchor="end" font-size="20" font-weight="700" fill="#EAF2F0">12V</text><text x="1448" y="490" text-anchor="end" font-size="20" font-weight="700" fill="#EAF2F0">GND</text><text x="1320" y="300" text-anchor="middle" font-size="18" font-weight="700" fill="#F6F4EE">ENA cap ON</text><text x="1320" y="326" text-anchor="middle" font-size="18" font-weight="700" fill="#F6F4EE">5V-EN cap ON</text><text x="1320" y="352" text-anchor="middle" font-size="16" font-weight="400" fill="#F6F4EE">(makes the 5 V)</text><path d="M1200 430 H1260 V500 H1440" fill="none" stroke="#F6F4EE" stroke-width="3" stroke-dasharray="8 6"/><text x="1330" y="490" text-anchor="middle" font-size="16" font-weight="400" fill="#F6F4EE">one GND screw</text><path d="M300 130 H640" fill="none" stroke="#D64545" stroke-width="6" stroke-linejoin="round"/><path d="M300 210 H640" fill="none" stroke="#222829" stroke-width="6" stroke-linejoin="round"/><path d="M400 130 V490 H300" fill="none" stroke="#D64545" stroke-width="6" stroke-linejoin="round"/><path d="M460 210 V550 H300" fill="none" stroke="#222829" stroke-width="6" stroke-linejoin="round"/><path d="M300 310 H640" fill="none" stroke="#00979D" stroke-width="6" stroke-linejoin="round"/><path d="M300 430 H640" fill="none" stroke="#3E9A55" stroke-width="6" stroke-linejoin="round"/><circle cx="400" cy="130" r="8" fill="#D64545" stroke="#F6F4EE" stroke-width="3"/><circle cx="460" cy="210" r="8" fill="#222829" stroke="#F6F4EE" stroke-width="3"/><path d="M940 130 H1180" fill="none" stroke="#F08A3C" stroke-width="6" stroke-linejoin="round"/><path d="M940 210 H1180" fill="none" stroke="#D4A017" stroke-width="6" stroke-linejoin="round"/><path d="M940 430 H1180" fill="none" stroke="#222829" stroke-width="6" stroke-linejoin="round"/><path d="M940 540 H1030" fill="none" stroke="#D64545" stroke-width="6" stroke-linejoin="round"/><path d="M1090 540 H1180" fill="none" stroke="#D64545" stroke-width="6" stroke-linejoin="round"/><circle cx="1030" cy="540" r="7" fill="#14272A"/><circle cx="1090" cy="540" r="7" fill="#14272A"/><path d="M1030 540 L1084 512" stroke="#14272A" stroke-width="6" stroke-linecap="round"/><text x="1060" y="585" text-anchor="middle" font-size="20" font-weight="700" fill="#14272A">switch</text><path d="M1460 130 H1510" fill="none" stroke="#B03030" stroke-width="7" stroke-linejoin="round"/><path d="M1460 210 H1510" fill="none" stroke="#222829" stroke-width="7" stroke-linejoin="round"/><path d="M1460 430 H1510" fill="none" stroke="#B03030" stroke-width="7" stroke-linejoin="round"/><path d="M1460 500 H1510" fill="none" stroke="#222829" stroke-width="7" stroke-linejoin="round"/><text x="480" y="120" text-anchor="start" font-size="20" font-weight="700" fill="#D64545">3.3 V</text><text x="480" y="200" text-anchor="start" font-size="20" font-weight="700" fill="#14272A">GND</text><text x="480" y="300" text-anchor="start" font-size="20" font-weight="700" fill="#00767B">soil signal</text><text x="480" y="420" text-anchor="start" font-size="20" font-weight="700" fill="#2E7D5B">temp / humidity</text><text x="960" y="120" text-anchor="start" font-size="20" font-weight="700" fill="#C9651E">pump on / speed</text><text x="960" y="200" text-anchor="start" font-size="20" font-weight="700" fill="#9A7410">pump direction</text><text x="960" y="420" text-anchor="start" font-size="20" font-weight="700" fill="#14272A">shared GND</text><text x="960" y="530" text-anchor="start" font-size="20" font-weight="700" fill="#D64545">5 V</text><text x="1465" y="410" text-anchor="start" font-size="18" font-weight="700" fill="#B03030">12 V</text><text x="1465" y="110" text-anchor="start" font-size="18" font-weight="700" fill="#B03030">12 V</text></svg>
+<div class="cols3" style="gap:28px;margin-top:12px">
+<p class="note"><b>Three voltages, kept apart.</b> 12 V only for the pump (dark red). 5 V only into VIN. 3.3 V for the sensors and every signal pin.</p>
+<p class="note"><b>One shared ground.</b> The ESP32, sensors, L298N and adapter all meet at GND. Signals are measured against it; without it the pump won’t respond.</p>
+<p class="note"><b>Dots join, crossings don’t.</b> Where two lines cross without a dot, they are not connected.</p>
+</div>
+<aside>This is the same wiring as Steps 5 to 7, drawn as a schematic instead of a picture of the parts. Use it to understand why each wire is there; use the next step’s checklist to check the real thing. On the real L298N the GND screw is one terminal: the adapter’s minus and the ESP32’s GND both go into it.</aside>
 </section>
 <section id="check" class="alt">
-<div class="prog"></div><div class="progbar" style="width:1024px"></div>
-<p class="eyebrow">Step 8 of 13 · Check · still nothing plugged in</p>
+<div class="prog"></div><div class="progbar" style="width:936px"></div>
+<p class="eyebrow">Step 9 of 16 · Check · still nothing plugged in</p>
 <h2 style="margin-bottom:20px">Check all 16 wires before power</h2>
 <div class="cols2" style="gap:48px">
 <table style="font-size:24px"><tr class="hd"><th style="width:9%">#</th><th style="width:13%"></th><th>From</th><th>To</th></tr>
@@ -606,15 +618,38 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 </div>
 <aside>Point at each wire and tick it off. Two common slips: the soil sensor on a pin other than D34, and VIN wired to the 12V screw instead of 5V. Both are easy to see now and hard to find later.</aside>
 </section>
+<section id="laptop">
+<div class="prog"></div><div class="progbar" style="width:1040px"></div>
+<p class="eyebrow">Step 10 of 16 · Software · nothing plugged in yet</p>
+<h2>Get the laptop ready</h2>
+<div class="cols2" style="gap:48px;margin-top:16px">
+<div class="card"><h3>Linux (Pop!_OS, Ubuntu)</h3>
+<ol class="steps" style="font-size:23px">
+<li>Download the newest project from GitHub (<b>Code → Download ZIP</b>) and unzip it, or <span class="tt">git pull</span> if you cloned it. Replace your old folder: older apps don’t know the ESP32.</li>
+<li>Once: <span class="tt">sudo apt install python3-venv</span></li>
+<li>Once: <span class="tt">sudo usermod -aG dialout $USER</span>, then log out and back in.</li>
+<li>Optional, in the <span class="tt">app</span> folder: <span class="tt">./run.sh --install-shortcut</span> puts a Plant Waterer icon on the desktop.</li>
+</ol></div>
+<div class="card"><h3>Mac</h3>
+<ol class="steps" style="font-size:23px">
+<li>Download and unzip the project the same way.</li>
+<li>Install Python 3 from <b>python.org</b>.</li>
+<li>In the <span class="tt">app</span> folder, the app starts from <b>Plant Waterer.command</b>. The first time: right-click it, <b>Open</b>, <b>Open</b>.</li>
+<li>When the Mac asks to find devices on your local network, choose <b>Allow</b>.</li>
+</ol></div>
+</div>
+<div class="why mt"><h3>Why</h3><p class="ctext">The project folder holds the app <b>and</b> the sketches: the upload script looks for <span class="tt">sketches/</span> next to <span class="tt">app/</span>, so keep them together. <b>dialout</b> is the Linux group allowed to talk to USB boards; without it the upload says “permission denied”. The app’s first start needs internet for about a minute; after that it works offline.</p></div>
+<aside>The Linux steps also work on a Mac for uploading: open Terminal in the app folder and run the same bash command in the next step. Windows isn’t covered.</aside>
+</section>
 <section id="upload">
-<div class="prog"></div><div class="progbar" style="width:1152px"></div>
-<p class="eyebrow">Step 9 of 13 · Software · USB only, switch off</p>
+<div class="prog"></div><div class="progbar" style="width:1144px"></div>
+<p class="eyebrow">Step 11 of 16 · Software · USB only, switch off</p>
 <h2>Upload the ESP32 sketch</h2>
 <div class="cols2" style="gap:56px;margin-top:24px">
 <div class="card"><h3>Easiest: the setup script</h3>
 <ol class="steps" style="font-size:23px">
 <li>Switch the VIN switch <b>off</b>. Plug the ESP32 into the laptop with the data cable.</li>
-<li>In a terminal: <span class="tt">cd giga-waterer/app</span></li>
+<li>Open a terminal in the project’s <span class="tt">app</span> folder (right-click the folder → Open in Terminal).</li>
 <li>Run <span class="tt">bash setup-giga.sh --esp32</span></li>
 <li>It installs the ESP32 tools and the DHT libraries the first time (a few minutes), compiles and uploads.</li>
 <li>For a gift: <span class="tt">bash setup-giga.sh --esp32 --gift</span> leaves your Wi-Fi out.</li>
@@ -628,23 +663,47 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <li>Press <b>Upload</b>.</li>
 </ol></div>
 </div>
-<p class="note mt"><b>Stuck on “Connecting…”?</b> Hold the <b>BOOT</b> button until the upload starts. <b>No port shows up?</b> Try another cable: many are charge-only.</p>
+<div class="why mt"><h3>Why USB only, switch off</h3><p class="ctext">The laptop powers the ESP32 through USB while it uploads. With the switch off, the L298N’s 5 V can’t meet the laptop’s 5 V on the same pin. Uploading first, before 12 V, also proves the board works on its own.</p></div>
+<p class="note"><b>Stuck on “Connecting…”?</b> Hold the <b>BOOT</b> button until the upload starts. <b>No port shows up?</b> Try another cable: many are charge-only.</p>
 <aside>On Linux, if the port is busy, close the Arduino IDE’s Serial Monitor. The sketch works without arduino_secrets.h: with no Wi-Fi saved it starts in phone setup mode (next step).</aside>
 </section>
+<section id="firstPower">
+<div class="prog"></div><div class="progbar" style="width:1248px"></div>
+<p class="eyebrow">Step 12 of 16 · Power up · first time on 12 V</p>
+<h2>First power-up on the 12 V adapter</h2>
+<div class="row" style="gap:56px;margin-top:16px">
+<div class="grow stack">
+<ol class="steps">
+<li><b>Unplug the USB cable.</b> Put the pump’s outlet tube in a cup, and its inlet in water.</li>
+<li><b>Switch off,</b> then plug in the 12 V adapter. The L298N’s red power LED lights. The ESP32 stays dark.</li>
+<li><b>Switch on.</b> The ESP32’s red power LED lights and the blue LED <b>blinks slowly</b>: it’s running and waiting for Wi-Fi.</li>
+<li>After a minute, touch the L298N’s heatsink and the small black regulator by its screws. <b>Warm is fine. Too hot to hold: unplug.</b></li>
+<li>The pump may run a few seconds by itself: with its sensor in the air the board thinks the soil is dry. That’s expected.</li>
+</ol>
+<svg width="940" height="230" viewBox="0 0 940 230" font-family="Nunito Sans, sans-serif" aria-label="Power path: the 12 V adapter feeds the L298N; its 5V screw feeds the switch and then the ESP32 VIN. The USB cable is unplugged."><rect x="0" y="40" width="170" height="110" rx="14" fill="#3A3F40"/><text x="85.0" y="88" text-anchor="middle" font-size="24" font-weight="700" fill="#EAF2F0">Adapter</text><text x="85.0" y="118" text-anchor="middle" font-size="18" font-weight="400" fill="#EAF2F0">12 V</text><path d="M170 95 H236" stroke="#B03030" stroke-width="7"/><path d="M234 83 L250 95 L234 107 Z" fill="#B03030"/><text x="210.0" y="78" text-anchor="middle" font-size="20" font-weight="700" fill="#B03030">12 V</text><rect x="250" y="40" width="180" height="110" rx="14" fill="#C8352E"/><text x="340.0" y="88" text-anchor="middle" font-size="24" font-weight="700" fill="#EAF2F0">L298N</text><text x="340.0" y="118" text-anchor="middle" font-size="18" font-weight="400" fill="#EAF2F0">5V-EN cap on</text><path d="M430 95 H506" stroke="#D64545" stroke-width="7"/><path d="M504 83 L520 95 L504 107 Z" fill="#D64545"/><text x="475.0" y="78" text-anchor="middle" font-size="20" font-weight="700" fill="#D64545">5 V</text><circle cx="540" cy="95" r="8" fill="#14272A"/><circle cx="600" cy="95" r="8" fill="#14272A"/><path d="M540 95 L594 70" stroke="#14272A" stroke-width="6" stroke-linecap="round"/><text x="570" y="140" text-anchor="middle" font-size="20" font-weight="700" fill="#14272A">switch on</text><path d="M600 95 H676" stroke="#D64545" stroke-width="7"/><path d="M674 83 L690 95 L674 107 Z" fill="#D64545"/><text x="645.0" y="78" text-anchor="middle" font-size="20" font-weight="700" fill="#D64545">VIN</text><rect x="690" y="40" width="220" height="110" rx="14" fill="#26292A"/><text x="800.0" y="88" text-anchor="middle" font-size="24" font-weight="700" fill="#EAF2F0">ESP32</text><text x="800.0" y="118" text-anchor="middle" font-size="18" font-weight="400" fill="#EAF2F0">makes its own 3.3 V</text><path d="M800 150 V200" stroke="#8E9799" stroke-width="6" stroke-dasharray="10 8"/><text x="785" y="212" text-anchor="end" font-size="20" font-weight="700" fill="#B03030">USB unplugged ✕</text></svg>
+</div>
+<div class="stack" style="width:640px">
+<div class="why"><h3>Why this order</h3><p class="ctext">USB is out so the laptop and the adapter never feed VIN together. Switching on last means the L298N proves its 5 V before the ESP32 depends on it. A minute of running is enough to show a wiring slip as heat, while it can only cost cheap parts.</p></div>
+<p class="note warn"><b>Smell, smoke or anything hot?</b> Pull the adapter out of the wall first, then compare every wire with Step 9.</p>
+<p class="note"><b>Resets when the pump starts?</b> The blue LED starts its slow blink again each time. See Step 16.</p>
+</div>
+</div>
+<aside>From now on the rule is simple: switch off before plugging in USB, switch on after unplugging it. The adapter can stay plugged in while you use USB as long as the switch is off.</aside>
+</section>
 <section id="wifi">
-<div class="prog"></div><div class="progbar" style="width:1280px"></div>
-<p class="eyebrow">Step 10 of 13 · Software · Wi-Fi from a phone</p>
+<div class="prog"></div><div class="progbar" style="width:1352px"></div>
+<p class="eyebrow">Step 13 of 16 · Software · Wi-Fi from a phone</p>
 <h2>Connect it to Wi-Fi from a phone or the app</h2>
 <div class="row" style="gap:56px;margin-top:24px;align-items:flex-start">
 <div class="grow stack">
 <ol class="steps">
-<li>Switch on. The blue LED <b>blinks slowly</b>: it’s waiting for Wi-Fi.</li>
+<li>Running on 12 V from Step 12, the blue LED <b>blinks slowly</b>: it’s offering its own Wi-Fi.</li>
 <li>On a phone <b>or the laptop</b>, join the Wi-Fi <b>Plant-Waterer-Setup</b>, password <b>plantsetup</b>.</li>
 <li>Phone: the setup page opens by itself (or go to <b>192.168.4.1</b>). Laptop: the Plant Waterer app shows the same form.</li>
 <li>Pick the home network: the <b>2.4 GHz</b> one, not the name ending in 5G. Type its password and press <b>Save and connect</b>.</li>
 <li>The LED goes off. Put the phone or laptop back on its normal Wi-Fi.</li>
 </ol>
-<p class="note">On your Wi-Fi the board is called <b>plantwaterer.local</b>. Watering works the whole time, even before Wi-Fi is set up.</p>
+<p class="note"><b>Why a setup network:</b> the board has no screen or keyboard, so it makes its own Wi-Fi for you to type your password into. Then it joins yours as <b>plantwaterer.local</b>. Watering works the whole time, even before Wi-Fi is set up.</p>
 </div>
 <div class="stack" style="width:620px">
 <div class="card"><h3>What the blue LED means</h3>
@@ -660,17 +719,18 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>The ESP32 only does 2.4 GHz Wi-Fi. Most routers broadcast both bands; if they share one name, it will just work. The Wi-Fi details are saved on the board and survive power cuts and new uploads.</aside>
 </section>
 <section id="test">
-<div class="prog"></div><div class="progbar" style="width:1408px"></div>
-<p class="eyebrow">Step 11 of 13 · Test · in the app</p>
+<div class="prog"></div><div class="progbar" style="width:1456px"></div>
+<p class="eyebrow">Step 14 of 16 · Test · in the app</p>
 <h2>Test the sensors and pump, then calibrate</h2>
 <div class="cols3" style="gap:36px;margin-top:24px">
 <div class="card rise" style="--i:0"><h3>1 · Open the app</h3>
-<p class="ctext">On the laptop, in <span class="tt">giga-waterer/app</span>, run <span class="tt">./run.sh</span>. It finds <b>plantwaterer.local</b> by itself; if not, press <b>Look for it now</b> on the Connect card.</p></div>
+<p class="ctext">Start the app (Step 10): <span class="tt">./run.sh</span> in the <span class="tt">app</span> folder, or <b>Plant Waterer.command</b> on a Mac. It finds <b>plantwaterer.local</b> by itself; if not, press <b>Look for it now</b> on the Connect card.</p></div>
 <div class="card rise" style="--i:1"><h3>2 · Sensor test</h3>
 <p class="ctext">Press <b>Start test</b>. Note the soil reading with the sensor <b>in air</b>, then <b>in a glass of water</b> (up to the white line). Type both into Settings → In air / In water. Check temperature and humidity look sensible.</p></div>
 <div class="card rise" style="--i:2"><h3>3 · Pump</h3>
 <p class="ctext">Put the tube in a cup. Press and hold <b>Hold to pump</b>: water should flow while you hold and stop when you let go. Runs backwards? Swap the pump wires (Step 6).</p></div>
 </div>
+<p class="note mt"><b>Why calibrate:</b> the sensor reports a number, not “wet” or “dry”. In-air and in-water readings set the ends of the scale for <b>your</b> sensor; the dry and wet baselines in <b>your</b> pot tell it when to water.</p>
 <div class="cols2 mt" style="gap:36px">
 <p class="note"><b>Dry baseline:</b> sensor in the pot while the soil is dry → <b>Soil is dry now: record dry baseline</b>.</p>
 <p class="note"><b>Wet baseline:</b> water by hand, press <b>I just watered by hand</b>, wait the 1-minute countdown, then <b>Record wet reading</b>.</p>
@@ -678,8 +738,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <aside>The ESP32’s readings are scaled to the same 0–1023 range as the GIGA’s, but every sensor and board differs a little, so always calibrate with the board that will do the watering. The app then suggests a DRY number from your two baselines: press Use it.</aside>
 </section>
 <section id="gift" class="alt">
-<div class="prog"></div><div class="progbar" style="width:1536px"></div>
-<p class="eyebrow">Step 12 of 13 · Gift it</p>
+<div class="prog"></div><div class="progbar" style="width:1560px"></div>
+<p class="eyebrow">Step 15 of 16 · Gift it</p>
 <h2>Prepare it as a gift</h2>
 <div class="cols2" style="gap:56px;margin-top:24px">
 <div class="card"><h3>Before you wrap it</h3>
@@ -702,7 +762,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 </section>
 <section id="fixes">
 <div class="prog"></div><div class="progbar" style="width:1664px"></div>
-<p class="eyebrow">Step 13 of 13 · Fix problems</p>
+<p class="eyebrow">Step 16 of 16 · Fix problems</p>
 <h2>If something doesn’t work</h2>
 <table style="margin-top:20px">
 <tr class="hd"><th style="width:32%">What you see</th><th>Try this</th></tr>
@@ -715,14 +775,14 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <tr><td>Setup page doesn’t open</td><td>Go to <b>192.168.4.1</b> by hand. Turn off mobile data while setting up.</td></tr>
 <tr><td>App can’t find it</td><td>Laptop on the same Wi-Fi? Settings → <b>Find my plant waterer</b>. On a Mac, allow Local Network access when asked. LED blinking slowly means it needs Wi-Fi setup again.</td></tr>
 </table>
-<aside>Change one thing at a time and test again. Most problems are a jumper not pushed fully in, or a wire one pin over from where it should be: compare against the checklist in Step 8.</aside>
+<aside>Change one thing at a time and test again. Most problems are a jumper not pushed fully in, or a wire one pin over from where it should be: compare against the checklist in Step 9.</aside>
 </section>
 <section id="close" class="dark center">
 <p class="eyebrow">Done</p>
 <h1 style="width:1500px">Your plant now<br>waters itself.</h1>
 <p class="lead soft" style="margin-top:40px;width:1300px">Keep the water bag topped up, and glance at the app now and then.</p>
 <p class="small" style="margin-top:48px">The sketch is in sketches/plant_watering_esp32 in your GitHub repo.</p>
-<aside>If the plant, pot or soil changes, record new dry and wet baselines (Step 11).</aside>
+<aside>If the plant, pot or soil changes, record new dry and wet baselines (Step 14).</aside>
 </section>
 </div>
 <div id="hud"></div>
