@@ -1,10 +1,10 @@
 <section id="wireSensors">
-<div class="prog"></div><div class="progbar" style="width:520px"></div>
-<p class="eyebrow">Step 5 of 16 · Wire · nothing plugged in</p>
-<h2 style="margin-bottom:24px">Wire the rails and both sensors</h2>
+<div class="prog"></div><div class="progbar" style="width:647px"></div>
+<p class="eyebrow">Step 7 of 18 · Wire · nothing plugged in</p>
+<h2 style="margin-bottom:24px">Wire the power strips and both sensors</h2>
 <div class="row" style="gap:56px">
 <div class="host" style="width:1000px;height:600px">
-<svg width="1000" height="600" viewBox="0 0 1000 600" font-family="Nunito Sans, sans-serif" aria-label="Map: the breadboard's minus rail (blue) and plus rail (red) run along the top. The ESP32 lies across the middle, antenna on the left. Its 3V3 pin goes up to the plus rail and its GND pin to the minus rail. The DHT22 sits above the ESP32: its minus and plus pins go up to the rails and its out pin goes down to D4. The soil sensor lies at the bottom left: VCC to the plus rail, GND to the minus rail, AOUT to D34">
+<svg width="1000" height="600" viewBox="0 0 1000 600" font-family="Nunito Sans, sans-serif" aria-label="Map: board 1's minus power strip (blue) and plus power strip (red) run along the top. The ESP32 lies across the middle, antenna on the left. Its 3V3 pin goes up to the plus rail and its GND pin to the minus rail. The DHT22 sits above the ESP32: its minus and plus pins go up to the rails and its out pin goes down to D4. The soil sensor lies at the bottom left: VCC to the plus rail, GND to the minus rail, AOUT to D34">
 <rect x="20" y="52" width="960" height="16" rx="4" fill="#DCE6F7"/><line x1="30" y1="60" x2="970" y2="60" stroke="#3B6FD6" stroke-width="4"/><rect x="20" y="92" width="960" height="16" rx="4" fill="#F7DCDC"/><line x1="30" y1="100" x2="970" y2="100" stroke="#D64545" stroke-width="4"/><rect x="420" y="300" width="500" height="130" rx="14" fill="#26292A"/>
 <rect x="428" y="322" width="40" height="86" rx="4" fill="#3A3F40"/>
 <rect x="472" y="330" width="50" height="70" rx="5" fill="#C3CCCE"/>
@@ -78,8 +78,8 @@
 <circle cx="888" cy="312" r="9" fill="#D64545" stroke="#F6F4EE" stroke-width="3"/>
 
 </svg>
-<p class="lab soft" style="left:24px;top:22px;width:300px;font-size:20px">− rail (ground)</p>
-<p class="lab soft" style="left:24px;top:110px;width:300px;font-size:20px">+ rail (3.3 V)</p>
+<p class="lab soft" style="left:24px;top:22px;width:300px;font-size:20px">− power strip (GND), board 1</p>
+<p class="lab soft" style="left:24px;top:110px;width:300px;font-size:20px">+ power strip (3.3 V), board 1</p>
 <p class="lab" style="left:40px;top:556px;width:260px;text-align:center">soil sensor</p>
 <p class="lab" style="left:216px;top:469px;width:72px;font-size:16px;text-align:right;color:#EAF2F0">GND</p>
 <p class="lab" style="left:216px;top:494px;width:72px;font-size:16px;text-align:right;color:#EAF2F0">VCC</p>
@@ -88,15 +88,15 @@
 </div>
 <div class="grow stack">
 <ol class="steps">
-<li><b>Red:</b> ESP32 <b>3V3</b> → + rail. <b>Black:</b> ESP32 <b>GND</b> → − rail.</li>
-<li>Soil sensor <b>VCC</b> → + rail, <b>GND</b> → − rail.</li>
-<li><b>Teal:</b> soil sensor <b>AOUT</b> → ESP32 <b>D34</b>.</li>
-<li>DHT22 <b>+</b> → + rail, <b>−</b> → − rail.</li>
-<li><b>Green:</b> DHT22 <b>out</b> → ESP32 <b>D4</b>.</li>
+<li><b>Red:</b> <b>3V3</b>’s strip → <b>+</b> power strip. <b>Black:</b> strip of the <b>GND</b> by 3V3 → <b>−</b> power strip.</li>
+<li>Soil <b>VCC</b> → <b>+</b>, <b>GND</b> → <b>−</b> power strip.</li>
+<li><b>Teal:</b> soil <b>AOUT</b> → <b>D34</b>’s strip.</li>
+<li>DHT22 <b>+</b> → <b>+</b>, <b>−</b> → <b>−</b> power strip (male-to-female jumpers on its pins).</li>
+<li><b>Green:</b> DHT22 <b>out</b> → <b>D4</b>’s strip.</li>
 </ol>
 <div class="why"><h3>Why 3V3, not 5 V</h3><p class="ctext">Powered from 3.3 V, the sensors can never send more than 3.3 V back, which is all the ESP32’s pins can take.</p></div>
 <p class="note">Follow the labels printed on each sensor, not the wire colours on its cable: the pin order differs between boards.</p>
 </div>
 </div>
-<aside>A wire only connects where its end is plugged in, marked with a dot. Crossing over a rail without plugging into it does nothing. Some breadboards split the rails halfway; if yours has a gap in the red or blue line, keep everything on one half.</aside>
+<aside>A wire only connects where its end is plugged in, marked with a dot. Crossing over a power strip without plugging into it does nothing. Every ESP32 wire here goes into a free hole in that pin’s strip (Step 6). Some breadboards split the power strips halfway; if yours has a gap in the red or blue line, keep everything on one half.</aside>
 </section>

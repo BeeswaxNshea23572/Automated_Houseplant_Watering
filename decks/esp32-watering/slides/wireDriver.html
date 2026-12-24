@@ -1,10 +1,10 @@
 <section id="wireDriver">
-<div class="prog"></div><div class="progbar" style="width:624px"></div>
-<p class="eyebrow">Step 6 of 16 · Wire · nothing plugged in</p>
+<div class="prog"></div><div class="progbar" style="width:740px"></div>
+<p class="eyebrow">Step 8 of 18 · Wire · nothing plugged in</p>
 <h2 style="margin-bottom:24px">Wire the L298N, pump and 12 V jack</h2>
 <div class="row" style="gap:56px">
 <div class="host" style="width:1000px;height:600px">
-<svg width="1000" height="600" viewBox="0 0 1000 600" font-family="Nunito Sans, sans-serif" aria-label="Map: the ESP32 lies across the top. Orange wire from D25 straight down to the L298N's IN1 pin, yellow wire from D26 to IN2; ENA keeps its jumper cap. The pump on the left: red from its plus tab to OUT1, black from its minus tab to OUT2. At the bottom, the DC jack: plus to the 12V screw, minus to the GND screw. The 5V screw is used in Step 7">
+<svg width="1000" height="600" viewBox="0 0 1000 600" font-family="Nunito Sans, sans-serif" aria-label="Map: the ESP32 lies across the top. Orange wire from D25 straight down to the L298N's IN1 pin, yellow wire from D26 to IN2; ENA keeps its jumper cap. The pump on the left: red from its plus tab to OUT1, black from its minus tab to OUT2. At the bottom, the DC jack: plus to the 12V screw, minus to the GND screw. The 5V screw is used in Step 9">
 <rect x="420" y="50" width="500" height="130" rx="14" fill="#26292A"/>
 <rect x="428" y="72" width="40" height="86" rx="4" fill="#3A3F40"/>
 <rect x="472" y="80" width="50" height="70" rx="5" fill="#C3CCCE"/>
@@ -80,13 +80,13 @@
 <div class="grow stack">
 <ol class="steps">
 <li>Leave the black caps on <b>ENA</b> and <b>5V-EN</b>.</li>
-<li><b>Orange:</b> ESP32 <b>D25</b> → <b>IN1</b>. <b>Yellow:</b> <b>D26</b> → <b>IN2</b>.</li>
+<li><b>Orange:</b> from <b>D25</b>’s strip → <b>IN1</b>. <b>Yellow:</b> from <b>D26</b>’s strip → <b>IN2</b>.</li>
 <li><b>Red:</b> pump <b>+</b> (red dot) → <b>OUT1</b>. <b>Black:</b> pump <b>−</b> → <b>OUT2</b>.</li>
 <li>DC jack <b>+</b> → <b>12V</b> screw, jack <b>−</b> → <b>GND</b> screw. Adapter stays unplugged.</li>
-<li>Leave the <b>5V</b> screw for Step 7.</li>
+<li>Leave the <b>5V</b> screw for Step 9.</li>
 </ol>
 <div class="why"><h3>Why</h3><p class="ctext">IN1 and IN2 switch the pump channel on; D25 can do PWM, so it also sets the speed. The ENA cap keeps the channel enabled, so ENA needs no wire.</p></div>
-<p class="note">Use male-to-female jumpers for IN1 and IN2: the socket end pushes onto the L298N’s pins.</p>
+<p class="note">Use male-to-female jumpers for IN1 and IN2: the pin end goes in a free hole of D25’s or D26’s strip, the socket end pushes onto the L298N’s pin.</p>
 </div>
 </div>
 <aside>If the pump runs backwards later (water flows toward the tank), swap the two pump wires at OUT1 and OUT2. To put two wires in one screw, twist their bare ends together first, then clamp both and tug-test.</aside>

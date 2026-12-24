@@ -19,6 +19,8 @@
     "shopping",
     "safety",
     "pins",
+    "breadboard",
+    "seat",
     "wireSensors",
     "wireDriver",
     "power",
@@ -39,7 +41,7 @@
       "start": "cover"
     },
     "s2": {
-      "description": "Wire everything with nothing plugged in, then check it against the schematic",
+      "description": "Breadboards, then every wire with nothing plugged in, checked against the schematic",
       "start": "pins"
     },
     "s3": {

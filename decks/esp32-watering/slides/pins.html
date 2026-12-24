@@ -1,6 +1,6 @@
 <section id="pins">
-<div class="prog"></div><div class="progbar" style="width:416px"></div>
-<p class="eyebrow">Step 4 of 16 · Wire · nothing plugged in</p>
+<div class="prog"></div><div class="progbar" style="width:370px"></div>
+<p class="eyebrow">Step 4 of 18 · Wire · nothing plugged in</p>
 <h2 style="margin-bottom:24px">Find the seven pins you’ll use</h2>
 <div class="row" style="gap:48px">
 <div class="host" style="width:520px;height:640px">
@@ -85,16 +85,16 @@
 <div class="grow stack">
 <table>
 <tr class="hd"><th style="width:16%">ESP32 pin</th><th style="width:52%">Goes to</th><th>Step</th></tr>
-<tr><td>3V3</td><td>Breadboard <b>+</b> rail (both sensors’ + / VCC)</td><td>5</td></tr>
-<tr><td>GND</td><td>Breadboard <b>−</b> rail (one GND pin), L298N GND (the other)</td><td>5, 7</td></tr>
-<tr><td>D34</td><td>Soil sensor <b>AOUT</b></td><td>5</td></tr>
-<tr><td>D4</td><td>DHT22 <b>out</b></td><td>5</td></tr>
-<tr><td>D25</td><td>L298N <b>IN1</b></td><td>6</td></tr>
-<tr><td>D26</td><td>L298N <b>IN2</b></td><td>6</td></tr>
-<tr><td>VIN</td><td>L298N <b>5V</b> screw, through the switch</td><td>7</td></tr>
+<tr><td>3V3</td><td>Board 1’s <b>+</b> power strip (both sensors’ + / VCC)</td><td>7</td></tr>
+<tr><td>GND</td><td>Board 1’s <b>−</b> power strip (the GND by 3V3); L298N GND (the GND by VIN)</td><td>7, 9</td></tr>
+<tr><td>D34</td><td>Soil sensor <b>AOUT</b></td><td>7</td></tr>
+<tr><td>D4</td><td>DHT22 <b>out</b></td><td>7</td></tr>
+<tr><td>D25</td><td>L298N <b>IN1</b></td><td>8</td></tr>
+<tr><td>D26</td><td>L298N <b>IN2</b></td><td>8</td></tr>
+<tr><td>VIN</td><td>L298N <b>5V</b> screw, through the switch</td><td>9</td></tr>
 </table>
 <p class="note warn"><b>Never connect 12 V to any ESP32 pin.</b> VIN takes 5 V only. Keep the soil sensor on <b>D34</b>: the other analog pins stop working while Wi-Fi is on.</p>
-<p class="small soft">The board is wide: straddle two breadboards (or the Perma-Proto) so both rows of pins have free holes. Some boards print IO34 or just 34.</p>
+<p class="small soft">Don’t push it into a breadboard yet: Steps 5 and 6 show how it sits across your two boards. Some boards print IO34 or just 34.</p>
 </div>
 </div>
 <aside>The wire colours in the table match the maps on the next three slides. Check the names printed beside the pins on your own board before plugging in: this drawing follows the common 30-pin layout, and a few clones swap the order.</aside>
