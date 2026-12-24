@@ -87,14 +87,20 @@ def soil():
          '<path d="M44 340 H96 V600 L70 650 L44 600 Z" fill="#1F2A2C"/>',
          t(70, 676, "soil sensor", 16, 700, "#14272A", "middle"),
          t(108, 330, "SEN0308", 12, 700, "#6A7678"),
-         t(108, 348, "cable from", 12, 400, "#6A7678"), t(108, 364, "the top", 12, 400, "#6A7678")]
+         t(108, 348, "cable from", 12, 400, "#6A7678"), t(108, 364, "the top", 12, 400, "#6A7678"),
+         t(108, 392, "ends in plugs:", 12, 700, "#6A7678"), t(108, 408, "male-to-male", 12, 400, "#6A7678"),
+         t(108, 424, "jumpers from", 12, 400, "#6A7678"), t(108, 440, "each one", 12, 400, "#6A7678")]
+    for y in (18, 28, 38, 48):
+        o.append(f'<rect x="202" y="{y - 4.5}" width="18" height="9" rx="2" fill="#111"/>')
     return o
 
 def dht():
-    return ['<rect x="980" y="80" width="150" height="100" rx="8" fill="#2F6FD0"/>',
-            '<rect x="1020" y="92" width="98" height="76" rx="6" fill="#F3F0E8"/>',
-            '<path d="M1032 140 H1106 M1032 154 H1106" stroke="#C9CED0" stroke-width="5"/>',
-            t(1069, 120, "DHT22", 18, 700, "#17292C", "middle"),
+    return ['<rect x="980" y="80" width="150" height="100" rx="8" fill="#1C1F20"/>',
+            '<rect x="1030" y="88" width="94" height="84" rx="8" fill="#F3F0E8"/>',
+            '<path d="M1044 108 H1110 M1044 122 H1110 M1044 136 H1110 M1044 150 H1110" stroke="#C9CED0" stroke-width="5" stroke-dasharray="6 5"/>',
+            t(1055, 200, "DHT22", 16, 700, "#14272A", "middle"),
+            t(1055, 217, "pin order varies: go by", 11, 400, "#6A7678", "middle"),
+            t(1055, 231, "the labels on yours", 11, 400, "#6A7678", "middle"),
             t(988, 104, "out", 12, 700, "#FFFFFF"), t(992, 135, "+", 15, 700, "#FFFFFF"),
             t(992, 165, "−", 15, 700, "#FFFFFF")]
 
@@ -148,10 +154,10 @@ def switch():
 WIRES = [
     (7, RED, f"M{X(23)} {Y1('f')} V{RAIL_P}", [(X(23), Y1('f'), "23f", 10, 18), (X(23), RAIL_P, None)]),
     (7, BLACK, f"M{X(22)} {Y1('f')} V{RAIL_M}", [(X(22), Y1('f'), "22f", -46, 18), (X(22), RAIL_M, None)]),
-    (7, YEL, f"M200 18 H{X(4)} V{Y1('a')}", [(X(4), Y1('a'), "4a", 10, -6)]),
-    (7, RED, f"M200 28 H{X(3)} V{RAIL_P}", [(X(3), RAIL_P, None)]),
-    (7, BLACK, f"M200 38 H{X(2)} V{RAIL_M}", [(X(2), RAIL_M, None)]),
-    (7, BLACK, f"M200 48 H{X(1)} V{RAIL_M}", [(X(1), RAIL_M, None)]),
+    (7, YEL, f"M220 18 H{X(4)} V{Y1('a')}", [(X(4), Y1('a'), "4a", 10, -6)]),
+    (7, RED, f"M220 28 H{X(3)} V{RAIL_P}", [(X(3), RAIL_P, None)]),
+    (7, BLACK, f"M220 38 H{X(2)} V{RAIL_M}", [(X(2), RAIL_M, None)]),
+    (7, BLACK, f"M220 48 H{X(1)} V{RAIL_M}", [(X(1), RAIL_M, None)]),
     (7, TEAL, f"M{X(4)} {Y1('e')} V744 H{X(12)} V{Y2('e')}", [(X(4), Y1('e'), "4e", 10, 18), (X(12), Y2('e'), "12e", 10, -8)]),
     (7, BLACK, f"M980 160 H{X(28)} V{RAIL_M}", [(X(28), RAIL_M, None)]),
     (7, RED, f"M980 130 H{X(29)} V{RAIL_P}", [(X(29), RAIL_P, None)]),
