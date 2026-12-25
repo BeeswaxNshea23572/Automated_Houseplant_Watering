@@ -59,7 +59,7 @@ class HttpDevice:
         except httpx.HTTPError as e:
             raise DeviceError(f"can't reach the plant waterer at {self.host}: {e.__class__.__name__}") from e
         if r.status_code == 403:
-            raise DeviceError("the plant waterer refused the key: check the key under Setup → Connection matches the board's")
+            raise DeviceError("the plant waterer refused the key: check the key under Setup → Connect → Address and key matches the board's")
         if r.status_code != 200:
             raise DeviceError(f"the plant waterer answered {r.status_code}")
         return r.json()
@@ -244,7 +244,7 @@ class SimGiga:
             if now - self.soak_start >= c["soak_ms"]:
                 if not dry:
                     self.state, self.tries = WET, 0
-                elif not c["sensor"]:
+                elif not c["sensor"] or not c["auto"]:
                     self.state, self.dry_since = DRY_WAIT, now
                 elif self.tries >= c["max_tries"]:
                     self.state = LOCKOUT
@@ -254,9 +254,11 @@ class SimGiga:
                     self.state = WATERING
                 else:
                     self.state, self.dry_since = DRY_WAIT, now
-        elif self.state == LOCKOUT:
+        elif self.state == LOCKOUT:                     # paused: ends when wet, on Resume, or when watering is off
             if wet:
                 self.state, self.tries = WET, 0
+            elif not c["auto"]:
+                self.state, self.dry_since, self.tries = DRY_WAIT, now, 0
 
     def advance(self, until=None):
         until = self.clock.now() if until is None else until

@@ -86,6 +86,8 @@ def create_app(service):
             "reminder_days": s["response_reminder_days"], "background_proc": service.background_proc,
             "rec": service.recommendation(), "recent": recent,
             "last_watering": ws[-1] if ws else None,
+            "last_ok_s": (time.time() - service.last_ok) if service.last_ok else None,
+            "fail_s": (time.time() - service.fail_since) if service.fail_since else None,
             "alerts": service.db.alerts(),
         }
 
@@ -275,6 +277,14 @@ def create_app(service):
     @app.get("/api/scan")
     async def do_scan():
         return await service.find_now()
+
+    @app.post("/api/reconnect")
+    async def reconnect():
+        return await service.reconnect()
+
+    @app.post("/api/wifi/check")
+    async def wifi_check():
+        return await service.wifi_check()
 
     @app.post("/api/firmware/update")
     async def firmware_update():

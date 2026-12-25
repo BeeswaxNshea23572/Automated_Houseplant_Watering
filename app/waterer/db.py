@@ -189,6 +189,9 @@ class DB:
         where = "" if include_acked else "WHERE acked=0"
         return self.q(f"SELECT * FROM alerts {where} ORDER BY ts DESC LIMIT ?", (limit,))
 
+    def ack_kind(self, kind):
+        self.x("UPDATE alerts SET acked=1 WHERE kind=? AND acked=0", (kind,))
+
     def ack_alert(self, alert_id=None):
         if alert_id is None:
             self.x("UPDATE alerts SET acked=1")

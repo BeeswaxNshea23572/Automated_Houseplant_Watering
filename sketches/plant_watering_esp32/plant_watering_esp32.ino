@@ -56,7 +56,7 @@
 #define API_KEY "plants"
 #endif
 
-const char* FW = "giga-waterer/esp32-1.5";   // "giga-waterer" lets the app recognise it
+const char* FW = "giga-waterer/esp32-1.6";   // "giga-waterer" lets the app recognise it
 const char* HOSTNAME = "plantwaterer";        // http://plantwaterer.local
 const uint16_t OTA_PORT = 3232;               // Wi-Fi uploads (ArduinoOTA)
 
@@ -279,7 +279,7 @@ void controlTick() {
     case SOAK:
       if (now - soakStart >= cfg.soakMs) {
         if (!dry) { state = WET; tries = 0; }
-        else if (!cfg.sensorOn) { state = DRY_WAIT; drySince = now; }   // schedule only: no extra waterings
+        else if (!cfg.sensorOn || !cfg.autoOn) { state = DRY_WAIT; drySince = now; }   // schedule only, or off: no extra waterings
         else if (tries >= cfg.maxTries) state = LOCKOUT;
         else if (cfg.autoOn && !hot && !pumping) {
           startPump(1, cfg.speed, cfg.pumpMs, 'A');
@@ -288,15 +288,16 @@ void controlTick() {
         } else { state = DRY_WAIT; drySince = now; }
       }
       break;
-    case LOCKOUT:
+    case LOCKOUT:                                  // paused: ends when the soil is wet, on Resume, or when watering is off
       if (wet) { state = WET; tries = 0; }
+      else if (!cfg.autoOn) { state = DRY_WAIT; drySince = now; tries = 0; }
       break;
   }
 }
 
 void ledTick() {
   unsigned long now = millis();
-  if (state == LOCKOUT) digitalWrite(LED, (now / 150) % 2);          // fast flash: stopped, check the water
+  if (state == LOCKOUT) digitalWrite(LED, (now / 150) % 2);          // fast flash: watering paused, check the water
   else if (setupMode)   digitalWrite(LED, (now / 500) % 2);          // slow blink: waiting for Wi-Fi setup
   else                  digitalWrite(LED, LOW);
 }

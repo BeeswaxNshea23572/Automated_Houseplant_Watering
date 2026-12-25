@@ -66,12 +66,7 @@ button:disabled { opacity: .5; cursor: default; }
 .summary { font-size: .9rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px 20px; margin-bottom: 8px; }
 .summary .eq { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .85rem; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; grid-column: 1 / -1; }
 .summary .rec { background: var(--tint); border-radius: 8px; padding: 8px 12px; }
-#alerts { display: flex; flex-direction: column; gap: 8px; }
-.alert { background: var(--warn-bg); border-left: 5px solid var(--danger); border-radius: 10px; padding: 10px 14px; display: flex; gap: 12px; align-items: flex-start; }
-.alert b { display: block; color: var(--danger); }
-.alert p { margin: 2px 0 0; font-size: .9rem; }
-.alert .when { font-size: .8rem; color: var(--soft); }
-.alert button { margin-left: auto; flex: none; }
+
 .tablewrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: .88rem; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -176,7 +171,7 @@ a { color: var(--accent); }
 [hidden] { display: none !important; }
 
 /* setup box: the "Set up its Wi-Fi" button where the app can switch this computer's Wi-Fi, by-hand steps elsewhere */
-#setupCard.auto .manualOnly, #setupCard:not(.auto) .autoOnly { display: none; }
+#wifiCard.auto .manualOnly, #wifiCard:not(.auto) .autoOnly { display: none; }
 
 /* ---------------------------------------------------------------- tabs */
 .tabs { position: sticky; top: 57px; z-index: 4; display: flex; gap: 2px; padding: 0 16px; background: var(--panel);
@@ -275,3 +270,70 @@ td button.x { padding: 0 8px; font-size: .8rem; }
   #alerts .alert p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   #alerts .alert:focus-within p, #alerts .alert:hover p { -webkit-line-clamp: unset; }
 }
+
+/* ---------- instruction, then why: the pattern in every box */
+.do { margin: 4px 0 2px; }
+.why { margin: 0 0 10px; font-size: .86rem; color: var(--soft); }
+.why b { color: var(--soft); font-weight: 600; }
+p.do.mt { margin-top: 14px; }
+.intro { background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--accent); border-radius: 12px; padding: 10px 14px; }
+.intro .soft { display: block; color: var(--soft); font-size: .86rem; margin-top: 2px; }
+.nextrow { display: flex; justify-content: flex-end; }
+.tabs .num { display: inline-grid; place-items: center; width: 1.35em; height: 1.35em; border-radius: 50%; font-size: .72rem; font-weight: 700;
+  background: var(--line); color: var(--ink); margin-right: 4px; vertical-align: 1px; }
+.tabs button[aria-selected="true"] .num { background: var(--accent); color: var(--accent-ink); }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; }
+b.good { color: var(--leaf); }
+b.bad { color: var(--danger); }
+
+/* ---------- Status (Home) */
+.card.status { border-left: 5px solid var(--leaf); }
+.card.status.bad { border-left-color: var(--danger); }
+.sxconn { margin: 0 0 8px; }
+.sxitems, .checklist { display: flex; flex-direction: column; gap: 8px; }
+.checklist { margin-top: 10px; }
+.sx { display: flex; gap: 10px; align-items: flex-start; border-radius: 10px; padding: 10px 12px; background: var(--bg); border: 1px solid var(--line); }
+.sx .sxbody { min-width: 0; flex: 1; }
+.sx .sxbody > b { display: block; }
+.sx .do { margin: 2px 0; }
+.sx .why { margin: 0 0 4px; }
+.sx .row { margin-top: 6px; }
+.sx .when { font-size: .78rem; color: var(--soft); }
+.sxicon { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: .8rem; margin-top: 1px; }
+.sx.good .sxicon { background: var(--leaf); color: var(--panel); } .sx.good .sxicon::before { content: "✓"; }
+.sx.ok .sxicon { background: var(--leaf); color: var(--panel); } .sx.ok .sxicon::before { content: "✓"; }
+.sx.info .sxicon { background: var(--tint); color: var(--accent); } .sx.info .sxicon::before { content: "i"; }
+.sx.warn .sxicon { background: var(--warn-bg); color: var(--s2); } .sx.warn .sxicon::before { content: "!"; }
+.sx.bad .sxicon { background: var(--danger); color: var(--panel); } .sx.bad .sxicon::before { content: "!"; }
+.sx.bad { background: var(--warn-bg); border-color: transparent; border-left: 4px solid var(--danger); }
+.sx.warn { border-left: 4px solid var(--s2); }
+.sx.bad .why, .sx.bad .why b { color: var(--ink); opacity: .8; }
+
+/* ---------- old readings look old */
+.hero.stale .tile b, .hero.stale .plantinfo b, .hero.stale #plant { opacity: .38; }
+.hero.stale .tile .sub { font-style: italic; }
+.card.status.bad, .sx.bad, .sx.good, .sx.ok, .sxconn.bad, .sxconn.ok { color: var(--ink); }   /* only the marks are coloured */
+.sx.bad .sxbody > b { color: var(--danger); }
+#handMl { width: 90px; }
+.steps .why { display: block; margin: 2px 0 6px; }
+
+/* ---------- Home: how-often + score on the left, Status on the right */
+.hometop { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr;
+  grid-template-areas: "how status" "how today"; gap: 16px; align-items: start; }
+#howOften { grid-area: how; } #statusCard { grid-area: status; } #todayCard { grid-area: today; }
+.howoften { border-left: 5px solid var(--accent); }
+.nextscore { display: block; margin: 6px 0 2px; padding: 8px 12px; border-radius: 10px; background: var(--tint); }
+.nextscore.soon { background: var(--bg); }
+.nextscore.due { background: var(--warn-bg); }
+@media (max-width: 900px) { .hometop { grid-template-columns: 1fr; grid-template-rows: none; grid-template-areas: "status" "how" "today"; } }
+.howoften h3 { font-size: .95rem; margin: 14px 0 2px; }
+.howoften h3:first-of-type { margin-top: 4px; }
+.todo { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; counter-reset: todo; }
+.todo li { position: relative; padding-left: 32px; }
+.todo li .why, .todo li .hint { display: block; margin: 1px 0 0; }
+ol.todo li::before { counter-increment: todo; content: counter(todo); position: absolute; left: 0; top: 1px; width: 22px; height: 22px; border-radius: 50%;
+  display: grid; place-items: center; font-size: .78rem; font-weight: 700; background: var(--line); color: var(--ink); }
+ol.todo li.done::before { content: "✓"; background: var(--leaf); color: var(--panel); }
+ol.todo li.done > b { color: var(--soft); }
+ul.todo li::before { content: ""; position: absolute; left: 7px; top: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; font: inherit; cursor: pointer; min-height: 0; }

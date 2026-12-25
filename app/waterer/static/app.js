@@ -4,7 +4,7 @@
 const $ = (id) => document.getElementById(id);
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 let LIVE = null;           // last /api/live answer
-let histHours = 168, corrDays = 30;
+let histHours = 168;
 const seenAlerts = new Set();
 
 async function api(path, body) {
@@ -15,7 +15,12 @@ async function api(path, body) {
   return j;
 }
 
-function msg(el, text, err) { el.textContent = text || ""; el.classList.toggle("err", !!err); }
+const msgTimers = new Map();
+function msg(el, text, err) {
+  clearTimeout(msgTimers.get(el));
+  if (text && el && el.id === "reconnectMsg") { lastMsgAt = Date.now(); msgTimers.set(el, setTimeout(() => { el.textContent = ""; }, 30000)); }
+  el.textContent = text || ""; el.classList.toggle("err", !!err);
+}
 const fmt = (v, d = 0) => (v === null || v === undefined || Number.isNaN(v)) ? "–" : Number(v).toFixed(d);
 const fmtTime = (ts) => new Date(ts * 1000).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" });
 const fmtDate = (ts) => new Date(ts * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -59,7 +64,7 @@ const hex = (h) => { h = h.trim().replace("#", ""); return [0, 2, 4].map((i) => 
 const mix = (a, b, t) => { const A = hex(a), B = hex(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const MOUTH = { happy: "M91 198Q100 206 109 198", meh: "M92 200L108 200", sad: "M91 203Q100 195 109 203", open: "M95 199Q100 207 105 199Q100 202 95 199" };
-function updatePlant(s, c, ctrl, alerts) {
+function updatePlant(s, c, ctrl, alerts, stale) {
   const svg = $("plant"), pct = soilPct(s.soil, c), dryP = soilPct(ctrl.dry, c), wetP = soilPct(c.wet_target, c);
   // 1 = freshly watered, 0 = well past the dry threshold
   const h = clamp01((pct - (dryP - 12)) / Math.max(1, wetP - (dryP - 12)));
@@ -70,9 +75,10 @@ function updatePlant(s, c, ctrl, alerts) {
   svg.classList.toggle("reverse", !!s.pumping && s.pump_dir < 0);
   const noWet = alerts.some((a) => a.kind === "no_wetting" && !a.acked);
   let mood, face, sad = false, warn = false;
-  if (s.pumping && s.pump_dir > 0) { mood = "Drinking…"; face = "open"; }
+  if (stale) { mood = "No news: not connected"; face = "meh"; warn = true; }
+  else if (s.pumping && s.pump_dir > 0) { mood = "Drinking…"; face = "open"; }
   else if (s.pumping) { mood = "Pulling water back"; face = "meh"; }
-  else if (s.state === "lockout") { mood = "Help! Still dry after watering"; face = "sad"; sad = true; }
+  else if (s.state === "lockout") { mood = "Still dry after watering: see Status"; face = "sad"; sad = true; }
   else if (noWet) { mood = "The water isn't reaching me"; face = "sad"; sad = true; }
   else if (s.state === "soak") { mood = "Soaking it in"; face = "happy"; }
   else if (s.state === "dry_wait" || pct < dryP) { mood = "Thirsty, watering soon"; face = "meh"; warn = true; }
@@ -87,193 +93,131 @@ function updatePlant(s, c, ctrl, alerts) {
   $("meterWet").style.left = clamp01(wetP / 100) * 100 + "%";
 }
 
-function renderAlerts(alerts) {
-  const box = $("alerts");
-  box.hidden = !alerts.length;
-  box.innerHTML = "";
+// ------------------------------------------------------------------ Status (Home): every problem, as "do this" then "why"
+const LIGHT = { off: "off", slow: "blinking slowly (once a second)", fast: "flashing fast (about 3 times a second)" };
+function sxItem(level, title, doText, why, buttons) {
+  const div = document.createElement("div");
+  div.className = "sx " + level;
+  div.innerHTML = `<span class="sxicon" aria-hidden="true"></span><div class="sxbody"><b></b><p class="do"></p>${why ? '<p class="why"><b>Why:</b> <span></span></p>' : ""}<div class="row tight"></div></div>`;
+  div.querySelector("b").textContent = title;
+  div.querySelector(".do").textContent = doText;
+  if (why) div.querySelector(".why span").textContent = why;
+  const row = div.querySelector(".row");
+  for (const [label, fn, ghost] of buttons || []) {
+    const btn = document.createElement("button");
+    btn.textContent = label;
+    if (ghost) btn.className = "ghost";
+    btn.onclick = async () => { btn.disabled = true; try { await fn(btn); } finally { btn.disabled = false; } };
+    row.appendChild(btn);
+  }
+  if (!row.children.length) row.remove();
+  return div;
+}
+function splitWhy(text) {
+  const i = text.indexOf("\nWhy: ");
+  return i < 0 ? [text, ""] : [text.slice(0, i), text.slice(i + 6)];
+}
+const ago = (secs) => secs == null ? "never" : secs < 90 ? `${Math.round(secs)} s ago` : secs < 5400 ? `${Math.round(secs / 60)} min ago` : secs < 172800 ? `${Math.round(secs / 3600)} h ago` : `${Math.round(secs / 86400)} days ago`;
+function isStale(j) { return !j.sim && (!j.connected || (j.last_ok_s != null && j.last_ok_s > 20)); }
+
+async function resumeWatering() {
+  try { await api("/api/reset", {}); msg($("reconnectMsg"), "Resumed: it checks the soil again now, and waters if it's dry."); refreshLive(); }
+  catch (e) { msg($("reconnectMsg"), e.message, true); }
+}
+async function reconnect(el) {
+  el = el || $("reconnectMsg");
+  msg(el, "Reconnecting: trying its address, then looking for it on your network (up to 20 s)…");
+  try { const r = await api("/api/reconnect", {}); msg(el, r.text, !r.ok); }
+  catch (e) { msg(el, e.message, true); }
+  refreshLive();
+}
+function goWifiCheck() { showTab("setup"); $("wifiCard").scrollIntoView({ block: "start" }); wifiCheck(); }
+function goPlan() { showTab("home"); $("planCard").scrollIntoView({ block: "start" }); }
+function goToday() { showTab("home"); $("todayCard").scrollIntoView({ block: "center" }); }
+
+let lastStatusKey = null, lastMsgAt = 0;
+function renderStatus(j) {
+  const box = $("sxItems"), conn = $("sxConn"), items = [];
+  const s = j.status, stale = isStale(j), alerts = j.alerts || [];
+  const board = j.board === "giga" ? "GIGA" : "ESP32";
+  // the connection line
+  if (j.sim) conn.innerHTML = `<b class="good">Simulator running</b>: pretend readings, nothing real is pumped.`;
+  else if (!stale) conn.innerHTML = `<b class="good">Connected</b> to the ${board} at <span class="mono"></span> · last reading ${ago(j.last_ok_s)}` +
+    (s && s.rssi != null ? ` · Wi-Fi ${s.rssi > -60 ? "strong" : s.rssi > -70 ? "good" : s.rssi > -80 ? "weak" : "poor"}` : "");
+  else conn.innerHTML = `<b class="bad">Not connected</b>${j.host ? ` (address <span class="mono"></span>)` : ""} · last reading ${ago(j.last_ok_s)}` +
+    (j.finding ? " · looking for it…" : "");
+  const m = conn.querySelector(".mono"); if (m) m.textContent = j.host || "";
+  conn.className = "sxconn " + (stale ? "bad" : "ok");
+
+  // 1. connection problems first: nothing else can be fixed from here until it's back
+  if (stale) {
+    if (j.setup_ap || j.wifi_sent) items.push(sxItem("bad", "It's waiting for Wi-Fi (setup mode)",
+      "Go to the Setup tab and follow the Connect box at the top.",
+      "Its blue light blinks slowly when it can't join a Wi-Fi it knows: new router, changed password, or wiped.",
+      [["Open Setup", () => showTab("setup")]]));
+    else if (!j.configured) items.push(sxItem("bad", "Not connected yet",
+      "Plug in its power, wait one minute, then click Reconnect. If its blue light blinks slowly, open Setup instead.",
+      "The app hasn't found a plant waterer on this network yet. A new one needs your Wi-Fi details once.",
+      [["Reconnect", () => reconnect()], ["Open Setup", () => showTab("setup"), true]]));
+    else items.push(sxItem("bad", "Can't reach the plant waterer",
+      "1. Check it has power (12 V adapter, or USB while testing). 2. Click Reconnect. 3. Still not? Click Check the Wi-Fi.",
+      `No answer for ${ago(j.last_ok_s).replace(" ago", "")}${j.error ? ` (${j.error})` : ""}. It keeps watering on its own meanwhile; the readings on the Data tab are greyed because they're from before it dropped off.`,
+      [["Reconnect", () => reconnect()], ["Check the Wi-Fi", goWifiCheck, true]]));
+  }
+  // 2. what the board is doing that needs a person
+  const shown = new Set();
+  if (!stale && s && s.state === "lockout") {
+    shown.add("lockout");
+    const tries = j.controller.max_tries;
+    items.push(sxItem("bad", "Watering paused: the soil stayed dry",
+      "Check the water bag has water, the tube's end is in the pot and the soil sensor is in the soil. Then click Resume watering.",
+      `It watered ${tries} time${tries === 1 ? "" : "s"} in a row and the soil sensor still read dry, so it paused instead of pumping more; ` +
+      `that's why its blue light is ${LIGHT.fast}. Testing with the sensor out of the soil? Click Set the plan to Off instead: then it can't pause, or water by itself.`,
+      [["Resume watering", resumeWatering], ["Set the plan to Off", async () => { await api("/api/settings", { plan: { mode: "off" } }); await resumeWatering(); }, true]]));
+  }
+  // 3. the app's own alerts (each message is "do this\nWhy: …")
   for (const a of alerts) {
-    const div = document.createElement("div");
-    div.className = "alert";
-    div.innerHTML = `<div><b></b><p></p><span class="when"></span></div><button class="ghost">Dismiss</button>`;
-    div.querySelector("b").textContent = a.title;
-    div.querySelector("p").textContent = a.message;
-    div.querySelector(".when").textContent = fmtDate(a.ts);
-    div.querySelector("button").onclick = async () => { await api("/api/alerts/ack", { id: a.id }); refreshLive(); };
-    box.appendChild(div);
+    if (shown.has(a.kind) || (a.kind === "lockout" && !stale && s && s.state !== "lockout")) continue;
+    if (a.kind === "offline" && stale) continue;            // already said above
+    const [doText, why] = splitWhy(a.message);
+    const dismiss = ["Dismiss", async () => { await api("/api/alerts/ack", { id: a.id }); refreshLive(); }, true];
+    const extra = a.kind === "lockout" ? [["Resume watering", resumeWatering]] : a.kind === "offline" ? [["Reconnect", () => reconnect()]] :
+      a.kind === "reminder" ? [["Score it now", goToday]] : a.kind === "no_wetting" ? [["Open Pump", () => showTab("pump")]] : [];
+    const it = sxItem(a.kind === "reminder" ? "info" : "warn", a.title, doText, why, [...extra, dismiss]);
+    it.querySelector(".sxbody").insertAdjacentHTML("beforeend", `<span class="when">${fmtDate(a.ts)}</span>`);
+    items.push(it);
     if (!seenAlerts.has(a.id)) {
       seenAlerts.add(a.id);
-      if (window.Notification && Notification.permission === "granted" && seenAlerts.size > 0 && booted) {
-        new Notification(a.title, { body: a.message });
-      }
+      if (window.Notification && Notification.permission === "granted" && booted) new Notification(a.title, { body: doText });
     }
   }
+  // 4. things worth knowing, not problems
+  if (!stale && j.controller && !j.controller.auto && j.plan.mode !== "off") items.push(sxItem("info", "Automatic watering is off",
+    "Turn it on: choose a plan under Watering plan, below, and click Save plan.", "It waters only when you press a button until then.", [["Go to the plan", goPlan, true]]));
+  if (!stale && j.plan && j.plan.mode === "off") items.push(sxItem("info", "The watering plan is Off",
+    "Nothing to do if you meant it. To water by itself again, pick a plan under Watering plan, below.", "It waters only when you press a button.", [["Go to the plan", goPlan, true]]));
+  if (!stale && j.caps && !j.caps.schedule && j.fw_update) items.push(sxItem("info", "A newer plant waterer program is ready",
+    "Click Update on the Setup tab (about a minute, over Wi-Fi).", "It adds schedules and Wi-Fi changes from the app.", [["Open Setup", () => showTab("setup"), true]]));
+  if (!items.length) items.push(sxItem("good", "All good",
+    s && s.state === "soak" ? "Nothing to do: it just watered and is letting it soak in." : "Nothing to do.",
+    `Its blue light should be ${LIGHT.off}. It waters by itself following your plan.`));
+  const key = items.map((it) => it.querySelector("b").textContent).join("|");
+  if (key !== lastStatusKey && lastStatusKey !== null && Date.now() - lastMsgAt > 3000) msg($("reconnectMsg"), "");
+  lastStatusKey = key;
+  box.replaceChildren(...items);
+  $("statusCard").classList.toggle("bad", items.some((it) => it.classList.contains("bad")));
 }
 let booted = false;
-
-// ------------------------------------------------------------------ feedback
-async function applyFeedback() {
-  try {
-    const j = await api("/api/adjust", { kind: $("fKind").value, pct: +$("fPct").value, note: $("fNote").value });
-    const a = j.before, b = j.after;
-    const parts = [];
-    if (a.pump_s !== b.pump_s) parts.push(`pump ${a.pump_s} → ${b.pump_s} s`);
-    if (a.hold_min !== b.hold_min) parts.push(`dry period ${a.hold_min} → ${b.hold_min} min`);
-    if (a.dry !== b.dry) parts.push(`dry at ${a.dry} → ${b.dry}`);
-    msg($("fMsg"), "Done: " + (parts.join(", ") || "no change needed"));
-    $("fNote").value = "";
-    fillCtrl(b);
-    refreshAdjustments();
-  } catch (e) { msg($("fMsg"), e.message, true); }
-}
-
-function describeChange(a) {
-  const x = a.before, y = a.after, parts = [];
-  if (x.pump_s !== y.pump_s) parts.push(`pump ${fmt(x.pump_s, 1)}→${fmt(y.pump_s, 1)} s`);
-  if (x.hold_min !== y.hold_min) parts.push(`dry period ${fmt(x.hold_min)}→${fmt(y.hold_min)} min`);
-  if (x.dry !== y.dry) parts.push(`dry at ${x.dry}→${y.dry}`);
-  return parts.join(", ") || "no change";
-}
-
-async function refreshAdjustments() {
-  const j = await api("/api/adjustments");
-  $("evalDays").textContent = j.eval_days;
-  const p = j.preference;
-  const pt = (k) => `${k} ${p[k].pct >= 0 ? "+" : ""}${p[k].pct.toFixed(1)} % (${p[k].wins} worked, ${p[k].losses} didn't, ${p[k].pending} pending)`;
-  $("prefText").textContent = "Learned from your feedback: " + pt("amount") + " · " + pt("frequency");
-  const tb = document.querySelector("#adjTable tbody");
-  tb.innerHTML = "";
-  if (!j.adjustments.length) {
-    tb.innerHTML = `<tr><td colspan="6" class="hint">No changes yet. Use the form above.</td></tr>`;
-    return;
-  }
-  for (const a of j.adjustments) {
-    const tr = document.createElement("tr");
-    const kind = a.kind === "amount" ? "amount" : "how often";
-    const auto = a.auto_outcome ? `<span class="${a.auto_outcome === "success" ? "good" : "bad"}">${a.auto_outcome === "success" ? "worked" : "didn't work"}</span> (${fmt(a.auto_score * 100)} % in range vs ${fmt((a.baseline_score ?? NaN) * 100)} % before)` : `<span class="hint">waiting ${j.eval_days} days</span>`;
-    tr.innerHTML = `<td>${fmtDate(a.ts)}</td><td>${kind} ${a.pct > 0 ? "+" : ""}${fmt(a.pct)} %</td><td>${a.source === "user" ? "you" : "model"}</td>
-      <td>${describeChange(a)}</td><td>${auto}</td>
-      <td class="verdict"><button class="ghost ok">Worked</button><button class="ghost no">Didn't work</button></td>`;
-    if (a.note) tr.children[1].title = a.note;
-    const [ok, no] = tr.querySelectorAll(".verdict button");
-    if (a.outcome === "success") ok.classList.add("sel");
-    if (a.outcome === "failure") no.classList.add("sel");
-    ok.onclick = async () => { await api(`/api/adjustments/${a.id}/outcome`, { outcome: a.outcome === "success" ? null : "success" }); refreshAdjustments(); };
-    no.onclick = async () => { await api(`/api/adjustments/${a.id}/outcome`, { outcome: a.outcome === "failure" ? null : "failure" }); refreshAdjustments(); };
-    tb.appendChild(tr);
-  }
-}
-
-// ------------------------------------------------------------------ correlations
-async function refreshCorr() {
-  const j = await api(`/api/correlations?days=${corrDays}`);
-  const labels = ["soil reading", "temperature", "humidity", "drying rate", "day of year"];
-  if (j.n_hours < 8) { empty("corrHeat", "Needs a few hours of data."); empty("corrScatter", ""); return; }
-  const z = j.matrix.map((row) => row.map((v) => (v === null ? null : v)));
-  plot("corrHeat", [{ type: "heatmap", z, x: labels, y: labels, zmin: -1, zmax: 1,
-    colorscale: [[0, "#B3362D"], [0.5, "#F4F2EC"], [1, "#00767B"]],
-    text: z.map((row) => row.map((v) => (v === null ? "n/a" : v.toFixed(2)))), texttemplate: "%{text}", hoverongaps: false,
-    colorbar: { title: "r", thickness: 10 } }],
-  { title: { text: `Correlation (r), ${j.n_hours} hourly averages`, font: { size: 13 } }, margin: { l: 96, r: 20, t: 40, b: 80 }, yaxis: { autorange: "reversed" } });
-
-  const P = j.points, t = P.ts.map((v) => toDate(v));
-  const ok = P.rate.map((v) => v !== null);
-  const pick = (arr) => arr.filter((_, i) => ok[i]);
-  const color = P.ts.map((v) => v), ckw = { colorscale: [[0, css("--line")], [1, css("--s1")]], size: 5, opacity: 0.7 };
-  plot("corrScatter", [
-    { x: pick(P.temp), y: pick(P.rate), mode: "markers", name: "vs temperature", marker: Object.assign({ color: pick(color) }, ckw), xaxis: "x", yaxis: "y" },
-    { x: pick(P.hum), y: pick(P.rate), mode: "markers", name: "vs humidity", marker: Object.assign({ color: pick(color) }, ckw), xaxis: "x2", yaxis: "y" },
-    { x: P.temp, y: P.soil, mode: "markers", name: "soil vs temp", marker: Object.assign({ color }, ckw), xaxis: "x", yaxis: "y2" },
-    { x: P.hum, y: P.soil, mode: "markers", name: "soil vs humidity", marker: Object.assign({ color }, ckw), xaxis: "x2", yaxis: "y2" },
-  ], { showlegend: false, title: { text: "Drying rate and soil reading vs conditions (colour = time)", font: { size: 13 } },
-    grid: { rows: 2, columns: 2, pattern: "independent" },
-    xaxis: { title: "temp °C", gridcolor: css("--grid"), anchor: "y2" }, xaxis2: { title: "humidity %", gridcolor: css("--grid"), anchor: "y2" },
-    yaxis: { title: "drying /h", gridcolor: css("--grid"), domain: [0.55, 1] }, yaxis2: { title: "soil", gridcolor: css("--grid"), domain: [0, 0.45] },
-    margin: { l: 56, r: 16, t: 40, b: 46 } });
-}
-
-// ------------------------------------------------------------------ model
-async function refreshModel() {
-  const j = await api("/api/model");
-  const m = j.model, rec = j.rec, ctrl = j.controller, box = $("modelSummary");
-  if (!m) { box.textContent = "No model yet."; return; }
-  const d = m.drying, r = m.response, p = m.preference;
-  let html = "";
-  if (d.ok) {
-    const c = d.coef_per_unit, sg = (v) => (v >= 0 ? "+ " : "− ") + Math.abs(v).toFixed(4);
-    html += `<div class="eq">drying rate (soil counts per hour) =
-  ${c.intercept.toFixed(3)} ${sg(c.temp)} × temp(°C) ${sg(c.hum)} × humidity(%)
-  ${sg(c.season_sin)} × sin(season) ${sg(c.season_cos)} × cos(season) ${sg(c.soil)} × soil reading</div>`;
-    html += `<div><b>Fit:</b> R² ${d.r2.toFixed(2)}${d.r2_holdout != null ? ` (on unseen recent data: ${d.r2_holdout.toFixed(2)})` : ""},
-      typical error ${d.rmse.toFixed(2)} counts/h, from ${d.n} dry-spell hours over ${d.span_days.toFixed(0)} days.
-      Last fit ${fmtDate(m.ts)}.${d.season_held ? " Season terms are held near zero until there is about a year of data, because a few months can't separate season from weather." : ""}</div>`;
-  } else {
-    html += `<div><b>Drying model:</b> ${d.message}</div>`;
-  }
-  html += `<div><b>Watering response:</b> ${r.per_s ? `each second of pumping lowers the reading by about ${r.per_s.toFixed(2)} (from ${r.n} waterings)` : "learning from the next few waterings"}.
-    <b>Your feedback:</b> amount ${p.amount.pct >= 0 ? "+" : ""}${p.amount.pct.toFixed(1)} %, frequency ${p.frequency.pct >= 0 ? "+" : ""}${p.frequency.pct.toFixed(1)} %.</div>`;
-  const recBits = [];
-  if (rec.pump_s != null) recBits.push(`pump <b>${rec.pump_s.toFixed(1)} s</b> (now ${ctrl.pump_s} s)`);
-  if (rec.hold_min != null) recBits.push(`dry period <b>${rec.hold_min.toFixed(0)} min</b> (now ${ctrl.hold_min} min)`);
-  if (rec.dry_span_h != null) recBits.push(`soil takes about <b>${dur(rec.dry_span_h)}</b> to dry from the wet target to the dry threshold`);
-  html += `<div class="rec"><b>Recommendation:</b> ${recBits.join("; ") || "not enough data yet"}.${rec.notes.length ? " " + rec.notes.join(" ") : ""}</div>`;
-  box.innerHTML = html;
-
-  if (!d.ok) { for (const id of ["mEffects", "mPred", "mPartial", "mSeason"]) empty(id, "Waiting for enough data"); }
-  else {
-    const names = { temp: "temperature", hum: "humidity", season_sin: "season (sin)", season_cos: "season (cos)", soil: "soil level" };
-    const keys = Object.keys(d.std_effect);
-    plot("mEffects", [{ type: "bar", orientation: "h", y: keys.map((k) => names[k]), x: keys.map((k) => d.std_effect[k]),
-      marker: { color: keys.map((k) => (d.std_effect[k] >= 0 ? css("--s2") : css("--s3"))) } }],
-    { title: { text: "Effect of a typical change (1 SD) on drying rate", font: { size: 13 } }, xaxis: { title: "counts per hour", gridcolor: css("--grid") }, margin: { l: 100, r: 20, t: 40, b: 44 } });
-
-    const pa = d.pred_vs_actual, lo = Math.min(...pa.actual, ...pa.pred), hi = Math.max(...pa.actual, ...pa.pred);
-    plot("mPred", [
-      { x: pa.pred, y: pa.actual, mode: "markers", marker: { size: 4, color: css("--s1"), opacity: 0.5 }, name: "hours" },
-      { x: [lo, hi], y: [lo, hi], mode: "lines", line: { color: css("--soft"), dash: "dot" }, name: "perfect" }],
-    { title: { text: "Predicted vs measured drying rate", font: { size: 13 } }, showlegend: false,
-      xaxis: { title: "predicted /h", gridcolor: css("--grid") }, yaxis: { title: "measured /h", gridcolor: css("--grid") } });
-
-    const P = d.partial;
-    plot("mPartial", [
-      { x: P.temp.x, y: P.temp.y, name: "temperature (°C)", line: { color: css("--s2") } },
-      { x: P.hum.x, y: P.hum.y, name: "humidity (%)", line: { color: css("--s3") }, xaxis: "x2" }],
-    { title: { text: "Drying rate as temperature or humidity changes (others at average)", font: { size: 13 } },
-      xaxis: { title: "temperature °C", gridcolor: css("--grid"), domain: [0, 0.46] }, xaxis2: { title: "humidity %", gridcolor: css("--grid"), domain: [0.54, 1], anchor: "y" },
-      yaxis: { title: "counts per hour", gridcolor: css("--grid") } });
-
-    const S = P.doy;
-    plot("mSeason", [{ x: S.x, y: S.y, name: "predicted", line: { color: css("--s1") } }],
-      { title: { text: "Drying rate through the year (average weather)", font: { size: 13 } },
-        xaxis: { title: "day of year", gridcolor: css("--grid"), range: [1, 365] }, yaxis: { title: "counts per hour", gridcolor: css("--grid") },
-        shapes: [{ type: "rect", x0: S.observed[0], x1: S.observed[1], yref: "paper", y0: 0, y1: 1, fillcolor: css("--tint"), opacity: 0.6, line: { width: 0 }, layer: "below" }],
-        annotations: [{ x: (S.observed[0] + S.observed[1]) / 2, yref: "paper", y: 1, text: "days with data", showarrow: false, font: { size: 10, color: css("--soft") } }] });
-  }
-
-  if (r.events.length) {
-    plot("mResponse", [{ x: r.events.map((e) => e.dur_s), y: r.events.map((e) => e.drop), mode: "markers", text: r.events.map((e) => fmtDate(e.ts)),
-      marker: { color: css("--s1"), size: 7 }, name: "waterings" },
-    ...(r.per_s ? [{ x: [0, Math.max(...r.events.map((e) => e.dur_s))], y: [0, r.per_s * Math.max(...r.events.map((e) => e.dur_s))], mode: "lines", line: { dash: "dot", color: css("--soft") }, name: "model" }] : [])],
-    { title: { text: "How much each watering wetted the soil", font: { size: 13 } }, showlegend: false,
-      xaxis: { title: "pump seconds", gridcolor: css("--grid") }, yaxis: { title: "reading drop (wetter)", gridcolor: css("--grid") } });
-  } else empty("mResponse", "No complete waterings yet");
-
-  const H = j.history.filter((h) => h.r2 != null);
-  if (H.length) plot("mHistory", [
-    { x: H.map((h) => toDate(h.ts)), y: H.map((h) => h.r2), name: "R²", mode: "lines+markers", line: { color: css("--s1"), width: 2 },
-      marker: { size: 8, line: { color: css("--panel"), width: 2 } }, hovertemplate: "%{x}: R² %{y:.2f}<extra></extra>" }],
-  { title: { text: "How well the drying model fits, refit by refit", font: { size: 13 } }, showlegend: false,
-    yaxis: { title: "R² (1 = perfect)", range: [0, 1], gridcolor: css("--grid") } });
-  else empty("mHistory", "Model history appears after a few refits");
-}
 
 // ------------------------------------------------------------------ first-time Wi-Fi setup
 const SRC = { A: "automatic", S: "schedule", H: "hold button", M: "timed run", U: "by hand" };
 function renderSetup(j) {
   const show = !j.sim && !j.connected;
   $("setupCard").hidden = !show;
-  if (!show) return;
+  $("connOk").hidden = show;
+  if (!show) { $("setupAuto").hidden = true; $("wCancel").hidden = true; return; }
   const ap = j.setup_ap, sent = j.wifi_sent, aw = j.auto_wifi || {};
-  $("setupCard").classList.toggle("auto", !!aw.available);
+  $("wifiCard").classList.toggle("auto", !!aw.available);
   $("setupForm").hidden = !ap;
   $("setupSent").hidden = !(sent && !ap);
   $("setupSteps").hidden = !!(ap || sent);
@@ -307,11 +251,8 @@ function renderSetup(j) {
   } else if (j.setup_fail) {
     $("setupStatus").textContent = j.setup_fail;
   } else {
-    $("setupStatus").textContent = j.configured
-      ? `Can't reach the plant waterer at ${j.host} right now${j.finding ? "; looking for it on your network…" : "."} ` +
-        "If it's new to this Wi-Fi, or the Wi-Fi name or password changed, follow these steps."
-      : (j.finding ? "Looking for your plant waterer on this network… " : (j.error || "") + " ") +
-        "If this is the first time, follow these steps.";
+    $("setupStatus").textContent = (j.configured ? "Do these in order until it says Connected." :
+      "First time? Do these in order until it says Connected.") + (j.finding ? " (The app is looking for it on your network right now.)" : "");
   }
 }
 async function sendWifi() {
@@ -329,10 +270,10 @@ async function sendWifi() {
   finally { $("wSend").disabled = false; }
 }
 async function setupAuto() {
-  msg($("setupMsg"), "Joining the plant waterer's Wi-Fi (up to 30 s; this computer's internet pauses meanwhile)…");
+  msg($("wcheckMsg"), "Joining the plant waterer's Wi-Fi (up to 30 s; this computer's internet pauses meanwhile)…");
   $("setupAuto").disabled = true;
-  try { await api("/api/setup/start", {}); msg($("setupMsg"), ""); refreshLive(); }
-  catch (e) { msg($("setupMsg"), e.message, true); }
+  try { await api("/api/setup/start", {}); msg($("wcheckMsg"), ""); refreshLive(); }
+  catch (e) { msg($("wcheckMsg"), e.message, true); }
   finally { $("setupAuto").disabled = false; }
 }
 async function setupCancel() {
@@ -340,19 +281,6 @@ async function setupCancel() {
   try { await api("/api/setup/leave", {}); msg($("wMsg"), ""); refreshLive(); }
   catch (e) { msg($("wMsg"), e.message, true); }
 }
-async function setupFind() {
-  msg($("setupMsg"), "Looking (up to 15 s)…");
-  try {
-    const j = await api("/api/scan");
-    const good = j.found.find((f) => f.key_ok);
-    if (j.setup) msg($("setupMsg"), "Found it in setup mode: pick your Wi-Fi above.");
-    else if (good) { msg($("setupMsg"), `Found it at ${good.host}. Connecting…`); }
-    else if (j.found.length) msg($("setupMsg"), `Found a plant waterer at ${j.found[0].host}, but its key is different. Type the key you chose under Connection, below.`, true);
-    else msg($("setupMsg"), `Not found on ${j.ip || "this network"} yet. If its blue light blinks slowly, it's waiting for Wi-Fi: see step 2.`, true);
-    refreshAll();
-  } catch (e) { msg($("setupMsg"), e.message, true); }
-}
-
 // ------------------------------------------------------------------ sensor test (serial-monitor style)
 let stTimer = null, stSoil = [];
 const stRows = [];
@@ -447,7 +375,7 @@ async function scanNet() {
 }
 
 // ------------------------------------------------------------------ tabs
-const TABS = ["home", "calibrate", "pump", "plant", "model", "setup"];
+const TABS = ["home", "data", "setup", "calibrate", "pump", "model"];
 const START_HASH = location.hash.slice(1);   // a tab named in the address wins over opening Setup
 let TAB = null;
 function showTab(t) {
@@ -460,33 +388,32 @@ function showTab(t) {
   if (changed) { onTab(t); window.scrollTo({ top: 0 }); }
 }
 function onTab(t) {
-  if (t === "home") { refreshHistory(); if (LIVE) liveChart(LIVE); }
+  if (t === "data") refreshHistory();
   if (t === "calibrate") { refreshBaselines(); fillCal(); renderWizard(); }
   if (t === "pump") { refreshFlow(); if (LIVE) $("cSpeed").value = LIVE.controller.speed; }
-  if (t === "plant") { loadPlant(); refreshResponses(); }
-  if (t === "model") { refreshHealth(); if ($("dryDetails").open) refreshDry(); }
+  if (t === "home") loadPlant();
+  if (t === "model") refreshHealth();
   if (t === "setup") loadSetup();
 }
 
 // ------------------------------------------------------------------ live
 async function refreshLive() {
   let j;
-  try { j = await api("/api/live"); } catch (e) { $("conn").textContent = "app not responding"; $("conn").className = "pill bad"; return; }
+  try { j = await api("/api/live"); } catch (e) { appDown(); return; }
   const first = !LIVE;
   LIVE = j;
   renderSetup(j);
-  $("simBadge").hidden = !j.sim;
   $("bgBadge").hidden = !j.background_proc;
   const conn = $("conn");
   conn.textContent = j.connected ? (j.sim ? "Simulator running" : `${j.board === "esp32" ? "ESP32" : "GIGA"} connected`) : (j.error || "not connected");
   conn.className = "pill " + (j.connected ? "ok" : "bad");
   conn.title = j.error || "";
-  const offline = !j.sim && !j.connected;
-  $("homeBanner").hidden = !offline;
-  $("homeBannerText").textContent = offline ? (j.setup_ap ? "It's waiting for Wi-Fi: set it up on the Setup tab." :
-    "Its Wi-Fi and connection settings are on the Setup tab.") : "";
+  const offline = isStale(j);
+  if (!j.sim && !j.connected) { conn.textContent = j.setup_ap ? "waiting for Wi-Fi" : "not connected"; }
+  else if (offline) { conn.textContent = "no news for " + ago(j.last_ok_s).replace(" ago", ""); conn.className = "pill bad"; }
   const sb = document.querySelector('.tabs button[data-tab="setup"]');
-  sb.innerHTML = "Setup" + (offline ? '<span class="dot" title="not connected"></span>' : "");
+  sb.innerHTML = '<span class="num">1</span> Setup' + (offline ? '<span class="dot" title="not connected"></span>' : "");
+  document.querySelector(".hero").classList.toggle("stale", offline);
   if (first && offline && !START_HASH) showTab("setup");
   else if (first) onTab(TAB);            // the open tab's fields that need this first reading
 
@@ -494,15 +421,15 @@ async function refreshLive() {
   if (s) {
     $("tSoil").textContent = fmt(soilPct(s.soil, c)) + " %";
     $("tSoilSub").textContent = `reading ${fmt(s.soil)} · dry at ${ctrl.dry}`;
-    updatePlant(s, c, ctrl, j.alerts || []);
+    updatePlant(s, c, ctrl, j.alerts || [], offline);
     const q = s.rssi == null ? null : s.rssi > -60 ? "strong" : s.rssi > -70 ? "good" : s.rssi > -80 ? "weak" : "poor";
     $("tSig").textContent = q ? q[0].toUpperCase() + q.slice(1) : "–";
     $("tSigSub").textContent = s.rssi == null ? "" : `${s.rssi} dBm`;
     $("tTemp").textContent = fmt(s.temp, 1) + " °C";
     $("tHum").textContent = fmt(s.hum, 0) + " %";
-    const names = { wet: "Moist", dry_wait: "Dry, waiting", watering: "Watering", soak: "Soaking in", lockout: "Stopped" };
+    const names = { wet: "Moist", dry_wait: "Dry, waiting", watering: "Watering", soak: "Soaking in", lockout: "Paused" };
     $("tState").textContent = s.pumping ? (s.pump_dir < 0 ? "Pumping back" : "Pumping") : (names[s.state] || s.state);
-    $("tStateSub").textContent = s.state === "lockout" ? "still dry after max tries" :
+    $("tStateSub").textContent = offline ? `as of ${ago(j.last_ok_s)}` : s.state === "lockout" ? "soil stayed dry: see Status" :
       s.state === "dry_wait" ? `dry for ${dur(s.dry_for_ms / 3600000)} of ${dur(ctrl.hold_min / 60)}` :
       ctrl.auto ? "automatic watering on" : "automatic watering OFF";
   }
@@ -515,15 +442,24 @@ async function refreshLive() {
     $("tLastSub").textContent = w.src === "U" ? "watered by hand" :
       `${amountText(w.dur_s, j.flow)} ${w.dir < 0 ? "backward" : ""} · ${SRC[w.src] || w.src}`;
   }
-  renderAlerts(j.alerts || []);
-  renderPlanSummary(j);
+  renderStatus(j);
   renderLastResponse(j);
-  if (TAB === "home") liveChart(j);
+  renderSetupList(j);
   if (TAB === "calibrate") wizardLive(j);
   if (TAB === "setup") renderWifiBox(j);
-  if (TAB === "plant") renderPlanNext(j);
+  if (TAB === "home") renderPlanNext(j);
 }
 
+function appDown() {
+  $("conn").textContent = "app not responding"; $("conn").className = "pill bad";
+  $("sxConn").innerHTML = '<b class="bad">This page lost the app</b>';
+  $("sxConn").className = "sxconn bad";
+  $("statusCard").classList.add("bad");
+  $("sxItems").replaceChildren(sxItem("bad", "The app isn't running",
+    "Start it again: in its folder run bash run.sh (Linux), or double-click Plant Waterer.command (Mac). This page reconnects by itself.",
+    "This page is drawn by the app on this computer; it stopped, or the terminal window running it was closed. The plant waterer keeps watering meanwhile."));
+  document.querySelector(".hero").classList.add("stale");
+}
 function amountText(secs, flow) {
   return flow ? `${fmt(secs * flow.ml_per_s)} mL` : `${fmt(secs)} s`;
 }
@@ -542,13 +478,6 @@ function planText(plan, ctrl, flow) {
   return { sensor: `When the soil is dry (reading above ${ctrl.dry}) · ${amt}`, schedule: `${every[0].toUpperCase() + every.slice(1)} · ${amt}`,
     both: `${every[0].toUpperCase() + every.slice(1)}, or sooner if the soil is dry · ${amt}`, off: "Off: only when you water" }[plan.mode] || "–";
 }
-function renderPlanSummary(j) {
-  $("homePlan").textContent = planText(j.plan, j.controller, j.flow);
-  const nx = nextWatering(j);
-  $("homeNext").textContent = j.plan.mode === "off" ? "" : `Next watering: ${nx.text}${nx.sub ? ` (${nx.sub})` : ""}.` +
-    (j.plan.water_ml && !j.flow ? " Calibrate the pump (Pump tab) to water by the mL." : "");
-}
-
 // three stacked panels sharing time: never two scales on one axis
 function stacked(id, rows, extra) {
   const data = [], layout = { margin: { l: 56, r: 16, t: 10, b: 30 }, showlegend: false, hovermode: "x unified" };
@@ -565,20 +494,9 @@ function stacked(id, rows, extra) {
   plot(id, data, Object.assign(layout, extra || {}));
 }
 
-function liveChart(j) {
-  const rec = j.recent || [];
-  if (!rec.length) return empty("liveChart", "Waiting for readings…");
-  const x = rec.map((r) => toDate(r.ts)), c = j.calib;
-  stacked("liveChart", [
-    { title: "moisture %", weight: 2, axis: { range: [0, 104] }, traces: [{ x, y: rec.map((r) => soilPct(r.soil, c)), name: "soil moisture", line: { color: css("--s1"), width: 2 }, hovertemplate: "%{y:.0f} %" }] },
-    { title: "°C", traces: [{ x, y: rec.map((r) => r.temp), name: "temperature", line: { color: css("--s2"), width: 2 }, hovertemplate: "%{y:.1f} °C" }] },
-    { title: "humidity %", traces: [{ x, y: rec.map((r) => r.hum), name: "humidity", line: { color: css("--s3"), width: 2 }, hovertemplate: "%{y:.0f} %" }] },
-  ]);
-}
-
 // ------------------------------------------------------------------ history
 async function refreshHistory() {
-  if (TAB !== "home") return;
+  if (TAB !== "data") return;
   const j = await api(`/api/history?hours=${histHours}`);
   if (!j.readings.length) return empty("histChart", "No readings saved yet.");
   const R = j.readings, x = R.map((r) => toDate(r.ts));
@@ -612,52 +530,40 @@ const SCORE_TIP = { 1: "wilting, yellow or dropping leaves", 2: "some drooping o
 function mountResp(box) {
   box.innerHTML = `<div class="scores">${[1, 2, 3, 4, 5].map((n) => `<button data-s="${n}" title="${SCORE_TIP[n]}"><b>${n}</b><span>${SCORE[n]}</span></button>`).join("")}</div>
     <input type="text" maxlength="300" placeholder="Note (optional): new leaf, yellow tips, drooping by evening…">
-    <div class="row"><button class="save">Save</button><span class="msg"></span></div><div class="last"></div>`;
+    <div class="row"><button class="save">Save</button><span class="msg"></span></div>`;
   let sel = null;
   const btns = box.querySelectorAll(".scores button"), m = box.querySelector(".msg"), note = box.querySelector("input");
   btns.forEach((b) => b.onclick = () => { sel = +b.dataset.s; btns.forEach((x) => x.classList.toggle("sel", x === b)); msg(m, SCORE_TIP[sel]); });
   box.querySelector(".save").onclick = async () => {
     if (!sel) return msg(m, "Pick a score first: 1 (poor) to 5 (thriving).", true);
+    const last = LIVE && LIVE.last_response, since = last ? (LIVE.now - last.ts) / 86400 : null;
+    if (since != null && since < 2 && !confirm(`The last score was ${since < 1 ? "today" : "yesterday"}. Save another only if something has clearly changed.\n\nSave this score?`)) return;
     try {
       await api("/api/response", { score: sel, note: note.value });
-      msg(m, "Saved. The model learns from these.");
+      msg(m, "Saved. Thank you: the model learns from these.");
       sel = null; note.value = ""; btns.forEach((x) => x.classList.remove("sel"));
       await refreshLive();
-      if (TAB === "plant") refreshResponses();
     } catch (e) { msg(m, e.message, true); }
   };
 }
+function renderSetupList(j) {
+  const c = j.calib || {}, p = j.plant || {};
+  const done = { wifi: j.sim || j.configured && (j.connected || j.last_ok_s != null), sensor: !!(c.dry_soil && c.wet_soil), pump: !!j.flow,
+    plan: !!(p.soil_l && (j.plan.water_ml || j.plan.mode === "off")) };
+  let n = 0;
+  document.querySelectorAll("#setupList li").forEach((li) => { const d = !!done[li.dataset.k]; li.classList.toggle("done", d); n += d; });
+  $("setupCount").textContent = n === 4 ? "· all done" : `· ${n} of 4 done`;
+}
 function renderLastResponse(j) {
-  const r = j.last_response;
-  let t = "Nothing recorded yet: score it once or twice a week.";
-  if (r) {
-    const days = (j.now - r.ts) / 86400;
-    t = `Last: ${r.score} · ${SCORE[Math.round(r.score)]}, ${days < 1 ? "today" : days < 2 ? "yesterday" : Math.floor(days) + " days ago"}.`;
-    if (days >= j.reminder_days) t += " Time for a new one.";
-  }
-  document.querySelectorAll(".respbox .last").forEach((el) => { el.textContent = t; });
+  const r = j.last_response, el = $("nextScore");
+  const day = (ts) => new Date(ts * 1000).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
+  if (!r) { el.innerHTML = "<b>No scores yet.</b> Score it now: How does the plant look today?"; el.className = "nextscore due"; return; }
+  const days = (j.now - r.ts) / 86400, when = days < 1 ? "today" : days < 2 ? "yesterday" : `${Math.floor(days)} days ago`;
+  const lastTxt = `Last score: <b>${r.score} · ${SCORE[Math.round(r.score)]}</b>, ${when}.`;
+  if (days < 2) { el.innerHTML = `${lastTxt} Next: from <b>${day(r.ts + 2 * 86400)}</b>, or sooner if something clearly changes.`; el.className = "nextscore soon"; }
+  else if (days < 14) { el.innerHTML = `${lastTxt} Next: <b>any time</b> you see a change, and by <b>${day(r.ts + 14 * 86400)}</b>.`; el.className = "nextscore"; }
+  else { el.innerHTML = `${lastTxt} <b>Time for a new score</b>: it's been over 2 weeks.`; el.className = "nextscore due"; }
 }
-async function refreshResponses() {
-  const j = await api("/api/responses");
-  const tb = document.querySelector("#respTable tbody");
-  tb.innerHTML = "";
-  const rows = j.responses.slice().reverse();
-  if (!rows.length) { tb.innerHTML = `<tr><td colspan="9" class="hint">No responses yet. Score the plant above.</td></tr>`; return; }
-  for (const r of rows) {
-    const f = r.features || {}, tr = document.createElement("tr");
-    tr.innerHTML = `<td>${fmtDate(r.ts)}</td><td><b>${r.score}</b> ${SCORE[Math.round(r.score)]}</td><td></td>
-      <td class="num">${fmt(f.freq_week, 1)}</td><td class="num">${f.ml_watering != null ? fmt(f.ml_watering) : f.pump_s_watering != null ? fmt(f.pump_s_watering) + " s" : "–"}</td>
-      <td class="num">${fmt(f.temp, 1)}</td><td class="num">${fmt(f.hum)} %</td><td class="num">${fmt(f.moist)} %</td>
-      <td><button class="ghost x" title="Delete this record">Delete</button></td>`;
-    tr.children[2].textContent = r.note || "";
-    tr.querySelector("button").onclick = async () => {
-      if (!confirm(`Delete the record from ${fmtDate(r.ts)}?`)) return;
-      await fetch(`/api/response/${r.id}`, { method: "DELETE" }); refreshResponses(); refreshLive();
-    };
-    tb.appendChild(tr);
-  }
-}
-
 // ------------------------------------------------------------------ calibrate: the four-step baseline wizard
 const WZ = [
   { kind: "water", title: "1. In water", text: `<ol><li>Fill a glass with water.</li><li>Push the sensor in <b>up to the line</b>
@@ -849,8 +755,7 @@ function setupPump() {
     catch (e) { msg($("pumpMsg"), e.message, true); }
   };
   $("volMl").oninput = volHint;
-  $("stop").onclick = async () => { try { await api("/api/pump/stop", {}); msg($("pumpMsg"), "Stopped."); } catch (e) { msg($("pumpMsg"), e.message, true); } };
-  $("reset").onclick = async () => { try { await api("/api/reset", {}); msg($("pumpMsg"), "Cleared. Automatic watering will try again."); } catch (e) { msg($("pumpMsg"), e.message, true); } };
+  $("stop").onclick = async () => { try { await api("/api/pump/stop", {}); msg($("pumpMsg"), "The pump is off."); } catch (e) { msg($("pumpMsg"), e.message, true); } };
 }
 function volHint() {
   const flow = LIVE && LIVE.flow, ml = +$("volMl").value;
@@ -1040,6 +945,7 @@ async function refreshHealth() {
     d.innerHTML = `<span class="kind">${kinds[r.kind] || r.kind}</span><b></b><p></p>`;
     d.querySelector("b").textContent = r.title;
     d.querySelector("p").textContent = r.text;
+    if (r.why) d.querySelector("p").insertAdjacentHTML("afterend", '<p class="why"><b>Why:</b> <span></span></p>'), d.querySelector(".why span").textContent = r.why;
     if (r.action) {
       const b = document.createElement("button");
       b.textContent = "Use this plan";
@@ -1053,7 +959,7 @@ async function refreshHealth() {
       d.appendChild(b);
     } else if (r.tab) {
       const b = document.createElement("button");
-      b.className = "ghost"; b.textContent = "Go there"; b.onclick = () => showTab(r.tab);
+      b.className = "ghost"; b.textContent = "Go there"; b.onclick = () => (r.tab === "score" ? goToday() : showTab(r.tab));
       d.appendChild(b);
     }
     box.appendChild(d);
@@ -1110,7 +1016,7 @@ function hText(rows) { return rows.map((r) => `${fmtDate(r.ts)}: ${r.score} ${SC
 
 function hTime() {
   const H = HEALTH, R = H.rows;
-  if (!R.length) return empty("hTime", "No responses yet: score the plant on the Plant tab.");
+  if (!R.length) return empty("hTime", "No scores yet: score the plant on the Home tab.");
   const unit = H.water_unit === "mL" ? "mL" : "s";
   stacked("hTime", [
     { title: "health (1–5)", weight: 1.4, axis: { range: [0.6, 5.4], tickvals: [1, 2, 3, 4, 5] },
@@ -1201,16 +1107,22 @@ function hPar() {
 }
 function hTable() {
   const H = HEALTH, keys = H.predictors.map((p) => p.key);
-  document.querySelector("#hData thead").innerHTML = `<tr><th>When</th><th>Score</th>${H.predictors.map((p) => `<th class="num">${p.label}</th>`).join("")}</tr>`;
+  document.querySelector("#hData thead").innerHTML = `<tr><th>When</th><th>Score</th><th>Note</th>${H.predictors.map((p) => `<th class="num">${p.label}</th>`).join("")}<th></th></tr>`;
   const tb = document.querySelector("#hData tbody");
-  tb.innerHTML = H.rows.length ? "" : `<tr><td colspan="${keys.length + 2}" class="hint">No records yet.</td></tr>`;
+  tb.innerHTML = H.rows.length ? "" : `<tr><td colspan="${keys.length + 4}" class="hint">No records yet: score the plant on the Home tab.</td></tr>`;
   for (const r of H.rows.slice().reverse()) {
     const tr = document.createElement("tr");
-    tr.innerHTML = `<td>${fmtDate(r.ts)}</td><td>${r.score}</td>${keys.map((k) => `<td class="num">${pval(k, r[k])}</td>`).join("")}`;
+    tr.innerHTML = `<td>${fmtDate(r.ts)}</td><td><b>${r.score}</b> ${SCORE[Math.round(r.score)]}</td><td></td>${keys.map((k) => `<td class="num">${pval(k, r[k])}</td>`).join("")}` +
+      `<td>${r.id != null ? '<button class="ghost x" title="Delete this record">Delete</button>' : ""}</td>`;
+    tr.children[2].textContent = r.note || "";
+    const del = tr.querySelector("button");
+    if (del) del.onclick = async () => {
+      if (!confirm(`Delete the record from ${fmtDate(r.ts)}?`)) return;
+      await fetch(`/api/response/${r.id}`, { method: "DELETE" }); refreshHealth(); refreshLive();
+    };
     tb.appendChild(tr);
   }
 }
-function refreshDry() { refreshModel(); refreshCorr(); refreshAdjustments(); }
 
 // ------------------------------------------------------------------ setup: Wi-Fi, notifications, background, connection, data
 async function loadSetup() {
@@ -1218,8 +1130,7 @@ async function loadSetup() {
   $("sHost").value = s.device_host; $("sKey").value = s.api_key; $("sAutoFind").checked = s.auto_find;
   $("sNotify").checked = s.desktop_notify; $("sRemind").value = s.response_reminder_days; $("sOffline").value = s.offline_alert_min;
   $("sCheck").value = s.check_min; $("sDrop").value = s.min_drop;
-  $("sKeep").value = s.retention_days; $("sLook").value = s.lookback_days; $("sRefit").value = s.refit_hours; $("sEval").value = s.eval_days;
-  $("sAutoApply").checked = s.auto_apply;
+  $("sKeep").value = s.retention_days; $("sLook").value = s.lookback_days;
   $("simBox").hidden = !j.sim;
   renderFirmware();
   if (LIVE) renderWifiBox(LIVE);
@@ -1230,10 +1141,14 @@ async function loadSetup() {
   refreshBackground();
 }
 function renderWifiBox(j) {
-  const s = j.status;
-  $("wifiNow").innerHTML = j.connected && s && s.wifi
-    ? `It's on <b></b>${s.rssi != null ? ` (signal ${s.rssi} dBm)` : ""}.` : j.setup_ap ? "It's waiting for Wi-Fi (setup mode): use the box above." : "Not connected right now.";
-  const b = $("wifiNow").querySelector("b"); if (b) b.textContent = s.wifi;
+  const s = j.status, stale = isStale(j), el = $("wifiNow");
+  if (j.sim) el.innerHTML = '<b class="good">Simulator</b>: no Wi-Fi involved.';
+  else if (!stale) el.innerHTML = `<b class="good">Connected</b>: it's on <b class="net"></b> at <span class="mono"></span>${s && s.rssi != null ? `, signal ${s.rssi} dBm` : ""}.`;
+  else el.innerHTML = j.setup_ap ? '<b class="bad">Waiting for Wi-Fi</b> (setup mode): use the Connect box above.' :
+    `<b class="bad">Not connected</b> · last reading ${ago(j.last_ok_s)}${j.host ? ` at <span class="mono"></span>` : ""}.`;
+  const b = el.querySelector(".net"); if (b) b.textContent = (s && s.wifi) || "your Wi-Fi";
+  const m = el.querySelector(".mono"); if (m) m.textContent = j.host || "";
+  el.className = "sxconn " + (stale ? "bad" : "ok");
   const n = j.wifi_note;
   $("wcNote").hidden = !n;
   if (n) { $("wcNote").textContent = n.text; $("wcNote").className = "note" + (n.ok === false ? " bad" : ""); }
@@ -1251,6 +1166,23 @@ async function wifiChange() {
   try { await api("/api/wifi/change", { ssid, password }); $("wcPass").value = ""; msg($("wcMsg"), ""); refreshLive(); }
   catch (e) { msg($("wcMsg"), e.message, true); }
   finally { $("wcSend").disabled = false; }
+}
+async function wifiCheck() {
+  const out = $("wifiResults");
+  msg($("wcheckMsg"), "Checking, one link at a time (up to 30 s)…");
+  $("wifiCheck").disabled = true;
+  out.innerHTML = "";
+  try {
+    const r = await api("/api/wifi/check", {});
+    const items = r.checks.map((c) => {
+      const it = sxItem(c.level, c.title, c.do, c.why);
+      return it;
+    });
+    out.replaceChildren(...items);
+    const firstBad = r.checks.find((c) => c.level === "bad");
+    msg($("wcheckMsg"), r.ok ? "Done: it can be reached." : firstBad ? `Done. Start with the first red line: ${firstBad.title}.` : "Done.", !r.ok);
+  } catch (e) { msg($("wcheckMsg"), e.message, true); }
+  finally { $("wifiCheck").disabled = false; refreshLive(); }
 }
 async function saveSome(body, el) {
   try { await api("/api/settings", body); msg(el, "Saved."); refreshLive(); } catch (e) { msg(el, e.message, true); }
@@ -1355,18 +1287,7 @@ function wire() {
   // model
   for (const id of ["hmX", "hmY"]) $(id).onchange = hMap;
   $("hwX").onchange = hWhat;
-  $("dryDetails").ontoggle = () => { if ($("dryDetails").open) refreshDry(); };
-  $("fApply").onclick = applyFeedback;
-  $("refit").onclick = async () => { $("refit").disabled = true; try { await api("/api/model/refit", {}); await refreshModel(); } finally { $("refit").disabled = false; } };
-  $("applyRec").onclick = async () => {
-    try { const j = await api("/api/model/apply", {}); refreshAdjustments(); refreshModel();
-      msg($("fMsg"), j.applied.length ? "Suggestion applied." : "Already matches the suggestion."); }
-    catch (e) { msg($("fMsg"), e.message, true); }
-  };
-  for (const b of document.querySelectorAll("#corrRange button")) b.onclick = () => {
-    document.querySelectorAll("#corrRange button").forEach((x) => x.classList.toggle("on", x === b)); corrDays = +b.dataset.d; refreshCorr(); };
   // setup
-  $("setupFind").onclick = setupFind;
   $("wSend").onclick = sendWifi;
   $("setupAuto").onclick = setupAuto;
   $("wCancel").onclick = setupCancel;
@@ -1375,13 +1296,15 @@ function wire() {
   $("wcShow").onchange = () => { $("wcPass").type = $("wcShow").checked ? "text" : "password"; };
   $("wcSend").onclick = wifiChange;
   $("scan").onclick = scanNet;
+  $("reconnect2").onclick = () => reconnect($("wcheckMsg"));
+  $("goPlanBtn").onclick = goPlan;
+  $("wifiCheck").onclick = wifiCheck;
   $("fwUpdate").onclick = updateFirmware;
   $("saveConn").onclick = () => saveSome({ device_host: $("sHost").value.trim(), api_key: $("sKey").value, auto_find: $("sAutoFind").checked }, $("connMsg"));
   $("saveNotify").onclick = () => saveSome({ desktop_notify: $("sNotify").checked, response_reminder_days: +$("sRemind").value,
     offline_alert_min: +$("sOffline").value, check_min: +$("sCheck").value, min_drop: +$("sDrop").value }, $("notifyMsg"));
   $("sNotify").onchange = () => saveSome({ desktop_notify: $("sNotify").checked }, $("notifyMsg"));
-  $("saveData").onclick = () => saveSome({ retention_days: +$("sKeep").value, lookback_days: +$("sLook").value, refit_hours: +$("sRefit").value,
-    eval_days: +$("sEval").value, auto_apply: $("sAutoApply").checked }, $("dataMsg"));
+  $("saveData").onclick = () => saveSome({ retention_days: +$("sKeep").value, lookback_days: +$("sLook").value }, $("dataMsg"));
   $("bgOn").onchange = setBackground;
   $("bgHand").onclick = handOver;
   $("wifiForget").onclick = async () => {
@@ -1403,6 +1326,5 @@ showTab(location.hash.slice(1) || "home");
 refreshLive();
 setTimeout(() => { booted = true; }, 4000);   // don't pop up old alerts on page load
 setInterval(refreshLive, 2000);
-setInterval(() => { if (TAB === "home") refreshHistory(); }, 30000);
+setInterval(() => { if (TAB === "data") refreshHistory(); }, 30000);
 setInterval(() => { if (TAB === "model") refreshHealth(); }, 60000);
-setInterval(() => { if (TAB === "model" && $("dryDetails").open) refreshDry(); }, 60000);

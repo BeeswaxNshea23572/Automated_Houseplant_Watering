@@ -9,7 +9,7 @@ A dashboard that runs on your laptop (**Linux or macOS**), talks to the plant wa
 - waters **when the soil sensor says it's dry, on a schedule (every N days), or both** (schedule needs sketch esp32-1.5)
 - records **how the plant is doing** (a 1–5 score) and learns which watering, temperature, humidity and soil conditions go with a healthy plant, with recommendations and charts to explore it
 - records soil moisture, temperature and humidity (keeps at most 90 days, then deletes the oldest); responses, calibrations and baselines are kept for good
-- **warns you if pumping doesn't make the soil wetter** (empty bag, tube out of the pot, pump not running), plus alerts if the plant waterer gives up after its maximum tries or goes offline, and reminders to score the plant
+- shows a **Status** box on Home with anything that needs you (lost connection, paused watering, a watering that didn't wet the soil, a score that's due), each written as what to do, then why, with a button to fix it; **Reconnect** and a step-by-step **Check the Wi-Fi** for when it drops off
 - can **run in the background**, starting when you log in, with no window open
 
 The plant waterer does the actual watering on its own. If the laptop is off or asleep, the plant still gets watered with the last settings the app sent.
@@ -35,13 +35,15 @@ The first start takes about a minute and needs internet: it makes a private Pyth
 
 Everyday use is just this: **plug in the plant waterer's 12 V adapter and start the app.** No USB cable, nothing to install on the board.
 
-The browser opens on the dashboard. If the board isn't connected yet, the app opens on its **Setup** tab, where a **Connect your plant waterer** card shows where things stand:
+The browser opens on the dashboard. If the board isn't connected yet, the app opens on its **Setup** tab, where the **Connect** box lists what to do, in order:
 
 - **It's already on your Wi-Fi:** nothing to do. The app finds it within a few seconds, first by name (`plantwaterer.local`, ESP32), then by scanning your network. The header pill says **ESP32 connected** (or **GIGA connected**).
-- **It's new, or your Wi-Fi changed** (its blue light blinks slowly): click **Set up its Wi-Fi** on the card. The app puts this computer on the plant waterer's own Wi-Fi (**Plant-Waterer-Setup**) for a minute, so its internet pauses, and shows the networks the plant waterer can see. Pick your home Wi-Fi (the one ending in 2G, not 5G; the computer can stay on 5G), type the password this computer already uses for it, and press **Connect the plant waterer**. The app puts the computer back on its own Wi-Fi and finds the board within a minute. If the password was wrong, the board goes back to setup mode and the app says so. This works on Linux (NetworkManager) and macOS; elsewhere the card asks you to join Plant-Waterer-Setup (password `plantsetup`) in the Wi-Fi menu yourself, then shows the same form.
+- **It's new, or your Wi-Fi changed** (its blue light blinks slowly): click **Set up its Wi-Fi**. The app puts this computer on the plant waterer's own Wi-Fi (**Plant-Waterer-Setup**) for a minute, so its internet pauses, and shows the networks the plant waterer can see. Pick your home Wi-Fi (the one ending in 2G, not 5G; the computer can stay on 5G), type the password this computer already uses for it, and press **Connect the plant waterer**. The app puts the computer back on its own Wi-Fi and finds the board within a minute. If the password was wrong, the board goes back to setup mode and the app says so. This works on Linux (NetworkManager) and macOS; elsewhere the box asks you to join Plant-Waterer-Setup (password `plantsetup`) in the Wi-Fi menu yourself, then shows the same form.
 - **Or from a phone:** join Plant-Waterer-Setup on the phone; the setup page opens by itself (or go to **http://192.168.4.1** on an ESP32, **http://192.168.3.1** on a GIGA).
 
-The Wi-Fi details are saved on the board and survive power cuts and new uploads; so do the watering settings the app sends, so it keeps watering the same way with the app closed. If it can't join (wrong password, new router), it goes back to setup mode by itself after about a minute. To move it to another network on purpose, or after your Wi-Fi password changed: **Setup → Plant waterer's Wi-Fi**, type the network and password, **Send to the plant waterer**. A board on esp32-1.5 tries the new network and, if it can't join within about 40 seconds, goes back to the old one by itself; the app tells you which happened.
+The Wi-Fi details are saved on the board and survive power cuts and new uploads; so do the watering settings the app sends, so it keeps watering the same way with the app closed. If it can't join (wrong password, new router), it goes back to setup mode by itself after about a minute. To move it to another network on purpose, or after your Wi-Fi password changed: **Setup → Connect → Move it to a different Wi-Fi**, type the network and password, **Send to the plant waterer**. A board on esp32-1.5 or later tries the new network and, if it can't join within about 40 seconds, goes back to the old one by itself; the app tells you which happened.
+
+**If it drops off:** the header and Status say **Not connected** within a few seconds, and the readings grey out (they're from before it dropped off). Click **Reconnect** (a fresh connection; it also finds the board if the router gave it a new address). Still not? **Check the Wi-Fi** tests each link in turn (this computer's network, the saved address, `plantwaterer.local`, a scan of the whole network, setup mode, signal strength) and says what to do for each red line.
 
 **macOS:** the first time, macOS may ask whether Terminal (or Python) may "find devices on your local network". Choose **Allow**, or the app can't reach the plant waterer. (Changed your mind? System Settings → Privacy & Security → Local Network.)
 
@@ -103,39 +105,41 @@ After changing the ESP32 sketch, rebuild the file the app ships with: `bash tool
 
 ## The tabs
 
-**Home:** the plant, the latest readings, the next watering (by the schedule or the soil sensor, whichever comes first), a quick **How's the plant looking?** score, the watering plan with **Water now**, and live and history charts (moisture, temperature and humidity in separate panels on one time axis).
+Every box says what to do first, then **Why**. The numbered tabs are the one-time setup, in order.
 
-**Calibrate:** four steps, in order, with **Back** and **Next**. Each **Record** averages 10 seconds of readings and saves the temperature and humidity with it.
+**Home:**
+
+- **Instructions:** **Setup, one time** (Wi-Fi, sensor calibration, pump calibration, planter and plan), each ticked when done; and **Regularly**: score the plant at most once every 2 days, at least once every 2 weeks, and whenever a change is clear (with the date the next score is due); check the water bag about once a week; read Status.
+- **Status:** connected or not (and when the last reading came in), and every problem with a fix button: **Reconnect** / **Check the Wi-Fi** when it's unreachable, **Resume watering** (or **Set the plan to Off**) when watering is paused, **Dismiss** for the rest. "All good" when there's nothing to do.
+- **How does the plant look today?** 1 Poor, 2 Struggling, 3 OK, 4 Good, 5 Thriving, with a note. Each score saves the watering and conditions of the 2 weeks before it. Scoring again within 2 days asks first. A reminder comes after 14 days without one (Setup → Notifications).
+- **Planter:** inside diameter and soil depth in cm give the soil volume (π × (d ÷ 2)² × depth, in litres), or type the litres.
+- **Watering plan:** when the soil sensor says it's dry, on a schedule (every N days), both, or off; and how much (mL, once the pump is calibrated, otherwise a pump time). The **starting point** is 20 % of the soil volume once a week (400 mL for a 2 L pot): adjust from how the plant does. **More watering settings** has the sensor thresholds and limits.
+
+**Data:** the latest readings (greyed when they're old), **Water now** (the plan's amount once), **I just watered it** (logs a hand watering, with the amount if you know it), and the history: moisture, temperature and humidity in separate panels on one time axis, with each watering marked.
+
+**1 Setup:** **Connect** (the steps for a new board or changed Wi-Fi, **Reconnect**, **Check the Wi-Fi**; folded away: move it to a different Wi-Fi, address and key, wipe its Wi-Fi), **notifications** on or off with the reminder and alert timings, **run in the background**, updating the plant waterer's program, and data settings with the CSV download.
+
+**2 Calibrate:** four steps, in order, with **Back** and **Next**. Each **Record** averages 10 seconds of readings and saves the temperature and humidity with it.
 
 1. **In water:** the sensor in a glass of water, up to the line on its side.
 2. **Dry soil:** wiped, then in dry soil from this plant.
 3. **Clean and dry:** wiped clean, held in the air.
 4. **Watered soil:** back in the pot; water it (**Water it now** pumps the amount you type, or **I watered by hand**), wait the 1-minute countdown, then record. Record this after other waterings too: it varies with the watering, temperature and humidity, and the health model uses it as a predictor.
 
-Below: your four numbers (editable by hand), a suggested **Dry at** from the dry and watered soil, every baseline you've recorded, the DHT22 note (factory-calibrated, nothing to set) and the **Sensor test** (a live table like the Arduino Serial Monitor, with a check for each sensor).
+Below: your four numbers (and a suggested **Dry at**: click **Use it**), every reading you've recorded, the numbers by hand, and **Check the wiring** (a live table like the Arduino Serial Monitor, with a check for each sensor). The DHT22 is calibrated at the factory: nothing to set.
 
-**Pump:**
+**3 Pump:**
 
 - **Hold: forward** waters, **Hold: backward** pulls water back into the bag. Each runs only while held (mouse, touch or Space/Enter), up to 60 s, and shows the seconds (and mL once calibrated). After a forward hold you can type how much came out to save it as a calibration.
-- **Run** for a number of seconds, or **Pump** a number of mL; **Stop**; **Clear stop**.
+- **Run** for a number of seconds, or **Pump** a number of mL; **Stop the pump**.
 - **Flow calibration** (usually once): prime the tube, put its end in a measuring jug, pick a mark (say 100 mL), **Start**, then **Reached 100 mL** when the water gets there. Several runs of different volumes give a better rate; the app warns if they disagree by more than 15 %, or if the pump speed changed since. These runs are not counted as waterings.
 
-**Plant:**
+**Model:** what goes with a healthy plant, from your scores (needs 5).
 
-- **Planter:** inside diameter and soil depth in cm give the soil volume (π × (d ÷ 2)² × depth, in litres), or type the litres.
-- **Watering plan:** when the soil sensor says it's dry, on a schedule (every N days), both, or off; and how much (mL, once the pump is calibrated, otherwise a pump time). The **starting point** is 20 % of the soil volume once a week (400 mL for a 2 L pot): adjust from how the plant does. **More watering settings** has the sensor thresholds and limits.
-- **How's the plant looking?** 1 Poor, 2 Struggling, 3 OK, 4 Good, 5 Thriving, with a note. Each record saves the watering and conditions of the days before it. A reminder comes every 7 days (Setup → Notifications).
-- **Watered by hand?** logs a hand watering, with the amount if you know it.
-
-**Model:** what goes with a healthy plant, from your records (needs 5).
-
+- **Recommendations:** what to set up next; a watering to try, chosen only from combinations close to ones you've recorded (**Use this plan** sets it); and rules of thumb (soil staying very wet or dry, dry air, big waterings for the pot). Each says what to do, then why.
 - **Predictors:** waterings per week, water per watering (mL), water per litre of soil per week, soil volume, temperature, humidity, average soil moisture, moisture after watering, and time of year (once records span 3 months). The table shows each one's value over the last 14 days, its effect on the score (per typical step, with the range 80 % of refits land in), and the correlation.
-- **Recommendations:** what to set up next; a watering to try, chosen only from combinations close to ones you've recorded (**Use this plan** sets it); and rules of thumb (soil staying very wet or dry, dry air, big waterings for the pot).
-- **Charts:** health over time with water per day below it; effects (dots with ranges, *helps* in blue and *hurts* in red); a **health map** (any two predictors, the model's prediction as shading and your records as dots, darker = healthier); a **what-if** curve for one predictor with its 80 % band; a **scatterplot matrix** of up to four predictors; and **parallel coordinates** (drag along an axis to pick out, say, only the healthy records). Plus a data table of every record.
-- The fit is a ridge regression on standardized predictors, its strength chosen by leave-one-out cross-validation, with 300 bootstrap refits for the ranges. The fit strength ("none yet", weak, moderate, strong) is how well it predicts records it didn't see. It finds associations, not proof: change one thing at a time for a couple of weeks and keep recording.
-- The older **soil drying model** (how fast the pot dries, for predicting the next watering), its correlations and the percentage changes are in a section at the bottom.
-
-**Setup:** connecting a new board; the plant waterer's Wi-Fi (change network or password); **notifications** on or off, with the reminder and alert timings; **run in the background**; the connection (address, key); updating the plant waterer's program; data settings and the CSV download.
+- **Charts:** health over time with water per day below it; effects (dots with ranges, *helps* in blue and *hurts* in red); a **health map** (any two predictors, the model's prediction as shading and your records as dots, darker = healthier); a **what-if** curve for one predictor with its 80 % band; a **scatterplot matrix** of up to four predictors; and **parallel coordinates** (drag along an axis to pick out, say, only the healthy records). Plus a table of every record, where a mistaken one can be deleted.
+- The fit is a ridge regression on standardized predictors, its strength chosen by leave-one-out cross-validation, with 300 bootstrap refits for the ranges. The fit strength ("none yet", weak, moderate, strong) is how well it predicts records it didn't see. It finds associations, not proof: change one thing at a time for a couple of weeks and keep scoring.
 
 ## Running in the background
 
@@ -162,29 +166,26 @@ The background copy waits while a copy you started yourself is running, and take
 - **Hold to pump** sends a message every 250 ms while held. The board stops the pump 0.7 s after the last one, so a dropped Wi-Fi connection or closed tab can't leave it running. One press can last at most 60 s.
 - A timed run is capped at 15 minutes (esp32-1.5; 120 s on older sketches, and the app warns if a plan needs longer).
 - A scheduled watering (esp32-1.5) waits if the soil sensor is still watering or soaking, and the board remembers when it last watered (once it knows the time from the internet), so a power cut doesn't reset the schedule.
-- Automatic watering won't run above the max temperature, and gives up after the max tries in a row (red LED and an alert). **Clear stop** resets it.
+- Automatic watering won't run above the max temperature, and **pauses** after the max tries in a row leave the soil dry (blue light flashing fast, and a Status item). **Resume watering** restarts it; it also resumes by itself when the soil is wet. With the plan Off it never pauses (esp32-1.6).
 
 ### The "soil didn't get wetter" alert
 
 After every forward run of 3 s or more (except flow calibration runs, which go into a jug), the app waits the **check time** (default 30 min), then compares the soil reading before and after. If it dropped by less than the bigger of the **smallest drop** (default 8) and a quarter of what the model expects for that pump time, you get an alert in the dashboard, a desktop pop-up (`notify-send` on Linux, Notification Center on macOS) and, if you allowed it, a browser notification.
 
-### Percentage changes and the drying model
+### The drying model
 
-- **Amount +x %** makes the pump time x % longer.
-- **Frequency +x %** shortens the dry period. If that is already 0, it raises the "dry at" threshold toward wetter soil instead.
-- After the judging period (default 7 days), each change is scored automatically by how much of the time the soil stayed between the wet target and the dry threshold. You can override that with **Worked** / **Didn't work**. Your verdicts count twice as much as the automatic ones.
-- The recommendation (pump time, dry period) comes from the fitted drying rate, the measured pump response and what your feedback says you prefer. **Apply recommendation** sends it to the board, or turn on auto-apply under Setup → Data.
-- The time-of-year terms are held near zero until there is close to a year of data. With only 90 days kept, the model can't see a full year, so it learns the season slowly from refit to refit (each refit is saved in the model history chart).
+The app also fits how fast the pot dries (from temperature, humidity, season and soil level) to predict the next watering shown on Data. The time-of-year terms are held near zero until there is close to a year of data, so with 90 days kept it learns the season slowly from refit to refit.
 
 ## Troubleshooting
 
 | Symptom | Fix |
 |---|---|
 | `python3 -m venv` fails on Ubuntu | `sudo apt install python3-venv`, delete `app/.venv`, run again |
-| Header says "offline" | Is the board on, and its blue light not blinking? (Blinking slowly = it needs Wi-Fi setup, section 2.) Laptop and board must be on the same network (not a guest network) |
-| "wrong key" | The key under Setup → Connection must match `API_KEY` in `arduino_secrets.h` |
-| Find my plant waterer finds nothing | Some routers block devices from seeing each other ("AP isolation"). Turn it off or type the address |
+| Header says "not connected" | Home → Status → **Reconnect**, then **Check the Wi-Fi** and do the first red line. Blinking slowly = it needs Wi-Fi setup (section 2). Laptop and board must be on the same network (not a guest network) |
+| Blue light flashing fast | Watering is paused: the soil stayed dry after the max tries. Check the bag and tube, then Home → Status → **Resume watering**. Testing with the sensor out of the soil? **Set the plan to Off** |
+| "wrong key" | The key under Setup → Connect → Address and key must match `API_KEY` in `arduino_secrets.h` |
+| Check the Wi-Fi finds nothing | Some routers block devices from seeing each other ("AP isolation" or "client isolation"). Turn it off, or type the address under Address and key |
 | No desktop pop-ups on Linux | `sudo apt install libnotify-bin`, and check Setup → Notifications is on |
 | Schedule options are greyed out | The board's program is older than esp32-1.5: Setup → *Plant waterer program* → **Update** |
 | Run in the background is greyed out | Linux needs systemd (Ubuntu and Pop!_OS have it); not available in the simulator |
-| Update over Wi-Fi fails | The board must be on and connected in the app. "Refused the key": the key under Setup → Connection must match the board's. "Too old to update from the app" (or "No response from device" from the script): the board runs a sketch older than esp32-1.4, which can only fetch updates by connecting back through this computer's firewall; do one USB upload (`bash app/setup-giga.sh --esp32`) and updates work from then on |
+| Update over Wi-Fi fails | The board must be on and connected in the app. "Refused the key": the key under Setup → Connect → Address and key must match the board's. "Too old to update from the app" (or "No response from device" from the script): the board runs a sketch older than esp32-1.4, which can only fetch updates by connecting back through this computer's firewall; do one USB upload (`bash app/setup-giga.sh --esp32`) and updates work from then on |

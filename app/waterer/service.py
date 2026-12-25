@@ -47,7 +47,7 @@ DEFAULTS = {
     "dry_soil": 0,             # your recorded "this is dry" reading (0 = not recorded yet)
     "wet_soil": 0,             # your recorded "just watered" reading
     "auto_find": True,         # look for the board on the network when it isn't answering
-    "response_reminder_days": 7,  # remind you to record how the plant looks
+    "response_reminder_days": 14,  # remind you to score how the plant looks (at least every 2 weeks)
     "lookback_days": 14,       # the predictors for a response cover this many days before it
     "controller": {"dry": 640, "hold_min": 0.0, "pump_s": 30.0, "soak_min": 5.0, "speed": 255,
                    "max_temp": 35.0, "max_tries": 3, "auto": True, "every_min": 0, "sensor": True},
@@ -257,10 +257,11 @@ class Service:
                         exp = f" (a run this long usually lowers it by about {expected:.0f})" if expected else ""
                         self.alert(
                             "no_wetting", "Pumping didn't wet the soil",
-                            f"The pump ran {w['dur_s']:.0f} s on {when}, but {s['check_min']} min later the soil "
-                            f"reading went from {b:.0f} to {a:.0f}{exp}. Check: is the water bag empty? Has a tube "
-                            f"come off the pump or out of the pot? Is the pump running backwards (swap its two "
-                            f"wires on OUT1/OUT2)? Is the soil sensor still pushed into the soil?",
+                            f"Check the water bag has water, the tube is on the pump and its end is in the pot, and "
+                            f"the soil sensor is pushed into the soil. Then click Dismiss.\nWhy: the pump ran "
+                            f"{w['dur_s']:.0f} s on {when}, but {s['check_min']} minutes later the soil reading only "
+                            f"went from {b:.0f} to {a:.0f}{exp}. If water flows out of the pot end when you hold "
+                            f"Backward on the Pump tab, the pump's two wires are swapped (OUT1/OUT2).",
                             ref=f"{w['boot']}:{w['seq']}")
             done_upto = max(done_upto, w["ts_end"])
         self.db.set_setting("checked_upto", done_upto)
@@ -293,6 +294,8 @@ class Service:
         real_now = time.time()
         if self.fail_since and real_now - self.fail_since > 60:
             log.info("plant waterer back online")
+        if self.fail_since:
+            self.db.ack_kind("offline")
         self.connected, self.error, self.last_ok, self.fail_since = True, None, real_now, None
         self.setup_ap, self.wifi_sent, self.found_note, self.setup_fail = None, None, None, None
         if self.wifi_change:                     # it restarted after we sent it a new Wi-Fi: did it work?
@@ -347,10 +350,13 @@ class Service:
             self.last_store = now
 
         if st["state"] == "lockout":
-            self.alert("lockout", "Watering stopped: soil still dry",
-                       f"The plant waterer watered {st['cfg']['max_tries']} times in a row and the soil is still dry, so "
-                       f"it stopped (its light flashes fast). Refill the water bag and check the tubing, then press "
-                       f"'Clear stop' in the app.", ref=f"{self.boot}:{st['last_seq']}")
+            self.alert("lockout", "Watering paused: the soil stayed dry",
+                       f"Check the water bag has water, the tube's end is in the pot and the soil sensor is in the "
+                       f"soil, then click Resume watering.\nWhy: it watered {st['cfg']['max_tries']} times in a row "
+                       f"and the soil sensor still read dry, so it paused rather than keep pumping. Its blue light "
+                       f"flashes fast (about 3 times a second) while it's paused.", ref=f"{self.boot}:{st['last_seq']}")
+        else:
+            self.db.ack_kind("lockout")              # resumed: that problem is over
 
         self.check_pump_effect(now)
         self.check_reminder(now)
@@ -437,7 +443,7 @@ class Service:
                 raise ValueError(f"The update didn't go through ({e.__class__.__name__}): the old program keeps "
                                  f"running. Check the plant waterer is on, then try again.") from e
         if r.status_code == 403:
-            raise ValueError("The plant waterer refused the key: check the key under Setup → Connection matches the board's.")
+            raise ValueError("The plant waterer refused the key: check the key under Setup → Connect → Address and key matches the board's.")
         if r.status_code == 404:
             raise ValueError("This plant waterer's program is too old to update from the app. Once, plug it into this "
                              "computer by USB and run: bash setup-giga.sh --esp32 (build deck Step 13).")
@@ -535,7 +541,7 @@ class Service:
             self.found_note = None
         elif res["found"]:
             self.found_note = (f"Found a plant waterer at {res['found'][0]['host']} but it wants a different key: "
-                               f"type its key under Setup → Connection.")
+                               f"type its key under Setup → Connect → Address and key.")
             if self.device is None:
                 self.error = self.found_note
 
@@ -547,6 +553,158 @@ class Service:
         res = await locate(self.settings["api_key"])
         self.apply_found(res)
         return res
+
+    async def reconnect(self):
+        """The Reconnect button: a fresh connection to the saved address; if nothing answers there, look for the
+        board (setup mode, its name, a scan of this network) and use what's found."""
+        if self.sim:
+            return {"ok": True, "host": "simulator", "text": "Connected to the simulator."}
+        s = self.settings
+        tried = s["device_host"]
+        if tried:
+            if self.device:
+                with contextlib.suppress(Exception):
+                    await self.device.close()
+            self.device = HttpDevice(tried, s["api_key"])
+            self.boot = None
+            try:
+                async with self.lock:
+                    self.status = await self.device.status()
+                self.connected, self.error, self.last_ok, self.fail_since = True, None, time.time(), None
+                self.db.ack_kind("offline")
+                return {"ok": True, "host": tried, "text": f"Connected: it answered at {tried}."}
+            except DeviceError as e:
+                self._offline(str(e), self.clock.now())
+        res = await self.find_now()
+        if res.get("setup"):
+            return {"ok": False, "setup": True,
+                    "text": "It's waiting for Wi-Fi (setup mode): use Set up its Wi-Fi on the Setup tab."}
+        good = [f for f in res.get("found", []) if f["key_ok"]]
+        if good:
+            host = good[0]["host"]
+            self.save_settings({"device_host": host})
+            try:
+                async with self.lock:
+                    self.status = await self.device.status()
+                self.connected, self.error, self.last_ok, self.fail_since = True, None, time.time(), None
+                self.db.ack_kind("offline")
+            except DeviceError:
+                pass
+            moved = f" (it had moved from {tried})" if tried and tried != host else ""
+            return {"ok": True, "host": host, "text": f"Connected: found it at {host}{moved}."}
+        if res.get("found"):
+            return {"ok": False, "text": f"Found a plant waterer at {res['found'][0]['host']}, but it wants a different "
+                                         f"key: type its key under Setup → Address and key."}
+        return {"ok": False, "text": "Still not found. Click Check the Wi-Fi for step-by-step checks."}
+
+    async def wifi_check(self):
+        """Step-by-step Wi-Fi checks for the Setup tab. Each: what was found, what to do, and why."""
+        checks = []
+        def add(key, level, title, do, why):
+            checks.append({"key": key, "level": level, "title": title, "do": do, "why": why})
+        s = self.settings
+        if self.sim:
+            add("computer", "ok", "This computer is on a network", "Nothing to do.", "Simulator: no real Wi-Fi involved.")
+            add("answer", "ok", "The plant waterer answers", "Nothing to do.", "The simulated board always answers.")
+            return {"checks": checks, "ok": True}
+        # 1. this computer
+        ip = local_ip()
+        prof, ssid = await asyncio.to_thread(hostwifi.current)
+        if not ip:
+            add("computer", "bad", "This computer isn't on a network",
+                "Connect this computer to your home Wi-Fi (or a cable to your router), then click Check again.",
+                "The app reaches the plant waterer through your router, so both must be on the same home network.")
+            return {"checks": checks, "ok": False}
+        add("computer", "ok", f"This computer is on {('“' + ssid + '”') if ssid else 'a network'} ({ip})",
+            "Nothing to do.", "The plant waterer must be on the same home network. A 5 GHz name for this computer "
+            "is fine, as long as the plant waterer is on the same router's 2.4 GHz name.")
+        # 2. setup mode?
+        sees = await asyncio.to_thread(hostwifi.can_see_setup)
+        ap = self.setup_ap or await probe_setup()
+        if ap or sees:
+            add("setup", "bad", "It's waiting for Wi-Fi (setup mode)",
+                "Go to the Connect box at the top of the Setup tab and click Set up its Wi-Fi (or join "
+                "Plant-Waterer-Setup on a phone).",
+                "Its blue light blinks slowly (once a second) when it can't join a Wi-Fi it knows: a new router, a "
+                "changed password, or it was wiped. This computer can see its Plant-Waterer-Setup network.")
+        # 3. the saved address
+        host = s["device_host"]
+        answered = False
+        if not host:
+            add("address", "warn", "No address saved yet", "Click Reconnect: it looks for the plant waterer.",
+                "The app needs to find it once; after that it remembers the address.")
+        else:
+            same = host.rsplit(".", 1)[0] == ip.rsplit(".", 1)[0] if host.count(".") == 3 else True
+            try:
+                async with httpx.AsyncClient(timeout=httpx.Timeout(3.0, connect=2.5)) as client:
+                    r = await client.get(f"http://{host}/status", params={"k": s["api_key"]})
+                kind = ours(r)
+                if kind == "ok":
+                    st = r.json()
+                    answered = True
+                    rssi = st.get("rssi")
+                    q = None if rssi is None else "strong" if rssi > -60 else "good" if rssi > -70 else "weak" if rssi > -80 else "poor"
+                    add("answer", "ok", f"It answers at {host}" + (f", on “{st.get('wifi')}”" if st.get("wifi") else ""),
+                        "Nothing to do." if self.connected else "Click Reconnect.",
+                        "It replied with its readings, so the Wi-Fi between them works.")
+                    if q in ("weak", "poor"):
+                        add("signal", "warn", f"Its Wi-Fi signal is {q} ({rssi} dBm)",
+                            "Move it, or the router, closer, with fewer walls between them.",
+                            "Below about -75 dBm readings go missing now and then, and it may drop off the Wi-Fi.")
+                    elif q:
+                        add("signal", "ok", f"Its Wi-Fi signal is {q} ({rssi} dBm)", "Nothing to do.",
+                            "Anything above about -70 dBm is reliable.")
+                    if st.get("wifi_fail"):
+                        add("trial", "warn", f"Last time it couldn't join “{st['wifi_fail']}”",
+                            "If you meant to move it there, check that network's name and password and send them again "
+                            "(Move it to a different Wi-Fi, below).",
+                            "It tried the new network for 40 seconds, then went back to the one that works.")
+                elif kind == "key":
+                    add("answer", "bad", f"It answers at {host}, but refuses the key",
+                        "Type the key you chose for it under Address and key (it's plants unless you changed it), then Save.",
+                        "The key stops anyone else on your Wi-Fi from running the pump.")
+                elif kind == "setup":
+                    add("answer", "bad", f"It's at {host}, in setup mode", "Use Set up its Wi-Fi at the top of the Setup tab.",
+                        "It's waiting to be told which Wi-Fi to join.")
+                else:
+                    add("answer", "bad", f"Something else answers at {host}",
+                        "Click Reconnect: it looks for the plant waterer's new address.",
+                        "The router gave that address to another device, so the plant waterer has a new one. A fixed "
+                        "address for it in the router's settings (a DHCP reservation) stops this.")
+            except httpx.HTTPError as e:
+                add("answer", "bad", f"No answer at {host} ({e.__class__.__name__})",
+                    "Check it has power (12 V adapter, or USB for testing) and its blue light isn't blinking, then click Reconnect.",
+                    "Nothing replied at the address it had. It may be off, restarting, out of Wi-Fi range, or the router "
+                    "gave it a new address." + ("" if same else f" Also, this computer ({ip}) and that address are on "
+                    f"different networks: a guest network or a second router keeps them apart."))
+        # 4. its name, then a scan, when the saved address didn't work
+        if not answered:
+            names = await resolve_name()
+            if names:
+                add("name", "ok" if host in names else "warn", f"plantwaterer.local points to {', '.join(names)}",
+                    "Click Reconnect to use it." if host not in names else "Nothing to do.",
+                    "The ESP32 announces its name on your network, so the app can find it when its address changes.")
+            else:
+                add("name", "warn", "plantwaterer.local doesn't answer",
+                    "Nothing to do yet: a scan of this network comes next.",
+                    "Some routers block these name announcements; scanning finds it anyway.")
+            res = await scan(s["api_key"])
+            good = [f for f in res.get("found", []) if f["key_ok"]]
+            net = ip.rsplit(".", 1)[0] + ".0–255"
+            if good:
+                self.save_settings({"device_host": good[0]["host"]})
+                add("scan", "ok", f"Found it at {good[0]['host']} (scanned {net})", "Nothing to do: the app now uses this address.",
+                    "The router gave it a new address. A fixed address in the router's settings (a DHCP reservation) stops this.")
+            elif res.get("found"):
+                add("scan", "bad", f"Found a plant waterer at {res['found'][0]['host']} with a different key",
+                    "Type its key under Address and key, then Save.", "The key must match the one in its program.")
+            else:
+                add("scan", "bad", f"Not found on {net}",
+                    "1. Check it has power. 2. If its blue light blinks slowly, set up its Wi-Fi (top of this tab). "
+                    "3. Make sure this computer isn't on a guest network. 4. If your router has 'AP isolation' or "
+                    "'client isolation', turn it off. Then click Check again.",
+                    "The app asked every address on this network and nothing answered as a plant waterer.")
+        return {"checks": checks, "ok": answered or any(c["key"] == "scan" and c["level"] == "ok" for c in checks)}
 
     async def send_wifi(self, ssid, password):
         """Give a board in setup mode the home Wi-Fi details (what its own setup page does)."""
@@ -631,9 +789,9 @@ class Service:
             self.fail_since = real_now
         if real_now - self.fail_since >= self.settings["offline_alert_min"] * 60:
             self.alert("offline", "Can't reach the plant waterer",
-                       f"No answer for {self.settings['offline_alert_min']} minutes ({err}). It keeps watering on its "
-                       f"own, but nothing is being logged. Check it has power and Wi-Fi, and that the address in "
-                       f"Setup → Connection is right.", ref=f"offline:{int(self.fail_since)}")
+                       f"Click Reconnect in Status, at the top of Home. If that doesn't find it, click Check the Wi-Fi and follow "
+                       f"its steps.\nWhy: no answer for {self.settings['offline_alert_min']} minutes ({err}). It "
+                       f"keeps watering on its own, but nothing is being logged.", ref=f"offline:{int(self.fail_since)}")
 
     # ------------------------------------------------------------------ model
     def refit(self):
@@ -760,8 +918,9 @@ class Service:
             return
         if now - last >= days * 86400:
             self.alert("reminder", "How's the plant looking?",
-                       f"It's been {days} days since the last record. Open the Plant tab and score it 1–5: the model "
-                       f"learns only from these.", ref=f"remind:{int(last)}")
+                       f"Score it 1–5 on the Home tab.\nWhy: it's been {days} days since the last "
+                       f"score, and the model learns what keeps the plant healthy only from these.",
+                       ref=f"remind:{int(last)}")
 
     def health(self):
         """Everything the Model tab shows. Cached until something changes (fits take a moment)."""

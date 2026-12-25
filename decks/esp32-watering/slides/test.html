@@ -4,13 +4,13 @@
 <h2>Test the sensors and pump, then calibrate</h2>
 <div class="cols3" style="gap:36px;margin-top:24px">
 <div class="card rise" style="--i:0"><h3>1 · Sensor test</h3>
-<p class="ctext">Start the app (Step 12). It finds <b>plantwaterer.local</b> by itself (if not: <b>Setup</b> tab → <b>Look for it now</b>). On the <b>Calibrate</b> tab, scroll to <b>Sensor test</b> → <b>Start test</b>: one row a second. Soil in air about <b>640</b>, in water about <b>0</b> (normal). The DHT22 is factory-calibrated: just check it looks sensible.</p></div>
+<p class="ctext">Start the app (Step 12). It finds <b>plantwaterer.local</b> by itself (if not: <b>Setup</b> tab → <b>Connect</b> → <b>Reconnect</b>). On the <b>Calibrate</b> tab, scroll to <b>Sensor test</b> → <b>Start test</b>: one row a second. Soil in air about <b>640</b>, in water about <b>0</b> (normal). The DHT22 is factory-calibrated: just check it looks sensible.</p></div>
 <div class="card rise" style="--i:1"><h3>2 · Pump</h3>
 <p class="ctext"><b>Pump</b> tab, tube in a cup. Hold <b>Hold: forward</b>: water flows while you hold, stops when you let go. <b>Hold: backward</b> pulls it back. Wrong way round? Swap the pump wires (Step 8). Then <b>Flow calibration</b>: fill a measuring jug to 100 mL, so you can water by the mL.</p></div>
 <div class="card rise" style="--i:2"><h3>3 · Calibrate, 4 steps</h3>
 <p class="ctext"><b>Calibrate</b> tab, top. Each <b>Record</b> averages 10 s. <b>1</b> In water (up to the line) · <b>2</b> Dry soil · <b>3</b> Clean and dry, in air · <b>4</b> Watered soil: water it, wait the 1-minute countdown, record. Then <b>Use it</b> for the suggested Dry at.</p></div>
 </div>
 <p class="note mt"><b>Why calibrate:</b> the sensor reports a number, not “wet” or “dry”. In water and in air set the ends of the scale for <b>your</b> sensor; dry and watered soil in <b>your</b> pot tell it when to water. The temperature and humidity are saved with each reading.</p>
-<p class="note mt"><b>Then the Plant tab:</b> type the planter’s inside diameter and soil depth (cm) for its volume, choose when to water (soil sensor, every few days, or both) and how much. Score the plant 1–5 once or twice a week: the <b>Model</b> tab learns what keeps it healthy.</p>
+<p class="note mt"><b>Then the Home tab:</b> type the planter’s inside diameter and soil depth (cm) for its volume, choose when to water (soil sensor, every few days, or both) and how much. Score the plant 1–5 every 2 days to 2 weeks, or whenever a change is clear: the <b>Model</b> tab learns what keeps it healthy. Home’s <b>Status</b> box lists anything that needs you.</p>
 <aside>The ESP32’s readings are scaled to the same 0–1023 range as the GIGA’s, but every sensor and board differs a little, so always calibrate with the board that will do the watering. Watering on a schedule needs the plant waterer program esp32-1.5: the app offers the update on the Setup tab.</aside>
 </section>

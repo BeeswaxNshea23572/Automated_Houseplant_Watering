@@ -212,7 +212,7 @@ def fit(responses, flow=None, soil_l_now=None, boots=300, seed=7):
     n = len(rows)
     out = {"n": n, "need": MIN_RESPONSES, "rows": rows}
     if n < MIN_RESPONSES:
-        out.update(ok=False, message=f"Record {MIN_RESPONSES - n} more response{'s' if MIN_RESPONSES - n != 1 else ''} "
+        out.update(ok=False, message=f"{MIN_RESPONSES - n} more score{'s' if MIN_RESPONSES - n != 1 else ''} "
                                      f"before the model can say anything ({n} so far).")
         return out
     cols = _columns(rows)
@@ -297,21 +297,21 @@ def recommend(model, now_f, plan, flow, soil_l, responses, reminder_days, now):
     last = responses[-1]["ts"] if responses else None
     if not soil_l:
         recs.append({"kind": "todo", "title": "Enter the planter size",
-                     "text": "On the Plant tab: its inside diameter and soil depth give the soil volume, which sets "
-                             "a starting watering and is one of the predictors.", "tab": "plant"})
+                     "text": "Home tab: type its inside diameter and soil depth, then Save planter.",
+                     "why": "The soil volume sets a starting amount of water and is one of the predictors.", "tab": "home"})
     if not flow:
         recs.append({"kind": "todo", "title": "Calibrate the pump",
-                     "text": "On the Pump tab: time how long it takes to pump a measured amount. Then watering is "
-                             "set in mL, and the model can compare volumes.", "tab": "pump"})
+                     "text": "Pump tab: time how long it takes to fill a measuring jug to a mark.",
+                     "why": "Then watering is set in mL, and the model can compare amounts.", "tab": "pump"})
     if last is None or now - last > reminder_days * 86400:
-        recs.append({"kind": "todo", "title": "Record how the plant looks",
-                     "text": "The model learns only from these. Once or twice a week is plenty." if last else
-                             "The model learns only from these: record one now, then once or twice a week.",
-                     "tab": "plant"})
+        recs.append({"kind": "todo", "title": "Score how the plant looks",
+                     "text": "Home tab: pick 1–5 and click Save. Then every 2 days to 2 weeks, or when a change is clear.",
+                     "why": "The model learns only from these scores.", "tab": "score"})
     if n < MIN_RESPONSES:
-        recs.append({"kind": "todo", "title": f"{MIN_RESPONSES - n} more response{'s' if MIN_RESPONSES - n != 1 else ''} "
+        recs.append({"kind": "todo", "title": f"{MIN_RESPONSES - n} more score{'s' if MIN_RESPONSES - n != 1 else ''} "
                                               f"until the model starts",
-                     "text": "Meanwhile, the starting-point watering and the rules of thumb below apply.", "tab": "plant"})
+                     "text": "Keep scoring every 2 days to 2 weeks; meanwhile use the starting-point watering on the Home tab.",
+                     "why": f"It needs at least {MIN_RESPONSES} scores to start comparing.", "tab": "home"})
 
     # model-based: search the waterings you've actually tried (a little beyond), others held at today's values
     if model.get("ok") and model["loo_r2"] >= 0.05 and n >= 6:
