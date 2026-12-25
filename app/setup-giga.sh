@@ -174,8 +174,15 @@ if [ "$UPLOAD" = 1 ] && [ "$OTA" = 1 ]; then
   ESPOTA="$(find "$(arduino_data)/packages/esp32/hardware/esp32" -name espota.py 2>/dev/null | sort -V | tail -1)"
   [ -n "$ESPOTA" ] || die "can't find espota.py in the ESP32 board package. Upload once over USB (leave out --wifi)."
   say "Uploading over Wi-Fi to $IP (the pump stops; the board restarts when it's done)"
-  python3 "$ESPOTA" -i "$IP" -p 3232 -a "$KEY" -r -f "$OUT/$SKETCH_NAME.ino.bin" \
-    || die "the Wi-Fi upload didn't go through. Check the board is on and the app sees it, and the key in Settings is right. On a Mac, allow incoming connections for Python if asked. A board still running an older sketch needs one USB upload first (build deck Step 13)."
+  # The board fetches the file by connecting back to this computer, on a fixed port so one firewall rule covers it
+  OTA_BACK=3233
+  if ! python3 "$ESPOTA" -i "$IP" -p 3232 -P "$OTA_BACK" -a "$KEY" -r -f "$OUT/$SKETCH_NAME.ino.bin"; then
+    if [ "$(uname)" != Darwin ] && command -v ufw >/dev/null; then
+      warn "If this computer's firewall is on (check: sudo ufw status), let the board connect back, from your home network only:"
+      echo "  sudo ufw allow from ${IP%.*}.0/24 to any port $OTA_BACK proto tcp"
+    fi
+    die "the Wi-Fi upload didn't go through. Check the board is on and the app sees it, and the key in Settings is right. On a Mac, allow incoming connections for Python if asked. A board still running an older sketch needs one USB upload first (build deck Step 13)."
+  fi
 
   if [ "$GIFT" = 1 ]; then
     say "Gift build uploaded: no Wi-Fi details inside"

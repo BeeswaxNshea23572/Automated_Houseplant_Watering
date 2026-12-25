@@ -140,5 +140,5 @@ After every forward run of 3 s or more, the app waits the **check time** (defaul
 | "wrong key" | The key in Settings must match `API_KEY` in `arduino_secrets.h` |
 | Find my plant waterer finds nothing | Some routers block devices from seeing each other ("AP isolation"). Turn it off or type the address |
 | No desktop pop-ups on Linux | `sudo apt install libnotify-bin` |
-| Wi-Fi upload: "No response from the ESP" | The board must be on and connected in the app, on the same network as the laptop. The board connects back to the laptop to fetch the file, so a firewall must allow it (on a Mac, allow incoming connections for Python when asked). A board still running a sketch from before Wi-Fi uploads needs one USB upload first |
+| Wi-Fi upload: "No response from the ESP" / "No response from device" | The board must be on and connected in the app, on the same network as the laptop. The board connects back to the laptop on port 3233 to fetch the file, so a firewall must allow it: on Linux with ufw, `sudo ufw allow from 192.168.1.0/24 to any port 3233 proto tcp` (use your network's first three numbers); on a Mac, allow incoming connections for Python when asked. A board still running a sketch from before Wi-Fi uploads needs one USB upload first |
 | Wi-Fi upload: "Authentication Failed" | The password is the app key: the key in Settings must match the board's |
