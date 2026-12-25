@@ -1,6 +1,6 @@
 <section id="power">
-<div class="prog"></div><div class="progbar" style="width:832px"></div>
-<p class="eyebrow">Step 9 of 18 · Wire · power off</p>
+<div class="prog"></div><div class="progbar" style="width:749px"></div>
+<p class="eyebrow">Step 9 of 20 · Wire · power off</p>
 <h2 style="margin-bottom:12px">Power the ESP32 from the L298N’s 5 V</h2>
 <div class="row" style="gap:36px;align-items:flex-start">
 <div class="host" style="width:1150px;height:723px">
@@ -16,5 +16,5 @@
 <div class="why"><h3>Why this way</h3><p class="ctext" style="font-size:19px">The 5V-EN cap turns on the L298N’s regulator: 12 V in, 5 V out at the 5V screw. VIN takes that 5 V and the ESP32 makes its own 3.3 V. Parking the red wire whenever USB is in keeps the laptop’s 5 V and the L298N’s apart. <b>Never 12 V on VIN.</b></p></div>
 </div>
 </div>
-<aside>On the bench you can power the ESP32 from USB alone with the red wire parked in 3e; the pump still needs the 12 V adapter. If the ESP32 ever restarts when the pump starts, a 12 V → 5 V buck converter in place of the 5V screw fixes it (Step 18). The 12 V adapter stays on the 12V and GND screws from Step 8. Re-check every wire with Step 11 before plugging in.</aside>
+<aside>For an upload by USB, unplug the 12 V adapter first and park the red wire in 3e: never USB and the adapter together (first slides). The pump can’t run on USB. If the ESP32 ever restarts when the pump starts, a 12 V → 5 V buck converter in place of the 5V screw fixes it (Step 20). The 12 V adapter stays on the 12V and GND screws from Step 8. Re-check every wire with Step 11 before plugging in.</aside>
 </section>

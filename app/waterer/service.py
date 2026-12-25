@@ -123,6 +123,17 @@ def same_cfg(want, have):
     return True
 
 
+MAC_LAN_HINT = ("On a Mac (macOS 15 or newer): open System Settings, Privacy & Security, Local Network, and turn on "
+                "Terminal (and Python, if it's listed), then click Reconnect.")
+
+
+def mac_lan_blocked(err):
+    """macOS 15+ asks before an app may reach devices on the home network; refused, connecting fails with
+    'No route to host' (errno 65) even though the plant waterer is fine."""
+    e = str(err)
+    return platform.system() == "Darwin" and ("No route to host" in e or "Errno 65" in e)
+
+
 def desktop_notify(title, message):
     try:
         if platform.system() == "Darwin":
@@ -164,6 +175,7 @@ class Service:
         self.wifi_change = None    # a new Wi-Fi sent to a connected board: {"ssid", "back_to", "ts"}
         self.wifi_note = None      # how that went, shown on the Setup tab
         self.background_proc = False   # started at login (Setup -> Run in the background)
+        self.data_dir = os.path.expanduser("~/.giga-waterer")   # set by __main__ (--data)
         self.port = 8765
         self.flow_run = None       # a flow calibration run in progress: {"ts", "speed"}
         self.health_cache = None
@@ -270,7 +282,7 @@ class Service:
                         exp = f" (a run this long usually lowers it by about {expected:.0f})" if expected else ""
                         self.alert(
                             "no_wetting", "Pumping didn't wet the soil",
-                            f"Check the water bag has water, the tube is on the pump and its end is in the pot, and "
+                            f"Check the water container has water and its black stopper is in, the tube is on the pump and its end is in the pot, and "
                             f"the soil sensor is pushed into the soil. Then click Dismiss.\nWhy: the pump ran "
                             f"{w['dur_s']:.0f} s on {when}, but {s['check_min']} minutes later the soil reading only "
                             f"went from {b:.0f} to {a:.0f}{exp}. If water flows out of the pot end when you hold "
@@ -368,7 +380,7 @@ class Service:
 
         if st["state"] == "lockout":
             self.alert("lockout", "Watering paused: the soil stayed dry",
-                       f"Check the water bag has water, the tube's end is in the pot and the soil sensor is in the "
+                       f"Check the water container has water and its black stopper is in, the tube's end is in the pot and the soil sensor is in the "
                        f"soil, then click Resume watering.\nWhy: it watered {st['cfg']['max_tries']} times in a row "
                        f"and the soil sensor still read dry, so it paused rather than keep pumping. Its blue light "
                        f"flashes fast (about 3 times a second) while it's paused.", ref=f"{self.boot}:{st['last_seq']}")
@@ -444,7 +456,7 @@ class Service:
             raise ValueError("No program file came with this app (app/firmware). Download the app again.")
         if (fw_version(st.get("fw")) or (0, 0)) < (1, 4):
             raise ValueError(f"The program on the board ({st.get('fw')}) is too old to update from the app. Once, plug it "
-                             f"into this computer by USB and run: bash setup-giga.sh --esp32 (build deck Step 13). "
+                             f"into this computer by USB and run: bash upload-sketch.sh --esp32 (build deck Step 13). "
                              f"After that, updates work from here.")
         with open(b["path"], "rb") as f:
             data = f.read()
@@ -463,7 +475,7 @@ class Service:
             raise ValueError("The plant waterer refused the key: check the key under Setup → Connect → Address and key matches the board's.")
         if r.status_code == 404:
             raise ValueError("This plant waterer's program is too old to update from the app. Once, plug it into this "
-                             "computer by USB and run: bash setup-giga.sh --esp32 (build deck Step 13).")
+                             "computer by USB and run: bash upload-sketch.sh --esp32 (build deck Step 13).")
         if r.status_code != 200:
             try:
                 why = r.json().get("error", r.text)
@@ -689,6 +701,10 @@ class Service:
                         "The router gave that address to another device, so the plant waterer has a new one. A fixed "
                         "address for it in the router's settings (a DHCP reservation) stops this.")
             except httpx.HTTPError as e:
+                if mac_lan_blocked(e):
+                    add("maclan", "bad", "macOS may be blocking this app from your home network", MAC_LAN_HINT,
+                        "macOS 15 and newer ask before an app may talk to devices on your Wi-Fi. If the answer was "
+                        "Don't Allow, every connection fails with 'No route to host' even though the plant waterer is fine.")
                 add("answer", "bad", f"No answer at {host} ({e.__class__.__name__})",
                     "Check it has power (12 V adapter, or USB for testing) and its blue light isn't blinking, then click Reconnect.",
                     "Nothing replied at the address it had. It may be off, restarting, out of Wi-Fi range, or the router "
@@ -801,6 +817,8 @@ class Service:
 
     def _offline(self, err, now):
         real_now = time.time()
+        if mac_lan_blocked(err):
+            err = f"{err}. {MAC_LAN_HINT}"
         self.connected, self.error = False, err
         if self.fail_since is None:
             self.fail_since = real_now

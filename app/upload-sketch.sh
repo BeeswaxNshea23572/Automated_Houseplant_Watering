@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
-# One-shot: put the Wi-Fi sketch on the GIGA, find its address, test it,
-# then start the dashboard already connected to it.
-#   bash setup-giga.sh            (GIGA plugged into this laptop by USB)
-#   bash setup-giga.sh --no-upload  (sketch already on the GIGA; just connect)
-#   bash setup-giga.sh --gift       (upload with NO Wi-Fi details inside, for giving it away:
+# Put the plant waterer's program (sketch) on the board, find the board on your Wi-Fi, test it,
+# then start the app already connected to it. Everyday use doesn't need this: the app updates the
+# ESP32 over Wi-Fi (Setup tab). Use it for the very first upload, or to recover a board.
+#
+# SAFETY (ESP32): never plug in the USB cable while the 12 V adapter is plugged in. First unplug the
+# 12 V adapter, then move the red VIN wire from 8e to 3e, then plug in USB (build deck: "Connecting by USB").
+#   bash upload-sketch.sh            (GIGA plugged into this laptop by USB)
+#   bash upload-sketch.sh --no-upload  (sketch already on the GIGA; just connect)
+#   bash upload-sketch.sh --gift       (upload with NO Wi-Fi details inside, for giving it away:
 #                                     the new owner sets Wi-Fi from their phone)
 #   add --esp32 to any of these for the ESP32 board instead of the GIGA,
-#   e.g.  bash setup-giga.sh --esp32 --gift
-#   bash setup-giga.sh --esp32 --wifi   (ESP32 only: upload over Wi-Fi, no USB cable;
+#   e.g.  bash upload-sketch.sh --esp32 --gift
+#   bash upload-sketch.sh --esp32 --wifi   (ESP32 only: upload over Wi-Fi, no USB cable;
 #                                         needs one USB upload of this sketch first)
 set -euo pipefail
 
@@ -74,7 +78,7 @@ if [ "$UPLOAD" = 1 ] && [ "$REUSE" = n ]; then
   read -r -p "App key [plants]: " K; KEY="${K:-plants}"
   esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
   cat > "$SECRETS" <<EOF
-// Written by setup-giga.sh. Not committed to git.
+// Written by upload-sketch.sh. Not committed to git.
 #define WIFI_SSID "$(esc "$SSID")"
 #define WIFI_PASS "$(esc "$PASS")"
 #define API_KEY   "$(esc "$KEY")"
@@ -108,7 +112,8 @@ find_port() {
   local p
   if [ "$BOARD" = esp32 ]; then
     # ESP32 dev boards use a USB-serial chip (CP2102 or CH340): /dev/ttyUSB0 on Linux
-    p="$(ls /dev/ttyUSB* /dev/cu.usbserial* /dev/cu.SLAB_USBtoUART /dev/cu.wchusbserial* /dev/ttyACM* 2>/dev/null | head -1)" || true
+    # and /dev/cu.usbserial-... (or cu.SLAB_USBtoUART / cu.wchusbserial...) on a Mac
+    p="$(ls /dev/ttyUSB* /dev/cu.usbserial* /dev/cu.SLAB_USBtoUART /dev/cu.wchusbserial* /dev/ttyACM* /dev/cu.usbmodem* 2>/dev/null | head -1)" || true
   else
     p="$(arduino-cli board list 2>/dev/null | awk '/[Gg][Ii][Gg][Aa]/{print $1; exit}')" || true
     [ -z "$p" ] && p="$(ls /dev/ttyACM* /dev/cu.usbmodem* 2>/dev/null | head -1)" || true
@@ -126,10 +131,10 @@ scan_net() {
   seq 1 254 | xargs -P 64 -I{} sh -c 'r=$(curl -s -m 2 "http://'"$net"'.{}/status?k='"$KEY"'" 2>/dev/null); case "$r" in *giga-waterer*|*"wrong key"*) echo "'"$net"'.{}";; esac' | head -1 || true
 }
 app_up()        { curl -s -o /dev/null -m 3 http://127.0.0.1:8765/api/settings 2>/dev/null; }
-app_connected() { curl -s -m 3 http://127.0.0.1:8765/api/live 2>/dev/null | grep -q '"connected":true'; }
+app_connected() { grep -q '"connected":true' <<<"$(curl -s -m 3 http://127.0.0.1:8765/api/live 2>/dev/null)"; }
 app_get()       { curl -s -m 3 http://127.0.0.1:8765/api/settings 2>/dev/null \
                     | python3 -c 'import json,sys; print(json.load(sys.stdin)["settings"].get(sys.argv[1], ""))' "$1" 2>/dev/null || true; }
-is_board()      { curl -s -m 3 "http://$1/status?k=$KEY" 2>/dev/null | grep -q giga-waterer; }
+is_board()      { grep -q giga-waterer <<<"$(curl -s -m 3 "http://$1/status?k=$KEY" 2>/dev/null)"; }
 find_board() {     # the running app's address, then plantwaterer.local, then a scan
   local h
   if app_connected; then
@@ -144,13 +149,13 @@ arduino_data() {   # where arduino-cli keeps board packages
   local d
   d="$(arduino-cli config get directories.data 2>/dev/null)" || true
   [ -d "$d" ] || d="$(arduino-cli config dump 2>/dev/null | awk '$1=="data:"{print $2; exit}')"
-  [ -d "$d" ] || d="$HOME/.arduino15"
+  [ -d "$d" ] || { [ "$(uname)" = Darwin ] && d="$HOME/Library/Arduino15" || d="$HOME/.arduino15"; }
   [ -d "$d" ] || d="$HOME/Library/Arduino15"
   printf '%s' "$d"
 }
 gift_note() {
   SETUP_IP=192.168.3.1; [ "$BOARD" = esp32 ] && SETUP_IP=192.168.4.1
-  echo "Give the new owner docs/gift-quickstart.html (print it) and the giga-waterer folder."
+  echo "Print docs/quick-start.html (one page) for the new owner: it shows where to download the app."
   echo "They plug in the power adapter, join the Wi-Fi \"Plant-Waterer-Setup\" (password plantsetup);"
   echo "the setup page opens by itself on most phones, or they open http://$SETUP_IP."
 }
@@ -182,7 +187,7 @@ if [ "$UPLOAD" = 1 ] && [ "$OTA" = 1 ]; then
     403) die "the ESP32 refused the key. Use the key in the app's Setup tab, under Connection (or in $SECRETS)." ;;
     404)                                      # a board running a program from before /update: the older way
       warn "The program on the ESP32 is older; using the older upload method, which needs the board to connect back to this computer."
-      ESPOTA="$(find "$(arduino_data)/packages/esp32/hardware/esp32" -name espota.py 2>/dev/null | sort -V | tail -1)"
+      ESPOTA="$(find "$(arduino_data)/packages/esp32/hardware/esp32" -name espota.py 2>/dev/null | { sort -V 2>/dev/null || sort; } | tail -1)"   # older macOS sort has no -V
       [ -n "$ESPOTA" ] || die "can't find espota.py. Upload once over USB instead (leave out --wifi)."
       OTA_BACK=3233
       if ! python3 "$ESPOTA" -i "$IP" -p 3232 -P "$OTA_BACK" -a "$KEY" -r -f "$BIN"; then
@@ -198,7 +203,7 @@ if [ "$UPLOAD" = 1 ] && [ "$OTA" = 1 ]; then
     WIPED=0
     for _ in $(seq 1 15); do
       sleep 3
-      if curl -s -m 3 "http://$IP/wifi?forget=1&k=$KEY" 2>/dev/null | grep -q '"ok": *true'; then WIPED=1; break; fi
+      if grep -q '"ok": *true' <<<"$(curl -s -m 3 "http://$IP/wifi?forget=1&k=$KEY" 2>/dev/null)"; then WIPED=1; break; fi
     done
     if [ "$WIPED" = 1 ]; then echo "Done: it's restarting into setup mode (blue light blinks slowly)."
     else echo "It didn't come back on your Wi-Fi, so it had none saved: it's in setup mode now (blue light blinks slowly)."; fi

@@ -342,3 +342,9 @@ ul.todo li::before { content: ""; position: absolute; left: 7px; top: 9px; width
 #planDefault { display: block; }
 .ptypes td.num, .ptypes th.num, .ptypes button { white-space: nowrap; }
 .ptypes button { padding: 6px 10px; }
+.exrange { flex-wrap: wrap; gap: 10px; }
+#exportCard .check { margin-right: 14px; }
+.excols td:first-child { white-space: nowrap; font-weight: 600; }
+.calwarn { background: var(--peach, #FDEBDD); border: 1px solid #E8A87C; border-radius: 10px; padding: 10px 14px; margin-top: 8px; color: var(--ink); }
+.calwarn b + .do { margin-top: 4px; }
+.tabs button.dot::after { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #E07B39; margin-left: 6px; vertical-align: middle; }

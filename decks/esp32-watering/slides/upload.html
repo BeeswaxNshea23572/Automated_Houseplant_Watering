@@ -1,6 +1,6 @@
 <section id="upload">
-<div class="prog"></div><div class="progbar" style="width:1202px"></div>
-<p class="eyebrow">Step 13 of 18 · Software · first upload on USB</p>
+<div class="prog"></div><div class="progbar" style="width:1082px"></div>
+<p class="eyebrow">Step 13 of 20 · Software · first upload on USB</p>
 <h2>Upload over USB, once</h2>
 <div class="cols2" style="gap:56px;margin-top:24px">
 <div class="card"><h3>Set up for USB</h3>
@@ -8,11 +8,11 @@
 <li>Unplug the 12 V adapter.</li>
 <li>Move the red VIN wire from <span class="tt">8e</span> to <span class="tt">3e</span>, an empty strip. The black stays on GND.</li>
 <li>Red and black in one plug? Move the plug to <span class="tt">3e</span>/<span class="tt">4e</span> and add a black jumper <span class="tt">4c</span> → <span class="tt">9c</span> once, so the black still reaches GND.</li>
-<li>Plug the ESP32 into the laptop. Then the 12 V adapter can go back in to run the pump.</li>
+<li>Plug the ESP32 into the laptop. <b>Leave the 12 V adapter out the whole time USB is in</b>: the pump can’t run, and that’s expected.</li>
 </ol></div>
 <div class="card"><h3>Upload</h3>
 <ol class="steps" style="font-size:22px">
-<li>In a terminal in the <span class="tt">app</span> folder: <span class="tt">bash setup-giga.sh --esp32</span></li>
+<li>In a terminal in the <span class="tt">app</span> folder: <span class="tt">bash upload-sketch.sh --esp32</span></li>
 <li>It compiles, uploads, shows the board’s messages, then opens the app already connected. The first run installs the tools (a few minutes) and asks for your Wi-Fi.</li>
 <li>Test on USB as long as you like: run it again after each change. <span class="tt">--no-upload</span> just reconnects.</li>
 <li>Your calibration and history stay in the app between uploads.</li>
@@ -20,5 +20,5 @@
 </div>
 <div class="why mt"><h3>After this, updates come from the app</h3><p class="ctext">This upload adds updating over Wi-Fi. Once it runs on the 12 V adapter alone (Step 14), new versions go from the app: Setup tab → <b>Update the plant waterer</b>. No cable, no moving the VIN wire, lid closed, no firewall changes on Linux or Mac. The pump stops while it updates; a failed update leaves the old program running.</p></div>
 <p class="note" style="margin-top:16px"><b>Stuck on “Connecting…”?</b> Hold the <b>BOOT</b> button until the upload starts. <b>No port shows up?</b> Try another cable: many are charge-only.</p>
-<aside>Why park VIN: USB powers the ESP32, so the L298N’s 5 V must not reach VIN too; with the black on GND the adapter can still run the pump. Move the VIN wire only with the adapter out. Arduino IDE instead: install esp32 by Espressif Systems and the Adafruit DHT sensor library, open sketches/plant_watering_esp32, board ESP32 Dev Module, Upload. Tools → Serial Monitor at 115200 shows its messages; close it before the script uploads.</aside>
+<aside>Why park VIN: USB powers the ESP32, so the L298N’s 5 V must not reach VIN too. Never plug in USB and the 12 V adapter together (the first two slides). Move the VIN wire only with the adapter out. Arduino IDE instead: install esp32 by Espressif Systems and the Adafruit DHT sensor library, open sketches/plant_watering_esp32, board ESP32 Dev Module, Upload. Tools → Serial Monitor at 115200 shows its messages; close it before the script uploads.</aside>
 </section>

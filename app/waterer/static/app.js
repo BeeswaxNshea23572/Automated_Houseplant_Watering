@@ -171,7 +171,7 @@ function renderStatus(j) {
     shown.add("lockout");
     const tries = j.controller.max_tries;
     items.push(sxItem("bad", "Watering paused: the soil stayed dry",
-      "Check the water bag has water, the tube's end is in the pot and the soil sensor is in the soil. Then click Resume watering.",
+      "Check the water container has water and its black stopper is in, the tube's end is in the pot and the soil sensor is in the soil. Then click Resume watering.",
       `It watered ${tries} time${tries === 1 ? "" : "s"} in a row and the soil sensor still read dry, so it paused instead of pumping more; ` +
       `that's why its blue light is ${LIGHT.fast}. Testing with the sensor out of the soil? Click Set the plan to Off instead: then it can't pause, or water by itself.`,
       [["Resume watering", resumeWatering], ["Set the plan to Off", async () => { await api("/api/settings", { plan: { mode: "off" } }); await resumeWatering(); }, true]]));
@@ -392,7 +392,7 @@ function onTab(t) {
   if (t === "pump") { refreshFlow(); if (LIVE) $("cSpeed").value = LIVE.controller.speed; }
   if (t === "home") loadPlant();
   if (t === "model") refreshHealth();
-  if (t === "setup") loadSetup();
+  if (t === "setup") { loadSetup(); appVersion(false); }
 }
 
 // ------------------------------------------------------------------ live
@@ -503,6 +503,45 @@ function stacked(id, rows, extra) {
 }
 
 // ------------------------------------------------------------------ history
+// ------------------------------------------------------------------ data: CSV download
+const localInput = (t) => { const d = new Date(t * 1000); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+const fromInput = (v) => (v ? new Date(v).getTime() / 1000 : NaN);   // read as this computer's local time
+let exFirst = null;
+function exWhat() { return [...document.querySelectorAll("input[name=exWhat]:checked")].map((c) => c.value).join(","); }
+function exRange() { return { start: fromInput($("exFrom").value), end: fromInput($("exTo").value) + 59.999 }; }
+async function exCount() {
+  const { start, end } = exRange(), what = exWhat();
+  if (!what) return msg($("exMsg"), "Tick at least one thing to include.", true);
+  if (!(end > start)) return msg($("exMsg"), "The end must be after the start.", true);
+  try { const r = await api(`/api/export/count?start=${start}&end=${end}&what=${what}`); exFirst = r.first;
+    $("exMsg").className = "msg"; $("exMsg").textContent = r.rows ? `${r.rows.toLocaleString()} rows in this range.` : "Nothing saved in this range."; }
+  catch (e) { msg($("exMsg"), e.message, true); }
+}
+function exQuick(h) {
+  const now = (LIVE && LIVE.now) || Date.now() / 1000;
+  const start = h ? now - h * 3600 : (exFirst || now - 90 * 86400);
+  $("exFrom").value = localInput(start); $("exTo").value = localInput(now);
+  document.querySelectorAll("#exQuick button").forEach((b) => b.classList.toggle("on", +b.dataset.h === h));
+  exCount();
+}
+async function setupExport() {
+  try { const r = await api("/api/export/count?start=0&end=1"); exFirst = r.first; } catch (e) { /* shown on click */ }
+  document.querySelectorAll("#exQuick button").forEach((b) => b.onclick = () => exQuick(+b.dataset.h));
+  ["exFrom", "exTo"].forEach((id) => $(id).addEventListener("change", () => {
+    document.querySelectorAll("#exQuick button").forEach((b) => b.classList.remove("on")); exCount(); }));
+  document.querySelectorAll("input[name=exWhat]").forEach((c) => c.addEventListener("change", exCount));
+  exQuick(168);
+  $("exGo").onclick = async () => {
+    const { start, end } = exRange(), what = exWhat();
+    if (!what) return msg($("exMsg"), "Tick at least one thing to include.", true);
+    if (!(end > start)) return msg($("exMsg"), "The end must be after the start.", true);
+    const a = document.createElement("a");
+    a.href = `/api/export.csv?start=${start}&end=${end}&what=${what}`; a.download = "";
+    document.body.appendChild(a); a.click(); a.remove();
+    msg($("exMsg"), "Downloading: look in your Downloads folder.");
+  };
+}
+
 async function refreshHistory() {
   if (TAB !== "data") return;
   const j = await api(`/api/history?hours=${histHours}`);
@@ -668,6 +707,58 @@ async function wzHand() {
   catch (e) { msg($("wzWaterMsg"), e.message, true); }
 }
 const BASE_NAMES = { water: "In water", dry_soil: "Dry soil", air: "Clean and dry", wet_soil: "Watered soil" };
+// ---- Setup -> This app: check for and install a newer version of the app itself
+let APPV = null;
+async function appVersion(fresh) {
+  try { APPV = await api("/api/app/version" + (fresh ? "?fresh=1" : "")); } catch (e) { if (fresh) msg($("appMsg"), e.message, true); return; }
+  const v = APPV;
+  let t = `You have version ${v.current}.`;
+  if (v.newer) t += ` Version ${v.latest} is ready.`;
+  else if (v.latest) t += " That's the newest.";
+  $("appText").textContent = t;
+  $("appUpdate").hidden = !v.newer;
+  $("appUpdate").textContent = v.newer ? `Update the app to ${v.latest}` : "Update the app";
+  const tab = document.querySelector('.tabs button[data-tab="setup"]');
+  if (tab) tab.classList.toggle("dot", !!v.newer);
+  if (fresh) msg($("appMsg"), v.error || (v.newer ? "" : "No update needed."), !!v.error);
+}
+async function appUpdate() {
+  const b = $("appUpdate"); b.disabled = true; $("appCheck").disabled = true;
+  msg($("appMsg"), "Saving a copy of your data, then downloading… (up to a few minutes)");
+  let r;
+  try { r = await api("/api/app/update", {}); }
+  catch (e) { msg($("appMsg"), e.message, true); b.disabled = false; $("appCheck").disabled = false; return; }
+  msg($("appMsg"), `Updated to ${r.to}. Your data is untouched. Restarting…`);
+  try { await api("/api/app/restart", {}); } catch (e) { /* it may go away before it answers */ }
+  const t0 = Date.now();
+  await new Promise((res) => setTimeout(res, 3000));
+  while (Date.now() - t0 < 120000) {
+    try { const j = await fetch("/api/app/version", { cache: "no-store" }).then((x) => x.json()); if (j.current === r.to) { location.reload(); return; } } catch (e) { /* still starting */ }
+    await new Promise((res) => setTimeout(res, 1500));
+  }
+  msg($("appMsg"), "The app hasn't come back by itself. Close it and start it again (bash run.sh): it's already updated.", true);
+}
+
+// Sanity checks on the four calibration numbers: the sensor must read clearly lower (wetter) in watered soil than in air.
+function calChecks() {
+  const L = BASE.latest, v = (k) => (L[k] ? L[k].value : null);
+  const air = v("air"), water = v("water"), dry = v("dry_soil"), wet = v("wet_soil"), out = [];
+  const span = air != null && water != null ? air - water : null;
+  if (span != null && span < 100)
+    out.push(["In water and in air read almost the same (" + fmt(water) + " and " + fmt(air) + ")",
+      "Check the sensor's wires: red to the + strip (3V3), both blacks to the − strip, yellow to D34 (through the teal jumper). Then record both again.",
+      "A working sensor reads several hundred lower in water than in air."]);
+  if (air != null && wet != null && (air - wet) < Math.max(40, 0.15 * (span || 0)))
+    out.push(["Watered soil reads almost the same as air (" + fmt(wet) + " and " + fmt(air) + ")",
+      "Push the sensor in up to the line on its side, press the soil firmly around it, water close to it and wait 5 minutes. Then record Watered soil again.",
+      "The sensor only sees water touching its long flat part. Air pockets, or water that hasn't soaked down to it yet, read as dry."]);
+  else if (dry != null && wet != null && dry - wet < 20)
+    out.push(["Dry soil and watered soil read almost the same (" + fmt(dry) + " and " + fmt(wet) + ")",
+      "Record Watered soil again 5 minutes after a good watering, with the sensor at the same depth.",
+      "The app sets “Dry at” between the two, so they need a clear gap."]);
+  $("calWarn").hidden = !out.length;
+  $("calWarn").innerHTML = out.map(([t, d, w]) => `<b>${t}</b><p class="do">${d}</p><p class="why"><b>Why:</b> ${w}</p>`).join("");
+}
 async function refreshBaselines() {
   BASE = await api("/api/baselines");
   const c = (LIVE && LIVE.calib) || { air: 640, water: 0 };
@@ -681,6 +772,7 @@ async function refreshBaselines() {
   const sg = BASE.suggest_dry, ctrl = LIVE && LIVE.controller;
   $("suggestRow").hidden = !(sg && ctrl && Math.abs(sg - ctrl.dry) >= 5);
   if (sg && ctrl) $("suggestText").textContent = `From your baselines, water when the reading passes ${sg} ("Dry at" is now ${ctrl.dry}).`;
+  calChecks();
   const tb = document.querySelector("#baseTable tbody");
   tb.innerHTML = BASE.history.length ? "" : `<tr><td colspan="6" class="hint">Nothing recorded yet.</td></tr>`;
   for (const r of BASE.history.slice().reverse()) {
@@ -1279,6 +1371,7 @@ function wire() {
   };
   for (const b of document.querySelectorAll("#range button")) b.onclick = () => {
     document.querySelectorAll("#range button").forEach((x) => x.classList.toggle("on", x === b)); histHours = +b.dataset.h; refreshHistory(); };
+  setupExport();
   document.querySelectorAll("#yscale button").forEach((b) => {
     b.classList.toggle("on", b.dataset.y === yScale);
     b.onclick = () => { yScale = b.dataset.y; localStorage.setItem("yscale", yScale);
@@ -1355,6 +1448,9 @@ function wire() {
   $("reconnect2").onclick = () => reconnect($("wcheckMsg"));
   $("goPlanBtn").onclick = goPlan;
   $("wifiCheck").onclick = wifiCheck;
+  $("appCheck").addEventListener("click", () => appVersion(true));
+  $("appUpdate").addEventListener("click", appUpdate);
+  setTimeout(() => appVersion(false), 4000);
   $("fwUpdate").onclick = updateFirmware;
   $("saveConn").onclick = () => saveSome({ device_host: $("sHost").value.trim(), api_key: $("sKey").value, auto_find: $("sAutoFind").checked }, $("connMsg"));
   $("saveNotify").onclick = () => saveSome({ desktop_notify: $("sNotify").checked, response_reminder_days: +$("sRemind").value,

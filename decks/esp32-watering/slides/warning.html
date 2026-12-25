@@ -1,0 +1,52 @@
+<section id="warning" class="dark">
+<p class="eyebrow" style="color:#F08A3C">Read this first · Safety</p>
+<h2 style="width:1600px">Never plug in USB and the 12 V adapter at the same time</h2>
+<p class="lead soft" style="margin-top:12px;width:1560px">Unplug one before you plug in the other. Everyday use is the <b style="color:#EAF2F0">12 V adapter alone</b>. USB is only for the first upload, or to recover the board.</p>
+<svg width="1660" height="470" viewBox="0 0 1660 470" font-family="Nunito Sans, sans-serif" style="margin-top:24px" aria-label="Three cases. Everyday: 12 V adapter only, allowed. First upload or recovery: USB only, with the red VIN wire parked in 3e, allowed. Both plugged in at once: never, because the laptop's USB power and the L298N's 5 V meet at the ESP32's VIN pin.">
+<g>
+<rect x="0" y="0" width="520" height="470" rx="22" fill="#1F3A2E"/>
+<circle cx="60" cy="58" r="30" fill="#4FA66B"/><path d="M45 58 L56 70 L77 46" stroke="#EAF2F0" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="106" y="52" font-size="30" font-weight="700" fill="#EAF2F0">Everyday</text>
+<text x="106" y="84" font-size="22" fill="#B8C7C3">12 V adapter only</text>
+<rect x="30" y="140" width="130" height="80" rx="12" fill="#3A3F40"/><text x="95" y="188" text-anchor="middle" font-size="22" font-weight="700" fill="#EAF2F0">12 V</text>
+<path d="M160 180 H200" stroke="#B03030" stroke-width="7"/>
+<rect x="200" y="140" width="130" height="80" rx="12" fill="#C8352E"/><text x="265" y="188" text-anchor="middle" font-size="22" font-weight="700" fill="#EAF2F0">L298N</text>
+<path d="M330 180 H370" stroke="#D64545" stroke-width="7"/><text x="350" y="166" text-anchor="middle" font-size="18" font-weight="700" fill="#F2A09A">5 V</text>
+<rect x="370" y="140" width="120" height="80" rx="12" fill="#26292A" stroke="#6A7678" stroke-width="2"/><text x="430" y="188" text-anchor="middle" font-size="22" font-weight="700" fill="#EAF2F0">ESP32</text>
+<text x="30" y="282" font-size="22" fill="#EAF2F0">Red VIN wire in <tspan font-weight="700">8e</tspan>.</text>
+<text x="30" y="316" font-size="22" fill="#EAF2F0">USB cable <tspan font-weight="700">out</tspan>.</text>
+<text x="30" y="350" font-size="22" fill="#EAF2F0">The pump works.</text>
+<text x="30" y="420" font-size="20" fill="#B8C7C3">Updates come over Wi-Fi.</text>
+</g>
+<g transform="translate(570,0)">
+<rect x="0" y="0" width="520" height="470" rx="22" fill="#1F3A2E"/>
+<circle cx="60" cy="58" r="30" fill="#4FA66B"/><path d="M45 58 L56 70 L77 46" stroke="#EAF2F0" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="106" y="52" font-size="30" font-weight="700" fill="#EAF2F0">First upload</text>
+<text x="106" y="84" font-size="22" fill="#B8C7C3">USB only, VIN wire parked</text>
+<rect x="30" y="140" width="130" height="80" rx="12" fill="#2C4C68"/><text x="95" y="188" text-anchor="middle" font-size="22" font-weight="700" fill="#EAF2F0">Laptop</text>
+<path d="M160 180 H360" stroke="#5B9BD5" stroke-width="7"/><text x="260" y="166" text-anchor="middle" font-size="18" font-weight="700" fill="#9CC3E8">USB</text>
+<rect x="370" y="140" width="120" height="80" rx="12" fill="#26292A" stroke="#6A7678" stroke-width="2"/><text x="430" y="188" text-anchor="middle" font-size="22" font-weight="700" fill="#EAF2F0">ESP32</text>
+<text x="30" y="282" font-size="22" fill="#EAF2F0">12 V adapter <tspan font-weight="700">out of the wall</tspan>.</text>
+<text x="30" y="316" font-size="22" fill="#EAF2F0">Red VIN wire moved to <tspan font-weight="700">3e</tspan>.</text>
+<text x="30" y="350" font-size="22" fill="#EAF2F0">The pump can’t run: expected.</text>
+<text x="30" y="420" font-size="20" fill="#B8C7C3">How: the next slide.</text>
+</g>
+<g transform="translate(1140,0)">
+<rect x="0" y="0" width="520" height="470" rx="22" fill="#4A1F1C" stroke="#D64545" stroke-width="4"/>
+<circle cx="60" cy="58" r="30" fill="#D64545"/><path d="M47 45 L73 71 M73 45 L47 71" stroke="#EAF2F0" stroke-width="7" stroke-linecap="round"/>
+<text x="106" y="52" font-size="30" font-weight="700" fill="#EAF2F0">Never</text>
+<text x="106" y="84" font-size="22" fill="#F2C2BE">USB and 12 V together</text>
+<rect x="30" y="110" width="120" height="64" rx="12" fill="#2C4C68"/><text x="90" y="149" text-anchor="middle" font-size="20" font-weight="700" fill="#EAF2F0">Laptop</text>
+<rect x="30" y="196" width="120" height="64" rx="12" fill="#C8352E"/><text x="90" y="235" text-anchor="middle" font-size="20" font-weight="700" fill="#EAF2F0">L298N 5 V</text>
+<path d="M150 142 C 250 142, 270 180, 350 180" stroke="#5B9BD5" stroke-width="7" fill="none"/>
+<path d="M150 228 C 250 228, 270 180, 350 180" stroke="#D64545" stroke-width="7" fill="none"/>
+<rect x="370" y="140" width="120" height="80" rx="12" fill="#26292A" stroke="#D64545" stroke-width="3"/><text x="430" y="188" text-anchor="middle" font-size="22" font-weight="700" fill="#EAF2F0">ESP32</text>
+<path d="M316 150 l14 -26 l4 20 l14 -24" stroke="#F0C93C" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="30" y="316" font-size="22" fill="#EAF2F0">Two supplies meet at VIN and</text>
+<text x="30" y="350" font-size="22" fill="#EAF2F0">push against each other.</text>
+<text x="30" y="420" font-size="20" fill="#F2C2BE">Can damage the ESP32, the L298N</text>
+<text x="30" y="446" font-size="20" fill="#F2C2BE">or your laptop’s USB port.</text>
+</g>
+</svg>
+<aside>Why this rule: on the 12 V adapter the L298N’s 5 V regulator powers the ESP32 through its VIN pin. A USB cable powers the ESP32 too. Plugged in together, the laptop and the regulator both drive the same 5 V line: current can flow back into the laptop’s port or the regulator, and the pump’s electrical noise reaches the laptop. Parking the VIN wire stops that, but “never both at once” is one rule that’s easy to remember and covers forgetting to park it. Everyday updates go over Wi-Fi from the app, so USB is rarely needed after the first upload.</aside>
+</section>

@@ -1,0 +1,53 @@
+<section id="usb">
+<p class="eyebrow">Read this first · Wired connection</p>
+<h2>Connecting by USB, only when you need it</h2>
+<div class="row" style="gap:56px;margin-top:20px;align-items:flex-start">
+<div class="stack" style="width:800px">
+<div class="card"><h3>Connect by USB</h3>
+<ol class="steps" style="font-size:24px">
+<li><b>Unplug the 12 V adapter</b> from the wall. Both red lights go out.</li>
+<li><b>Move the red VIN wire</b> from <span class="tt">8e</span> to <span class="tt">3e</span>, an empty strip. The black wire stays in <span class="tt">9e</span>.</li>
+<li><b>Plug the USB cable</b> into the ESP32 and the laptop. The ESP32’s red light comes on.</li>
+<li>Upload, or recover the board (Step 13). The pump can’t run on USB: that’s expected.</li>
+</ol></div>
+<div class="card"><h3>Back to everyday</h3>
+<ol class="steps" style="font-size:24px">
+<li><b>Unplug the USB cable.</b></li>
+<li><b>Move the red VIN wire back</b> from <span class="tt">3e</span> to <span class="tt">8e</span>.</li>
+<li><b>Plug in the 12 V adapter.</b> Both red lights come on.</li>
+</ol></div>
+</div>
+<div class="stack grow">
+<svg width="820" height="340" viewBox="0 0 820 340" font-family="Nunito Sans, sans-serif" aria-label="Breadboard row e, columns 1 to 12. The red VIN wire's end moves from hole 8e, the ESP32 VIN strip, to hole 3e, an empty strip. The black wire stays in 9e.">
+<text x="24" y="28" font-size="20" font-weight="700" fill="#14272A">Top breadboard, row e</text>
+<rect x="0" y="40" width="820" height="230" rx="16" fill="#F3F1EA" stroke="#D8D3C4" stroke-width="2"/>
+<g font-size="18" fill="#6A7678" text-anchor="middle">
+<text x="70" y="72">1</text><text x="130" y="72">2</text><text x="190" y="72">3</text><text x="250" y="72">4</text><text x="310" y="72">5</text><text x="370" y="72">6</text><text x="430" y="72">7</text><text x="490" y="72">8</text><text x="550" y="72">9</text><text x="610" y="72">10</text><text x="670" y="72">11</text><text x="730" y="72">12</text>
+</g>
+<text x="24" y="146" font-size="20" font-weight="700" fill="#14272A">e</text>
+<g fill="#4A4F50">
+<rect x="62" y="132" width="16" height="16" rx="3"/><rect x="122" y="132" width="16" height="16" rx="3"/><rect x="242" y="132" width="16" height="16" rx="3"/><rect x="302" y="132" width="16" height="16" rx="3"/><rect x="362" y="132" width="16" height="16" rx="3"/><rect x="422" y="132" width="16" height="16" rx="3"/><rect x="602" y="132" width="16" height="16" rx="3"/><rect x="662" y="132" width="16" height="16" rx="3"/><rect x="722" y="132" width="16" height="16" rx="3"/>
+</g>
+<path d="M466 118 C 400 92, 262 92, 212 116" stroke="#14272A" stroke-width="4" fill="none"/>
+<path d="M224 104 L208 118 L228 124" stroke="#14272A" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="338" y="92" text-anchor="middle" font-size="18" font-weight="700" fill="#14272A">move for USB</text>
+<rect x="468" y="116" width="44" height="48" rx="10" fill="none" stroke="#D64545" stroke-width="3" stroke-dasharray="8 6"/>
+<rect x="482" y="132" width="16" height="16" rx="3" fill="#4A4F50"/>
+<text x="490" y="190" text-anchor="middle" font-size="18" font-weight="700" fill="#B03030">8e</text>
+<text x="490" y="212" text-anchor="middle" font-size="16" fill="#B03030">ESP32 VIN:</text>
+<text x="490" y="232" text-anchor="middle" font-size="16" fill="#B03030">empty for USB</text>
+<path d="M190 140 C 190 230, 300 300, 400 330" stroke="#D64545" stroke-width="9" fill="none" stroke-linecap="round"/>
+<circle cx="190" cy="140" r="12" fill="#D64545"/>
+<text x="168" y="196" text-anchor="end" font-size="18" font-weight="700" fill="#14272A">3e</text>
+<text x="168" y="218" text-anchor="end" font-size="16" fill="#14272A">parked</text>
+<path d="M550 140 C 550 220, 556 290, 590 330" stroke="#26292A" stroke-width="9" fill="none" stroke-linecap="round"/>
+<circle cx="550" cy="140" r="12" fill="#26292A"/>
+<text x="580" y="196" font-size="18" font-weight="700" fill="#14272A">9e</text>
+<text x="580" y="218" font-size="16" fill="#14272A">black stays</text>
+</svg>
+<div class="why"><h3>Why park the VIN wire</h3><p class="ctext">In <span class="tt">8e</span>, the red wire brings the L298N’s 5 V to the ESP32’s VIN pin. In an empty strip it carries nothing, so USB is the only supply. Move it only with the adapter unplugged: then its loose end is never live.</p></div>
+<p class="note">Red and black in one plug? Move the plug to <span class="tt">3e</span>/<span class="tt">4e</span> and add a black jumper <span class="tt">4c</span> → <span class="tt">9c</span> once, so the black still reaches GND.</p>
+</div>
+</div>
+<aside>When you need USB: the very first upload of the program (Step 13), or a board that no longer joins Wi-Fi and won't take an update from the app. Everything else, including new versions of the program, goes over Wi-Fi from the app with the lid closed. ESP32 dark on the 12 V adapter afterwards? The VIN wire is still in 3e.</aside>
+</section>

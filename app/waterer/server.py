@@ -14,7 +14,9 @@ from fastapi import Body, FastAPI, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
+from . import export as X
 from . import model as M
+from . import updater as U
 from .device import DeviceError
 from .service import caps
 
@@ -294,6 +296,37 @@ def create_app(service):
     async def wifi_check():
         return await service.wifi_check()
 
+    # ------------------------------------------------------------------ updating the app itself
+    app_check = {"r": None}
+    app_lock = asyncio.Lock()
+
+    @app.get("/api/app/version")
+    async def app_version(fresh: int = 0):
+        """This app's version and, at most every 6 hours unless fresh=1, the newest one on GitHub."""
+        r = app_check["r"]
+        if fresh or r is None or time.time() - r["checked"] > 6 * 3600 or r["current"] != U.current_version():
+            r = await asyncio.to_thread(U.check)
+            app_check["r"] = r
+        return r
+
+    @app.post("/api/app/update")
+    async def app_update():
+        """Download the newest app and copy it over this folder. Data in ~/.giga-waterer is never touched."""
+        if app_lock.locked():
+            raise ValueError("An update is already running.")
+        async with app_lock:
+            res = await asyncio.to_thread(U.apply, service.data_dir)
+        app_check["r"] = None
+        return res
+
+    @app.post("/api/app/restart")
+    async def app_restart():
+        """Start the (updated) app again in this same process: same port, same options."""
+        with contextlib.suppress(Exception):
+            service.db.con.commit()
+        asyncio.get_running_loop().call_later(0.8, U.restart)
+        return {"ok": True}
+
     @app.post("/api/firmware/update")
     async def firmware_update():
         """Send the ESP32 program that came with the app to the board over Wi-Fi."""
@@ -349,15 +382,23 @@ def create_app(service):
 
     # ------------------------------------------------------------------ export and simulator
     @app.get("/api/export.csv")
-    async def export():
-        buf = io.StringIO()
-        w = csv.writer(buf)
-        w.writerow(["time", "soil", "temp_c", "humidity_pct", "state", "pumping"])
-        for r in service.db.readings(0):
-            w.writerow([time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(r["ts"])), r["soil"], r["temp"],
-                        r["hum"], r["state"], r["pumping"]])
-        return PlainTextResponse(buf.getvalue(), media_type="text/csv",
-                                 headers={"Content-Disposition": "attachment; filename=waterer-readings.csv"})
+    async def export(start: float = 0, end: float = 0, what: str = "readings,waterings,scores"):
+        """The Data tab's download: readings, pump runs, hand waterings and plant scores from start to end."""
+        end = end or service.clock.now() + 60
+        if end <= start:
+            return JSONResponse({"error": "The end must be after the start."}, status_code=400)
+        parts = tuple(w for w in what.split(",") if w in X.WHAT) or X.WHAT
+        text, _ = X.csv_text(service, start, end, parts)
+        return PlainTextResponse(text, media_type="text/csv; charset=utf-8",
+                                 headers={"Content-Disposition": f'attachment; filename="{X.filename(service, start, end)}"'})
+
+    @app.get("/api/export/count")
+    async def export_count(start: float = 0, end: float = 0, what: str = "readings,waterings,scores"):
+        end = end or service.clock.now() + 60
+        parts = tuple(w for w in what.split(",") if w in X.WHAT) or X.WHAT
+        first = service.db.q("SELECT MIN(ts) AS t FROM readings")[0]["t"]
+        return {"rows": len(X.rows(service, start, end, parts)) if end > start else 0, "first": first,
+                "now": service.clock.now()}
 
     @app.post("/api/sim/empty")
     async def sim_empty(body: dict = Body(...)):

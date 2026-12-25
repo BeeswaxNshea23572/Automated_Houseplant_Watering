@@ -1,23 +1,23 @@
 <section id="gift" class="alt">
-<div class="prog"></div><div class="progbar" style="width:1572px"></div>
-<p class="eyebrow">Step 17 of 18 · Gift it</p>
+<div class="prog"></div><div class="progbar" style="width:1581px"></div>
+<p class="eyebrow">Step 19 of 20 · Gift it</p>
 <h2>Prepare it as a gift</h2>
 <div class="cols2" style="gap:56px;margin-top:24px">
 <div class="card"><h3>Before you wrap it</h3>
 <ol class="steps" style="font-size:23px">
-<li>Send the gift build: <span class="tt">bash setup-giga.sh --esp32 --wifi --gift</span>. It leaves your Wi-Fi out of the code and wipes the Wi-Fi saved on the board.</li>
+<li>Send the gift build: <span class="tt">bash upload-sketch.sh --esp32 --wifi --gift</span>. It leaves your Wi-Fi out of the code and wipes the Wi-Fi saved on the board.</li>
 <li>Without <span class="tt">--wifi</span> it goes over USB (Step 13’s setup); keep the app running so it can wipe the saved Wi-Fi.</li>
-<li>Print <span class="tt">docs/gift-quickstart.html</span> (2 pages) and put it in the box.</li>
-<li>Tag the red VIN wire: <b>before USB, adapter out and move me to 3e</b>.</li>
+<li>Print <span class="tt">docs/quick-start.html</span> (one page) and put it in the box.</li>
+<li>Tag the red VIN wire: <b>never USB with the 12 V adapter in. For USB: adapter out, move me to 3e</b>.</li>
 </ol></div>
 <div class="card"><h3>What they do</h3>
 <ol class="steps" style="font-size:23px">
-<li>Fill the water bag, put the sensor in the pot and the tube in the soil.</li>
+<li>Fill the water container (for example an Erlenmeyer flask) with water and plug it with the black stopper. Push the black capacitive soil sensor into the soil, up to the line on its side, and put the tube’s end on the soil.</li>
 <li>Plug in the 12 V adapter.</li>
-<li>Join <b>Plant-Waterer-Setup</b> on their phone and pick their Wi-Fi.</li>
-<li>Optional: run the app on their laptop to see graphs and tune it.</li>
+<li>Download the app from GitHub and follow <span class="tt">app/INSTALL.md</span> (Linux or Mac).</li>
+<li>The app walks them through the rest: Wi-Fi, calibration and a watering plan. (No computer? Wi-Fi also works from a phone: join <b>Plant-Waterer-Setup</b>.)</li>
 </ol></div>
 </div>
-<p class="note mt">It waters on its own even if they never connect it to Wi-Fi: the default DRY number is used until someone calibrates.</p>
+<p class="note mt">Watering starts <b>off</b>: nothing is pumped until they save a watering plan in the app. The plan is kept on the board, so after that it waters on its own, app or no app.</p>
 <aside>Calibrate with their pot and soil if you can before giving it, so the dry and wet baselines are already right. If you calibrated at home, the numbers carry over: they are saved on the board.</aside>
 </section>

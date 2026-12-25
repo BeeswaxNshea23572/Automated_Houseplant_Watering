@@ -15,6 +15,8 @@
   "cover": "cover",
   "order": [
     "cover",
+    "warning",
+    "usb",
     "overview",
     "shopping",
     "safety",
@@ -31,13 +33,15 @@
     "firstPower",
     "wifi",
     "test",
+    "calibrate",
+    "record",
     "gift",
     "fixes",
     "close"
   ],
   "sections": {
     "s1": {
-      "description": "Plan: what you’re building, what to buy, safety",
+      "description": "Safety first (never USB and 12 V together), what you’re building, what to buy",
       "start": "cover"
     },
     "s2": {
@@ -45,7 +49,7 @@
       "start": "pins"
     },
     "s3": {
-      "description": "Laptop app, testing on USB, then the 12 V adapter alone: Wi-Fi, test and calibrate",
+      "description": "Laptop app, testing on USB, then the 12 V adapter alone: Wi-Fi, test, calibrate, record data",
       "start": "laptop"
     },
     "s4": {

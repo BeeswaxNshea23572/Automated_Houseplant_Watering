@@ -1,82 +1,75 @@
-# Arduino GIGA R1 decks
+# Automated Houseplant Watering
 
-Two beginner slide decks for the Arduino GIGA R1, plus every sketch they use.
+A plant waterer you build yourself, and the app that runs it. An **ESP32** board reads a soil-moisture sensor and a temperature and humidity sensor, and runs a small 12 V pump to water the plant. A laptop app (**Linux or macOS**) connects to it over Wi-Fi to set it up, choose how it waters, keep a record of the plant, and download the data.
 
-| Deck | What it covers |
+> **Safety:** never plug a USB cable into the ESP32 while the 12 V adapter is plugged in. Everyday use is the 12 V adapter alone.
+
+## Start here
+
+| I want to… | Go to |
 |---|---|
-| **GIGA R1 for Beginners** (`decks/giga-basics`) | What a microcontroller is, a tour of the board, voltage, current and resistance, resistors, LEDs, breadboards, the Arduino IDE, and three starter projects. |
-| **GIGA Plant Watering Build** (`decks/plant-watering`) | A 42-step build of an automatic house-plant waterer, ending with a boxed version: pump through the box wall, a soldered board, a 1 m soil-sensor cable, the GIGA powered from the 12 V adapter through VIN, and the water kept separate: capacitive soil sensor v2.0, DHT22, L298N motor driver and a Kamoer 12 V peristaltic pump. |
-| **ESP32 Plant Waterer Build** (`decks/esp32-watering`) | An 18-step build of the gift version on an ESP32 dev board: shopping list, pin map, wiring maps for the sensors, L298N, pump and 5 V power, a whole-circuit schematic, a 16-wire checklist, laptop setup, first power-up, upload, phone Wi-Fi setup, calibration and troubleshooting. Offline copy: `dist/esp32-watering.html`. |
-| **GIGA Watering Software Guide** (`decks/software-guide`) | Installing the Arduino IDE on Linux, connecting the GIGA, every test sketch and the final program explained line by line, plus the complete code. |
+| **Set up a plant waterer someone gave me** | Print **[docs/quick-start.html](docs/quick-start.html)** (one page), then follow it. |
+| **Install the app** | **[app/INSTALL.md](app/INSTALL.md)**: step by step, on Linux or a Mac. |
+| **Use the app** | **[app/USER_GUIDE.md](app/USER_GUIDE.md)**: connecting, calibrating, watering plans, recording and downloading data, fixing problems. |
+| **Build one** | The **ESP32 build deck**: download **[dist/esp32-watering.html](dist/esp32-watering.html)** and open it in a browser. 20 steps: safety, every wire, the first upload, calibration and recording data. |
+| **Know how it works** | **[app/TECHNICAL.md](app/TECHNICAL.md)**: the app, the board's program, uploading by USB, the safety built in. |
 
-## Viewing the decks
+## The quick version
 
-- **Standalone HTML:** open any file in `dist/` (`giga-basics.html`, `plant-watering.html` or `software-guide.html`) in a browser. Use the arrow keys or click to move between slides. Fonts load from Google Fonts when you're online. The small icons show as plain dots here; the online decks show the full icons.
-- **Copy-friendly software guide:** `docs/software-guide.html` has every command and sketch in plain text with Copy buttons. Copy code from there or from `sketches/`, not from the slides, whose spacing characters break the compiler.
-- **Gift quick-start card:** `docs/gift-quickstart.html` is a printable page for someone receiving a finished waterer: Wi-Fi setup from their phone, starting the app, what the lights mean.
-- **Packing plan:** `docs/packing-plan.html` covers boxing the build: box choice, holes, layout, 12 V to VIN, the longer soil-sensor cable, waterproofing and a shopping list.
-- **Rebuild after editing:** `python3 tools/build_html.py`
+1. **Plug in the plant waterer's 12 V adapter.**
+2. **Download this repository:** the green **Code** button → **Download ZIP**, then unzip it.
+3. **Install and start the app,** following [app/INSTALL.md](app/INSTALL.md). In short, in Terminal:
+   ```bash
+   cd Automated_Houseplant_Watering-main/app
+   ```
+   ```bash
+   bash run.sh
+   ```
+4. **The app does the rest.** It opens in your browser and walks you through setup, including connecting the plant waterer to your Wi-Fi.
 
-## Laptop app (Plant Waterer dashboard, ESP32 or GIGA)
+No plant waterer yet? `bash run.sh --sim` runs the app with a pretend one.
 
-`app/` is a dashboard for Linux and macOS that finds the plant waterer (ESP32 or GIGA) on your Wi-Fi by itself, can put a new board on your Wi-Fi from the laptop, and shows live and history charts, correlation plots, a drying model that refits itself, hold-to-pump and reverse controls, feedback that the model learns from, and an alert when pumping doesn't wet the soil. Try it without hardware:
+## What the app does
+
+- **Finds the plant waterer** on your Wi-Fi by itself, and puts a new one on your Wi-Fi from the laptop (or a phone).
+- **Status box:** anything that needs you (lost connection, paused watering, a watering that didn't wet the soil), each with what to do, why, and a button to fix it.
+- **Calibrates the soil sensor** in four guided steps, and knows the pump's rate (this kit: 200 mL in 140 s), so you water by the mL.
+- **Watering plans:** off until you choose one; then on a schedule, when the soil is dry, or both. Suggestions for your pot size and kind of plant (succulents, snake plant, leafy houseplants, moisture lovers, herbs).
+- **Records** soil moisture, temperature, humidity and every watering, plus your 1–5 scores of how the plant looks, and **learns** which watering keeps it healthy.
+- **Charts** from the last hour to 90 days, and a **CSV download** for any date range.
+- **Updates itself** from the app (**1 Setup → This app**), keeping all your data, and **updates the board's program over Wi-Fi**. It can **run in the background** from login.
+
+## What's in this repository
+
+| Folder | What's in it |
+|---|---|
+| `app/` | The laptop app, with its guides: `INSTALL.md`, `USER_GUIDE.md`, `TECHNICAL.md`. |
+| `sketches/plant_watering_esp32/` | The ESP32's program (Arduino sketch). The app ships a compiled copy in `app/firmware/`. |
+| `decks/esp32-watering/` | The ESP32 build deck's source (one HTML file per slide). |
+| `dist/` | Decks built into single HTML files you can open in a browser. |
+| `docs/` | The printable Quick Start, the packing plan, wiring notes. |
+| `tools/` | `build_html.py` (rebuilds `dist/`), `build_firmware.sh` (rebuilds `app/firmware/`). |
+
+## The ESP32 build at a glance
+
+| Part | Connects to |
+|---|---|
+| Capacitive soil sensor v2.0 | 3V3, GND, signal → **GPIO34** |
+| DHT22 (temperature, humidity) | 3V3, GND, signal → **GPIO4** |
+| L298N motor driver | IN1 → **GPIO25**, IN2 → **GPIO26**; 12 V adapter on its 12V and GND screws |
+| 12 V peristaltic pump | L298N OUT1 and OUT2 |
+| ESP32 power | **VIN ← L298N 5V screw** (never 12 V) |
+
+The build deck has the full shopping list, breadboard layout, a 16-wire checklist and a schematic.
+
+## Arduino GIGA R1 material
+
+This repository also still holds the earlier **Arduino GIGA R1** material: the beginner deck (`decks/giga-basics`), the GIGA plant-watering build (`decks/plant-watering`), the GIGA software guide (`decks/software-guide`, `docs/software-guide.html`) and the GIGA sketches in `sketches/`. It is moving to its own repository; the app keeps working with a GIGA plant waterer.
+
+## Editing the decks
+
+Each deck is `decks/<name>/deck.json` (title, slide order), `deck.css` and `slides/*.html` (one `<section>` per slide). After editing, rebuild the standalone files:
 
 ```bash
-cd app && ./run.sh --sim
-```
-
-Setup and details: **[app/README.md](app/README.md)**.
-
-## Sketches
-
-Open any `.ino` file in the Arduino IDE (board: **Arduino Giga R1**, from the *Arduino Mbed OS Giga Boards* package).
-
-| Sketch | Deck step |
-|---|---|
-| `sketches/blink` | Beginner: Blink |
-| `sketches/button` | Beginner: project 1 |
-| `sketches/knob_dimmer` | Beginner: project 2 |
-| `sketches/serial_knob` | Beginner: project 3 |
-| `sketches/soil_sensor_test` | Watering: step 22 (calibrate) |
-| `sketches/pump_test` | Watering: step 24 (first power-up) |
-| `sketches/dht22_test` | Watering: step 23 (needs *DHT sensor library* by Adafruit) |
-| `sketches/sensor_test` | Both sensors at once (soil + DHT22), USB only |
-| `sketches/plant_watering` | Watering: steps 26 to 28 (the final program) |
-| `sketches/plant_watering_wifi` | The final program plus Wi-Fi, for the laptop app (copy `arduino_secrets.example.h` to `arduino_secrets.h` first) |
-| `sketches/plant_watering_esp32` | The same program for an ESP32 dev board (ESP-WROOM-32): phone Wi-Fi setup with a pop-up page, `plantwaterer.local`; upload with `bash app/setup-giga.sh --esp32` |
-
-## Build status
-
-See **[docs/WIRING.md](docs/WIRING.md)** for a photo of the bench build, what has been tested, and this build's calibration.
-
-- Soil sensor and DHT22 (MTDELE AM2302 module) tested on USB: soil reads **~855 in air** and **~317 in water**; DHT22 reads about 20.7 °C / 45 %.
-- `DRY` is set to **640** in `plant_watering.ino` (water + 0.6 × (air − water)).
-- Tested with Pop!_OS, Arduino IDE 2, Arduino Mbed OS Giga Boards 4.6.0 and DHT sensor library 1.4.7 by Adafruit.
-- Pump and 12 V side: waiting on the power adapter.
-
-## Plant waterer wiring
-
-| From | To |
-|---|---|
-| GIGA 3V3 / GND | breadboard + rail / − rail |
-| Soil sensor VCC / GND / AOUT | + rail / − rail / GIGA A0 |
-| DHT22 + / − / out | + rail / − rail / GIGA D2 |
-| L298N IN1 / IN2 | GIGA D9 (PWM) / GIGA D8 |
-| L298N ENA | jumper cap **on** |
-| L298N 12V / GND | 12 V adapter + / adapter − **and** breadboard − rail |
-| L298N 5V | nothing |
-| Pump + / − | L298N OUT1 / OUT2 |
-
-Set `DRY` in `plant_watering.ino` to the number you measured in step 22. No resistors are needed: the DHT22 board has its pull-up built in.
-
-## Repo layout
-
-```
-decks/<name>/deck.json    title, slide order, fonts
-decks/<name>/deck.css     shared styles
-decks/<name>/slides/*.html one <section> per slide
-dist/                     built standalone viewers
-sketches/                 Arduino sketches
-app/                      laptop dashboard (Python, runs on Ubuntu and macOS)
-tools/build_html.py       builds dist/
+python3 tools/build_html.py
 ```

@@ -96,6 +96,41 @@
       <div class="row"><span class="hint">Moisture axis</span><div class="seg" id="yscale"><button data-y="full" class="on">0–100 %</button><button data-y="fit">Scale to max</button></div></div>
       <div id="histChart" class="chart tall"></div>
     </section>
+
+    <section class="card" id="exportCard">
+      <h2>Download your data</h2>
+      <p class="do">Pick the start and end (or a quick range), choose what to include, then click <b>Download CSV</b>.</p>
+      <p class="why"><b>Why:</b> a spreadsheet (Excel, Numbers, LibreOffice, Google Sheets) opens it as a table: one row per reading (saved every minute) and one per watering and plant score, with the date, the time and the units in the column headings. The <b>Record</b> column says what each row is, so you can filter it.</p>
+      <div class="row exrange">
+        <label class="inline">From <input id="exFrom" type="datetime-local" step="60"></label>
+        <label class="inline">To <input id="exTo" type="datetime-local" step="60"></label>
+        <div class="seg" id="exQuick"><button data-h="24">Last 24 h</button><button data-h="168">Last 7 days</button><button data-h="720">Last 30 days</button><button data-h="0">Everything</button></div>
+      </div>
+      <div class="row">
+        <span class="hint">Include</span>
+        <label class="check"><input type="checkbox" name="exWhat" value="readings" checked> Readings (soil, moisture %, temperature, humidity, state)</label>
+        <label class="check"><input type="checkbox" name="exWhat" value="waterings" checked> Waterings (pump runs and by hand, in mL)</label>
+        <label class="check"><input type="checkbox" name="exWhat" value="scores" checked> Plant scores</label>
+      </div>
+      <div class="row"><button id="exGo">Download CSV</button><span id="exMsg" class="msg"></span></div>
+      <details>
+        <summary>What's in each column</summary>
+        <div class="tablewrap"><table class="excols"><thead><tr><th>Column</th><th>What it holds</th></tr></thead><tbody>
+          <tr><td>Date, Time</td><td>This computer's local date (YYYY-MM-DD) and time (24-hour).</td></tr>
+          <tr><td>Timestamp (ISO 8601)</td><td>The same moment with its UTC offset, for joining with other data.</td></tr>
+          <tr><td>Record</td><td>reading, pump run, hand watering or plant score.</td></tr>
+          <tr><td>Soil sensor (raw)</td><td>The capacitive sensor's number: higher is drier.</td></tr>
+          <tr><td>Soil moisture (%)</td><td>The raw number on your calibration's scale: 0 % = in air, 100 % = in water.</td></tr>
+          <tr><td>Temperature (°C), Humidity (%)</td><td>From the DHT22 (room air).</td></tr>
+          <tr><td>Board state, Pump running</td><td>What the plant waterer was doing at that moment.</td></tr>
+          <tr><td>Water (mL), Pump time (s)</td><td>Each watering's amount (from the pump rate) and how long the pump ran.</td></tr>
+          <tr><td>Pump direction, Watering source</td><td>Forward or backward; automatic, schedule, hold button, timed run, or by hand.</td></tr>
+          <tr><td>Into the pot</td><td>"no" for runs you caught in a measuring jug.</td></tr>
+          <tr><td>Soil before watering (raw)</td><td>The sensor reading just before the pump started.</td></tr>
+          <tr><td>Plant score (1-5), Note</td><td>What you entered on Home.</td></tr>
+        </tbody></table></div>
+      </details>
+    </section>
   </section>
 
   <!-- ============================================================== 1 SETUP -->
@@ -181,7 +216,7 @@
       <section class="card">
         <h2>Notifications</h2>
         <p class="do">Leave this on to get a pop-up on this computer when the plant waterer needs you.</p>
-        <p class="why"><b>Why:</b> an empty water bag, lost Wi-Fi or paused watering need a person; the same messages show in Status, at the top of Home.</p>
+        <p class="why"><b>Why:</b> an empty water container, lost Wi-Fi or paused watering need a person; the same messages show in Status, at the top of Home.</p>
         <label class="check"><input id="sNotify" type="checkbox"> Notifications on</label>
         <div class="grid2">
           <label>Remind me to score the plant every (days) <input id="sRemind" type="number" min="1" max="60"></label>
@@ -202,6 +237,14 @@
         <div class="row"><button id="bgHand" class="ghost" hidden>Hand over to the background copy now</button><span id="bgMsg" class="msg"></span></div>
       </section>
 
+      <section class="card" id="appBox">
+        <h2>This app</h2>
+        <p class="do">Now and then, click <b>Check for updates</b>. If there's a new version, click <b>Update the app</b>: it downloads it and restarts by itself, in about a minute.</p>
+        <p class="hint" id="appText">Version …</p>
+        <div class="row"><button type="button" id="appCheck" class="ghost">Check for updates</button><button type="button" id="appUpdate" hidden>Update the app</button><span id="appMsg" class="msg"></span></div>
+        <p class="why"><b>Why:</b> new versions add features and fixes. Your readings, scores, calibration, settings and everything the model learned are kept: they live in <code>~/.giga-waterer</code>, not in the app folder. Before changing anything the app also saves a copy of them in <code>~/.giga-waterer/backups</code>, and keeps the old app in <code>~/.giga-waterer/app-before-update</code>.</p>
+      </section>
+
       <section class="card" id="fwBox" hidden>
         <h2>Plant waterer program</h2>
         <p class="hint" id="fwText"></p>
@@ -211,16 +254,15 @@
 
       <section class="card">
         <h2>Data</h2>
-        <p class="do">The defaults are fine; download the readings if you want them in a spreadsheet.</p>
+        <p class="do">The defaults are fine. To get your data in a spreadsheet, use <b>Download your data</b> on the Data tab.</p>
         <p class="why"><b>Why:</b> raw readings are kept for up to 90 days; scores, calibrations and baselines are kept for good.</p>
         <div class="grid2">
           <label>Keep readings for (days, max 90) <input id="sKeep" type="number" min="1" max="90"></label>
           <label>The model looks back (days) <input id="sLook" type="number" min="3" max="60"></label>
         </div>
-        <div class="row"><button id="saveData">Save</button><span id="dataMsg" class="msg"></span>
-          <a href="/api/export.csv" class="link">Download all readings (CSV)</a></div>
+        <div class="row"><button id="saveData">Save</button><span id="dataMsg" class="msg"></span></div>
         <div id="simBox" hidden>
-          <label class="check"><input id="simEmpty" type="checkbox"> Simulator: pretend the water bag is empty (to test the alert)</label>
+          <label class="check"><input id="simEmpty" type="checkbox"> Simulator: pretend the water container is empty (to test the alert)</label>
         </div>
       </section>
     </div>
@@ -272,6 +314,7 @@
         <div><span class="lbl">Watered soil</span><b id="bWet">–</b><span id="bWetSub" class="sub">not recorded</span></div>
       </div>
       <div id="suggestRow" class="suggest" hidden><span id="suggestText"></span><button id="useSuggest" class="ghost">Use it</button></div>
+      <div id="calWarn" class="calwarn" hidden></div>
       <p id="calMsg" class="msg"></p>
       <details>
         <summary>Every reading you've recorded</summary>
@@ -310,7 +353,7 @@
     <div class="cols">
       <section class="card">
         <h2>Pump by hand</h2>
-        <p class="do">Press and hold a button. <b>Forward</b> waters the plant; <b>Backward</b> pulls water back into the bag.</p>
+        <p class="do">Press and hold a button. <b>Forward</b> waters the plant; <b>Backward</b> pulls water back into the water container.</p>
         <p class="why"><b>Why:</b> to prime the tube, empty it before moving the plant, or check the pump. It runs only while you hold (mouse, touch, or Space/Enter), at most 60 s, and stops within a second if the Wi-Fi drops.</p>
         <div class="holdrow">
           <button id="holdF" class="hold" data-dir="1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.7s-6 6.3-6 10.3a6 6 0 0 0 12 0c0-4-6-10.3-6-10.3z"/></svg><span>Hold: forward</span></button>
@@ -402,7 +445,7 @@
               <span class="why"><b>Why:</b> plants change slowly, so scores closer than 2 days mostly repeat each other; the model compares each
               score with the 2 weeks of watering and weather before it, so longer gaps leave stretches it can't learn from.</span>
               <span id="nextScore" class="nextscore"></span></li>
-            <li><b>Check the water bag about once a week</b>, and refill it before it runs low.
+            <li><b>Check the water container about once a week</b>, and refill it before it runs low (then push the black stopper back in).
               <span class="why"><b>Why:</b> with an empty bag the pump runs dry and watering pauses; Status tells you if that happens.</span></li>
             <li><b>Read Status</b> (next to this box) whenever you open the app, and do what it says.
               <span class="why"><b>Why:</b> it lists anything that needs a person. With notifications on (1 Setup) you also get a pop-up.</span></li>

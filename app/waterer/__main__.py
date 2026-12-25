@@ -123,6 +123,7 @@ def main():
             service.device = HttpDevice(s["device_host"], s["api_key"])
 
     service.background_proc = a.background
+    service.data_dir = a.data
     service.port = a.port
     if a.background:                             # a copy started in a terminal has the port: take over when it stops
         waited = False

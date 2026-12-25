@@ -1,0 +1,222 @@
+# Plant Waterer user guide
+
+How to use the Plant Waterer app with your plant waterer. To install the app first, read **[INSTALL.md](INSTALL.md)**.
+
+The app works the same way throughout: every box says **what to do** first, then **why**.
+
+## 1. Safety first
+
+> **Never plug the USB cable into the ESP32 while the 12 V adapter is plugged in.**
+> Unplug one before plugging in the other. Everyday use is the 12 V adapter alone; USB is only for a first upload or for recovering the board (section 8).
+
+**Why:** on the 12 V adapter, the L298N motor driver powers the ESP32 through its VIN pin. A USB cable powers the ESP32 too. With both plugged in, two power supplies push against each other on the same pin, which can damage the ESP32, the L298N's regulator or your computer's USB port.
+
+Also:
+
+- **Unplug the 12 V adapter before touching any wire.**
+- **Keep the electronics above the water and away from the pot.** Give each cable a drip loop (a U-shaped dip) so water running along it drips off before reaching the box.
+- **Watch it for a few days before you trust it alone.** Put a tray under the pot.
+- **The L298N's heatsink gets warm; that's normal.** Too hot to keep a finger on means unplug it.
+
+## 2. Everyday use
+
+1. **Fill the water container** (for example an Erlenmeyer flask) with water and **plug it with the black stopper**.
+2. **Push the black capacitive soil sensor into the soil**, up to the line on its side, and put the end of the water tube on the soil, inside the pot's rim.
+3. **Plug in the plant waterer's 12 V adapter.** Both red power lights come on.
+4. **Start the app** on your computer (INSTALL.md, "Starting it next time").
+5. **Read the Status box** at the top of the **Home** tab. "All good" means there's nothing to do.
+
+The plant waterer does the watering itself, following the plan the app last sent it. It keeps watering when the app is closed or the computer is asleep. The app is needed to **change** the plan and to **record** readings: it only records while it's running (**1 Setup → Run in the background** keeps it running).
+
+**Watering starts Off.** A new plant waterer waters only when you tell it to, until you choose and save a watering plan (section 3, last part).
+
+### The blue light on the ESP32
+
+| Blue light | What it means | What to do |
+|---|---|---|
+| **Off** | All good: it's on your Wi-Fi. | Nothing. |
+| **Slow blink** (about 1 a second) | It's not on your Wi-Fi: new, or your Wi-Fi changed. | **1 Setup → Connect → Set up its Wi-Fi**. |
+| **Fast flash** (about 3 a second) | Watering is **paused**: it watered several times and the soil stayed dry. | Check the water container and tube, then **Home → Status → Resume watering**. |
+
+The fast flash is not a connection problem. It's common while testing with the soil sensor out of the soil: the sensor then reads "dry" forever. Set the plan to **Off** while testing.
+
+## 3. First-time setup, in order
+
+The tabs numbered **1**, **2** and **3** are the one-time setup, in order. The **Instructions** box on Home ticks each one off when it's done.
+
+### 1 Setup: connect the plant waterer
+
+1. Plug in the plant waterer's 12 V adapter and start the app.
+2. Wait about 10 seconds. If the header says **ESP32 connected**, go to step 2 (Calibrate). **Why:** the app finds a plant waterer that's already on your Wi-Fi by itself: first by its name, `plantwaterer.local`, then by checking every address on your network.
+3. Not connected, and the blue light **blinks slowly**? On the **1 Setup** tab, in the **Connect** box, click **Set up its Wi-Fi**.
+4. Pick your home Wi-Fi from the list. Choose the **2.4 GHz** one, often ending in **2G**, never 5G. Type its password, then click **Connect the plant waterer**.
+   **Why:** the ESP32 can only join 2.4 GHz Wi-Fi. Your computer can stay on 5 GHz.
+5. Wait up to a minute. The app moves your computer onto the plant waterer's own Wi-Fi (**Plant-Waterer-Setup**) for a moment, sends the details, moves your computer back, then finds the plant waterer.
+
+**Can't do it from the computer?** Use a phone: join the Wi-Fi **Plant-Waterer-Setup** (password `plantsetup`). The setup page opens by itself, or go to **http://192.168.4.1**.
+
+The Wi-Fi details stay on the plant waterer through power cuts and updates.
+
+### 2 Calibrate: the soil sensor
+
+**What you need:** a glass of water, a paper towel, and some dry soil from this plant's pot.
+
+**Why:** the soil sensor reports a number, not "wet" or "dry". These four readings set the scale for **your** sensor in **your** soil, so the app knows what 0 % and 100 % moisture look like, and when to water.
+
+Follow the four steps on the **2 Calibrate** tab, in order. Each **Record** averages 10 seconds of readings, and saves the temperature and humidity with it.
+
+1. **In water:** push the sensor into the glass **up to the line on its side**, no further. The top, with the electronics, must stay dry. Wait until the number stops changing, then **Record**.
+2. **Dry soil:** wipe the sensor, push it into dry soil from this plant, as deep as it sits in the pot, then **Record**.
+3. **Clean and dry:** wipe it clean, hold it in the air by the top, then **Record**.
+4. **Watered soil:** put it back in the pot where it lives, water the plant, wait the 1-minute countdown, then **Record**.
+
+Then, under the steps, click **Use it** next to the suggested **Dry at** number. **Why:** that's the reading at which the soil counts as dry, part-way between your dry and watered soil.
+
+**What normal numbers look like on the ESP32:** about **640 in air** and close to **0 in water**. Higher means drier. **Watered soil should read well below air.** If it reads almost the same (say 630 against 640 in air), the app warns you: push the sensor in up to its line, press the soil firmly around it, water close to it, wait 5 minutes and record **Watered soil** again. **Why:** the sensor only sees water touching its long flat part; air pockets read as dry.
+
+**Calibrate again** when you move the sensor to another pot, change the soil, or replace the sensor. It's worth recording **Watered soil** again after other waterings too: the model learns from it.
+
+**The temperature and humidity sensor (DHT22) needs no calibration:** it's calibrated at the factory. Just check it reads something sensible for the room.
+
+**Check the wiring** (at the bottom of the tab) shows the live readings once a second, with a check for each sensor. Use it if a number looks wrong.
+
+### 3 Pump: test it and set the pump rate
+
+1. Put the end of the pump's outlet tube in a cup.
+2. Hold the **Hold: forward** button. Water flows while you hold it and stops when you let go. **Hold: backward** pulls water back into the water container.
+   **Why:** the pump only runs while the button is held, so a dropped connection can't leave it running.
+3. Check the **Pump rate** box. It starts with this kit's measured rate: **200 mL in 140 seconds** (85.7 mL a minute; 1 L takes 11 min 40 s).
+4. Changed the tubing (a longer tube, a drip ring, a splitter) or the pump? Measure your own rate, either way:
+   - **Type in a measurement:** run the pump into a measuring jug for a timed while, then type the mL and the seconds and click **Save**.
+   - **Or measure it here:** prime the tube (hold Forward until water comes out, then empty the jug), pick a mark on the jug, click **Start**, then **Reached** when the water gets to the mark.
+
+**Why the rate matters:** it turns every pump time in the app into mL, and every amount you ask for into pumping time. The app shows mL next to seconds everywhere.
+
+### Home: the planter and the watering plan
+
+1. **Planter:** type the pot's **inside diameter** and the **depth of the soil**, in cm. The app works out the soil volume in litres (or type the litres yourself). Click **Save**.
+2. **Watering plan:** a table suggests how much and how often for different kinds of plant (succulents, snake plant, most leafy houseplants, moisture lovers, herbs). Click **Use it** on your kind of plant.
+3. Check the plan: **when** (on a schedule, when the soil sensor says it's dry, or both) and **how much** (mL). Then click **Save plan**.
+   **Why:** the plant waterer follows this by itself, so it only starts once you've chosen. The suggestions are rules of thumb for a pot with a drainage hole; adjust them from how the plant does.
+
+To stop all automatic watering, choose **Off** and click **Save plan**.
+
+## 4. The tabs
+
+### Home
+
+- **Instructions:** the one-time setup, with ticks, and what to do regularly.
+- **Status:** whether the plant waterer is connected, and anything that needs you, each with a button to fix it: **Reconnect**, **Check the Wi-Fi**, **Resume watering**, **Dismiss**.
+- **How does the plant look today?** Score the plant from 1 (poor) to 5 (thriving), with a note if you like, then click **Save**. Do this **at most once every 2 days, at least once every 2 weeks**, and whenever a change is clear.
+  **Why:** the **Model** tab learns from these scores which watering keeps your plant healthy. It needs at least 5.
+- **Planter** and **Watering plan:** section 3.
+
+### Data
+
+- **Latest readings:** soil moisture, temperature, humidity, what the plant waterer is doing, the next and last watering, and the Wi-Fi signal. They grey out if the readings are old (not connected).
+- **Water by hand:**
+  - **Water now:** type an amount in mL, click **Water now**, and it waters once.
+  - **I just watered it:** logs a watering you did yourself, with the amount if you know it.
+- **History:** moisture, temperature and humidity over **1 hour**, 24 hours, 7, 30 or 90 days, with each watering marked (▼). Point at the chart to read the values.
+  - **Moisture axis: 0–100 %** (the default) keeps the same scale every time, so weeks compare.
+  - **Scale to max** stretches the moisture axis from the lowest to the highest reading in the chosen time, to show small changes. The readings themselves don't change.
+- **Download your data:** see section 5.
+
+### 1 Setup
+
+- **Connect:** the steps for a new plant waterer, **Reconnect**, **Check the Wi-Fi**, and, folded away, **Move it to a different Wi-Fi**, **Address and key**, and **Wipe its Wi-Fi**.
+- **Notifications:** desktop pop-ups for problems and score reminders, on or off.
+- **Run in the background:** start the app when you log in, with no window.
+- **This app:** **Check for updates**, then **Update the app**. It downloads the new version and restarts by itself. Your data, calibration and model stay in `~/.giga-waterer` and are never touched; a copy of the database is saved in `~/.giga-waterer/backups` first. An orange dot on the **1 Setup** tab means a new version is ready.
+- **Plant waterer program:** the version on the board and the newest one; **Update the plant waterer** sends it over Wi-Fi. After updating the app, check here: a new app often brings a new program for the board.
+- **Data:** how many days of readings to keep (up to 90) and how far back the model looks.
+
+### 2 Calibrate and 3 Pump
+
+See section 3.
+
+### Model
+
+What goes with a healthy plant, from your scores: recommendations (what to try next), which conditions help or hurt, and charts to explore them. It finds patterns, not proof: change one thing at a time for a couple of weeks, and keep scoring.
+
+## 5. Recording and downloading your data
+
+**What the app records by itself**, while it's running:
+
+- a **reading every minute**: soil sensor number, soil moisture %, temperature, humidity, and what the plant waterer was doing;
+- **every watering**: when, how long, how many mL, and why (automatic, schedule, a button, or by hand).
+
+**What you record:**
+
+- **plant scores** on Home (section 4);
+- **hand waterings** on Data → **I just watered it**;
+- optionally, a new **Watered soil** reading on 2 Calibrate after a watering.
+
+**Readings are kept for 90 days** (change it on 1 Setup → Data); scores, waterings, calibrations and settings are kept for good. Download them regularly if you want a longer record.
+
+**To download a spreadsheet (CSV):**
+
+1. Go to the **Data** tab, **Download your data** box.
+2. Pick **From** and **To** (date and time), or a quick range: **Last 24 h**, **Last 7 days**, **Last 30 days** or **Everything**. It shows how many rows that is.
+3. Choose what to include: **Readings**, **Waterings**, **Plant scores** (all three by default).
+4. Click **Download CSV**. The file goes to your Downloads folder, named with the plant and the dates, e.g. `plant-waterer_pothos_2026-12-18_0900_to_2026-12-25_0900.csv`.
+5. Open it in Excel, Numbers, LibreOffice or Google Sheets.
+
+**What's in it:** one table, oldest first, one row per reading, watering or score. The **Record** column says which, so you can filter. The columns are:
+
+| Column | What it holds |
+|---|---|
+| Date, Time | Your computer's local date (YYYY-MM-DD) and time (24-hour). |
+| Timestamp (ISO 8601) | The same moment with its UTC offset. |
+| Record | reading, pump run, hand watering, or plant score. |
+| Soil sensor (raw) | The sensor's number: higher is drier. |
+| Soil moisture (%) | That number on your calibration's scale: 0 % in air, 100 % in water. |
+| Temperature (°C), Humidity (%) | Room air, from the DHT22. |
+| Board state, Pump running | What the plant waterer was doing. |
+| Water (mL), Pump time (s) | Each watering's amount and how long the pump ran. |
+| Pump direction, Watering source | Forward or backward; automatic, schedule, hold button, timed run, or by hand. |
+| Into the pot | "no" for runs caught in a measuring jug. |
+| Soil before watering (raw) | The reading just before the pump started. |
+| Plant score (1-5), Note | What you entered on Home. |
+
+## 6. When something goes wrong
+
+Start with **Home → Status**: it lists the problem and a button to fix it.
+
+| What you see | What to do |
+|---|---|
+| **Not connected** | Click **Reconnect**. Still not? Click **Check the Wi-Fi** and do what its first red line says. |
+| Blue light **blinking slowly** | It's not on your Wi-Fi: **1 Setup → Connect → Set up its Wi-Fi**. |
+| Blue light **flashing fast** | Watering is paused: check the water container and tube, then **Status → Resume watering**. Testing with the sensor out of the soil? Set the plan to **Off**. |
+| "Pumping didn't wet the soil" | The water container may be empty or its stopper loose, the tube kinked or out of the pot. Fix it, then **Dismiss**. |
+| "Wrong key" | **1 Setup → Connect → Address and key**: the key must match the plant waterer's (`plants` unless you changed it). |
+| Check the Wi-Fi finds nothing | Your computer and the plant waterer must be on the same network, not a guest network. Some routers stop devices seeing each other ("AP isolation" or "client isolation"): turn that off in the router. |
+| The ESP32 restarts when the pump starts | The 5 V supply dips: see the build deck's last step ("Fix problems"). |
+| Mac: can't find it, though a phone can see it | **System Settings → Privacy & Security → Local Network**: turn on Terminal (and Python). |
+| No desktop pop-ups on Linux | `sudo apt install libnotify-bin`, and check **1 Setup → Notifications** is on. |
+| Schedule options are greyed out | The plant waterer's program is old: **1 Setup → Plant waterer program → Update**. |
+
+**Tip:** in your router's settings, give the plant waterer a fixed address (a "DHCP reservation"), so its address never changes.
+
+## 7. Giving it as a gift
+
+1. Print **`docs/quick-start.html`** (in the main folder; one page) and put it in the box: plug in, download the app, install it, and the app does the rest. It also has the safety rules and what the lights mean.
+2. Remove your Wi-Fi from the plant waterer: **1 Setup → Connect → Wipe its Wi-Fi**. It then starts in setup mode for its new owner.
+3. Give them this folder (or the GitHub link) and **INSTALL.md**.
+
+## 8. Connecting by USB (only when needed)
+
+You only need USB for the very first upload of the program, or to recover a board that no longer joins Wi-Fi. Updates go over Wi-Fi from the app.
+
+1. **Unplug the 12 V adapter** from the wall.
+2. **Move the red VIN wire from 8e to 3e** on the breadboard (an empty strip). The black wire stays where it is.
+3. **Plug the USB cable** into the ESP32 and your computer. The ESP32's red light comes on.
+4. Do what you needed (TECHNICAL.md, "Uploading the program by USB"). The pump can't run on USB: that's expected, as the pump needs the 12 V adapter.
+5. **Going back:** unplug USB, move the red VIN wire back from 3e to 8e, then plug in the 12 V adapter.
+
+**Why park the VIN wire:** with it in 8e, the L298N's 5 V reaches the ESP32's VIN pin. Moving it to an empty strip disconnects that supply, so USB is the only one. Never have USB and the 12 V adapter plugged in together, even with the wire parked: it's one simple rule that's easy to remember.
+
+## 9. More detail
+
+- **[TECHNICAL.md](TECHNICAL.md):** how the app and the board work, uploading the program by USB, updating it over Wi-Fi from a terminal, and the safety built into the board.
+- **The ESP32 build deck** (`decks/esp32-watering`, or `dist/esp32-watering.html` to open in a browser): the build, step by step, with wiring diagrams.
