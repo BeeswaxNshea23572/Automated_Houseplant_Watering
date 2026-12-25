@@ -93,6 +93,16 @@ def flow_fit(points):
             "spread_pct": spread}
 
 
+# This kit's pump (12 V, silicone tube, full speed), measured: 200 mL in 140 s. Used until you save your own.
+KIT_FLOW = {"ml": 200.0, "secs": 140.0, "speed": 255}
+
+
+def kit_flow():
+    rate = KIT_FLOW["ml"] / KIT_FLOW["secs"]
+    return {"ml_per_s": rate, "ml_per_min": rate * 60, "n": 0, "speed": KIT_FLOW["speed"], "spread_pct": None,
+            "kit": True, "kit_ml": KIT_FLOW["ml"], "kit_secs": KIT_FLOW["secs"]}
+
+
 def ml_to_seconds(ml, flow):
     return float(ml) / flow["ml_per_s"] if flow and flow["ml_per_s"] > 0 else None
 

@@ -77,7 +77,7 @@
       <section class="card">
         <h2>Water by hand</h2>
         <p class="do">Need water now? Type how much and click <b>Water now</b>: it waters once.</p>
-        <p class="why"><b>Why:</b> for a hot day or a thirsty plant, without changing the plan. Amounts in mL need the pump calibrated (3 Pump).</p>
+        <p class="why"><b>Why:</b> for a hot day or a thirsty plant, without changing the plan. The amount turns into pumping time with the pump's rate (3 Pump).</p>
         <div class="row"><label class="inline"><input id="nowMl" type="number" min="5" max="5000" step="10" placeholder="e.g. 200"> mL</label>
           <button id="homeWater">Water now</button><span id="homeMsg" class="msg"></span></div>
         <p class="do mt">Watered it yourself with a jug? Log it, with the amount if you know it.</p>
@@ -89,10 +89,11 @@
 
     <section class="card wide">
       <div class="head"><h2>History</h2>
-        <div class="seg" id="range"><button data-h="24">24 h</button><button data-h="168" class="on">7 days</button><button data-h="720">30 days</button><button data-h="2160">90 days</button></div>
+        <div class="seg" id="range"><button data-h="1">1 h</button><button data-h="24">24 h</button><button data-h="168" class="on">7 days</button><button data-h="720">30 days</button><button data-h="2160">90 days</button></div>
       </div>
-      <p class="do">Point at the chart to read values; pick a time range on the right.</p>
-      <p class="why"><b>Why:</b> the soil line rises after each watering (▼) and falls as the pot dries; the red dotted line is where it waters.</p>
+      <p class="do">Point at the chart to read values; pick a time range on the right. To see small changes in the soil reading, pick <b>Scale to max</b>.</p>
+      <p class="why"><b>Why:</b> the soil line rises after each watering (▼) and falls as the pot dries; the red dotted line is where it waters. <b>0–100 %</b> keeps the same scale every time, so pots and weeks compare; <b>Scale to max</b> stretches the moisture axis from the lowest to the highest reading in this time range (the readings themselves don't change).</p>
+      <div class="row"><span class="hint">Moisture axis</span><div class="seg" id="yscale"><button data-y="full" class="on">0–100 %</button><button data-y="fit">Scale to max</button></div></div>
       <div id="histChart" class="chart tall"></div>
     </section>
   </section>
@@ -323,11 +324,11 @@
         </div>
         <h3>Run for a set time or amount</h3>
         <p class="do">Pick a direction and a time, or type an amount, then click Run or Pump it. <b>Stop the pump</b> ends any run.</p>
-        <p class="why"><b>Why:</b> for a measured watering or test. Amounts in mL need the flow calibration (right).</p>
+        <p class="why"><b>Why:</b> for a measured watering or test. The app turns seconds into mL with the pump's rate (right).</p>
         <div class="row">
           <label class="inline">Run <select id="runDir"><option value="1">forward</option><option value="-1">backward</option></select> for
             <input id="runSecs" type="number" min="1" max="900" value="5" step="1"> s</label>
-          <button id="run">Run</button>
+          <button id="run">Run</button><span id="runHint" class="hint"></span>
         </div>
         <div class="row">
           <label class="inline">Pump <input id="volMl" type="number" min="5" max="20000" value="100" step="5"> mL</label>
@@ -337,9 +338,18 @@
       </section>
 
       <section class="card">
-        <h2>Flow calibration</h2>
-        <p class="do">Do these three steps once. Redo them if you change the tubing or the pump speed.</p>
-        <p class="why"><b>Why:</b> the app times how long the pump takes to move a known amount, then turns mL into pumping time.</p>
+        <h2>Pump rate</h2>
+        <div id="fcRate" class="rate">Not calibrated yet.</div>
+        <h3>Type in a measurement</h3>
+        <p class="do">Already timed it? Type the seconds and the mL it pumped, then click Save.</p>
+        <p class="why"><b>Why:</b> the rate (mL per second) turns every pump time in the app into mL, and every amount you ask for into pumping time.</p>
+        <div class="row"><label class="inline">It pumped <input id="fcTypeMl" type="number" min="1" max="20000" step="1" placeholder="e.g. 200"> mL in
+          <input id="fcTypeSecs" type="number" min="0.5" max="3600" step="0.1" placeholder="e.g. 140"> s</label>
+          <button id="fcTypeSave">Save</button><span id="fcTypeHint" class="hint"></span></div>
+        <p id="fcTypeMsg" class="msg"></p>
+        <h3>Or measure it here</h3>
+        <p class="do">Do these three steps. Redo them if you change the tubing (a drip ring or splitter counts) or the pump speed.</p>
+        <p class="why"><b>Why:</b> the app times how long the pump takes to fill a jug to a mark, so you don't need a stopwatch.</p>
         <ol class="steps">
           <li><b>Prime the tube:</b> hold <b>Forward</b> until water comes out of the end. Empty the jug.</li>
           <li>Put the end of the tube in a <b>measuring jug</b> and pick a mark to fill to:
@@ -356,7 +366,6 @@
         <div id="fcManual" class="row" hidden><label class="inline">It pumped <input id="fcMl" type="number" min="1" step="1"> mL in
           <b id="fcSecs"></b> s</label><button id="fcSaveManual">Save</button></div>
         <p id="fcMsg" class="msg"></p>
-        <div id="fcRate" class="rate">Not calibrated yet.</div>
         <div class="tablewrap short"><table id="fcTable"><thead><tr><th>When</th><th class="num">Time</th><th class="num">Volume</th><th class="num">Rate</th><th class="num">Speed</th><th></th></tr></thead><tbody></tbody></table></div>
         <details>
           <summary>Pump speed</summary>
@@ -381,8 +390,8 @@
             <li data-k="wifi"><b>Connect it to your Wi-Fi</b> on <button class="linkbtn" data-go="setup">1 Setup</button>.</li>
             <li data-k="sensor"><b>Calibrate the soil sensor</b> (4 readings) on <button class="linkbtn" data-go="calibrate">2 Calibrate</button>.
               <span class="hint">Again only if you move it to another pot.</span></li>
-            <li data-k="pump"><b>Calibrate the pump</b> (fill a measuring jug) on <button class="linkbtn" data-go="pump">3 Pump</button>.
-              <span class="hint">Again only if you change the tubing or pump speed.</span></li>
+            <li data-k="pump"><b>Check the pump rate</b> on <button class="linkbtn" data-go="pump">3 Pump</button>: this kit's is 200 mL in 140 s.
+              <span class="hint">Type in or measure your own only if you change the tubing (a drip ring counts) or pump speed.</span></li>
             <li data-k="plan"><b>Measure the planter and choose a watering plan</b>, <button class="linkbtn" id="goPlanBtn">below</button>.
               <span class="hint">Change the plan any time; the model suggests one once it has scores.</span></li>
           </ol>
@@ -455,7 +464,7 @@
           <div class="grid2">
             <label>Dry at (reading) <input id="cDry" type="number" min="100" max="1023"></label>
             <label>Dry period (minutes) <input id="cHold" type="number" min="0" step="5"></label>
-            <label>Pump time (s) <input id="cPump" type="number" min="1" max="900" step="1" title="Set by the plan's mL once the pump is calibrated"></label>
+            <label>Pump time (s) <input id="cPump" type="number" min="1" max="900" step="1" title="Set by the plan's mL"> <span id="cPumpMl" class="hint"></span></label>
             <label>Soak time (minutes) <input id="cSoak" type="number" min="1" max="360"></label>
             <label>Don't water above (°C) <input id="cTemp" type="number" min="5" max="60" step="0.5"></label>
             <label>Max tries in a row <input id="cTries" type="number" min="1" max="10"></label>

@@ -4,7 +4,7 @@ A dashboard that runs on your laptop (**Linux or macOS**), talks to the plant wa
 
 - **finds the plant waterer by itself** as soon as it starts, and walks you through putting a new one on your Wi-Fi
 - walks you through **calibrating the soil sensor** in four steps: in water, in dry soil, clean and dry, in watered soil
-- has **Hold forward** and **Hold backward** pump buttons (the pump runs only while held) and a **flow calibration**, so you can water by the millilitre
+- has **Hold forward** and **Hold backward** pump buttons (the pump runs only while held) and a **pump rate** (this kit's measured 200 mL in 140 s = 85.7 mL/min, 1 L in 11 min 40 s, until you type in or measure your own), so you can water by the millilitre and every pump time shows its mL
 - works out your **planter's soil volume** from its inside diameter and depth, and suggests how much and how often to water for several kinds of plant (succulents, snake plant, leafy houseplants, moisture lovers, herbs)
 - waters **only when you tell it** until you choose a plan: then **on a schedule (every N days), when the soil sensor says it's dry, or both** (schedule needs sketch esp32-1.5)
 - records **how the plant is doing** (a 1–5 score) and learns which watering, temperature, humidity and soil conditions go with a healthy plant, with recommendations and charts to explore it
@@ -115,7 +115,7 @@ Every box says what to do first, then **Why**. The numbered tabs are the one-tim
 - **Planter:** inside diameter and soil depth in cm give the soil volume (π × (d ÷ 2)² × depth, in litres), or type the litres.
 - **Watering plan:** starts **Off** at 0 mL, so it waters only when you tell it. Choose on a schedule (every N days), when the soil sensor says it's dry, or both; and how much (mL, once the pump is calibrated, otherwise a pump time). Once the planter size is in, a table suggests an amount and how often for each kind of plant (share of the soil volume per watering: succulents and cacti 15 % every 14 days; snake plant, ZZ 15 % every 10 days; most leafy houseplants 20 % every 7 days; moisture lovers 10 % every 3 days; herbs 12 % every 3 days). **Use it** fills it in; **Save plan** sends it. Rules of thumb for a pot with a drainage hole: adjust from how the plant does. **More watering settings** has the sensor thresholds and limits.
 
-**Data:** the latest readings (greyed when they're old), **Water now** (the amount you type, once; needs the pump calibrated), **I just watered it** (logs a hand watering, with the amount if you know it), and the history: moisture, temperature and humidity in separate panels on one time axis, with each watering marked.
+**Data:** the latest readings (greyed when they're old), **Water now** (the amount you type, once), **I just watered it** (logs a hand watering, with the amount if you know it), and the history (1 h, 24 h, 7, 30 or 90 days): moisture, temperature and humidity in separate panels on one time axis, with each watering marked. The moisture axis is **0–100 %** by default; **Scale to max** stretches it from the lowest to the highest reading in the time range, to see small changes (the readings don't change). The 1 h view shows a reading every few seconds and moves along by itself.
 
 **1 Setup:** **Connect** (the steps for a new board or changed Wi-Fi, **Reconnect**, **Check the Wi-Fi**; folded away: move it to a different Wi-Fi, address and key, wipe its Wi-Fi), **notifications** on or off with the reminder and alert timings, **run in the background**, updating the plant waterer's program, and data settings with the CSV download.
 
@@ -132,7 +132,7 @@ Below: your four numbers (and a suggested **Dry at**: click **Use it**), every r
 
 - **Hold: forward** waters, **Hold: backward** pulls water back into the bag. Each runs only while held (mouse, touch or Space/Enter), up to 60 s, and shows the seconds (and mL once calibrated). After a forward hold you can type how much came out to save it as a calibration.
 - **Run** for a number of seconds, or **Pump** a number of mL; **Stop the pump**.
-- **Flow calibration** (usually once): prime the tube, put its end in a measuring jug, pick a mark (say 100 mL), **Start**, then **Reached 100 mL** when the water gets there. Several runs of different volumes give a better rate; the app warns if they disagree by more than 15 %, or if the pump speed changed since. These runs are not counted as waterings.
+- **Pump rate:** shows mL/min and how long 1 L takes. Until you save your own it uses this kit's (200 mL in 140 s at full speed). **Type in a measurement** (mL and seconds) if you timed it yourself, or measure it in the app: prime the tube, put its end in a measuring jug, pick a mark (say 100 mL), **Start**, then **Reached 100 mL** when the water gets there. Several runs of different volumes give a better rate; the app warns if they disagree by more than 15 %, or if the pump speed changed since. These runs are not counted as waterings.
 
 **Model:** what goes with a healthy plant, from your scores (needs 5).
 

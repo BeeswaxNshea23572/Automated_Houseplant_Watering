@@ -874,7 +874,8 @@ class Service:
 
     # ------------------------------------------------------------------ plant, plan and responses
     def flow(self):
-        return H.flow_fit(self.db.flows())
+        """The pump's rate: from your own measurements, else this kit's (see health.KIT_FLOW)."""
+        return H.flow_fit(self.db.flows()) or H.kit_flow()
 
     def plan_to_controller(self, plan=None, plant=None):
         """The board's settings for a watering plan: pump time from the volume (needs the flow calibration),

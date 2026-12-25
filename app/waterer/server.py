@@ -95,6 +95,10 @@ def create_app(service):
     async def history(hours: float = 168):
         now = service.clock.now()
         rows = service.db.readings(now - hours * 3600)
+        rec = [r for r in service.recent if r["ts"] >= now - hours * 3600]
+        if hours <= 2 and rec:                   # short views: the readings of the last hour every few seconds
+            rows = [r for r in rows if r["ts"] < rec[0]["ts"]] + \
+                   [{k: r.get(k) for k in ("ts", "soil", "temp", "hum", "state", "pumping")} for r in rec]
         step = max(1, len(rows) // 3000)
         rows = rows[::step]
         s = service.settings
