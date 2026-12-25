@@ -59,7 +59,7 @@ class HttpDevice:
         except httpx.HTTPError as e:
             raise DeviceError(f"can't reach the plant waterer at {self.host}: {e.__class__.__name__}") from e
         if r.status_code == 403:
-            raise DeviceError("the plant waterer refused the key: check the App key in Settings matches the board's")
+            raise DeviceError("the plant waterer refused the key: check the key under Setup → Connection matches the board's")
         if r.status_code != 200:
             raise DeviceError(f"the plant waterer answered {r.status_code}")
         return r.json()
@@ -98,6 +98,15 @@ class HttpDevice:
         try:
             return await self._get("/wifi", forget=1)
         except DeviceError:
+            return {"ok": True}               # it restarts as it answers, so the reply can get cut off
+
+    async def wifi_change(self, ssid, password):
+        """Try another Wi-Fi (esp32-1.5 and later). The board restarts; if it can't join, it goes back."""
+        try:
+            return await self._get("/wifi", ssid=ssid, **{"pass": password})
+        except DeviceError as e:
+            if "answered 400" in str(e):
+                raise ValueError("The plant waterer didn't accept that Wi-Fi name or password.") from e
             return {"ok": True}               # it restarts as it answers, so the reply can get cut off
 
     async def close(self):
@@ -164,7 +173,10 @@ class SimGiga:
         self.boot = clock.now()
         self.t = self.boot
         self.cfg = {"dry": 640, "hold_ms": 0, "pump_ms": 30000, "soak_ms": 300000, "speed": 255,
-                    "max_temp": 35.0, "max_tries": 3, "auto": True}
+                    "max_temp": 35.0, "max_tries": 3, "auto": True, "every_min": 0, "sensor": True,
+                    "run_max_ms": 900000}
+        self.last_auto = 0              # ms: last automatic watering (the schedule counts from it)
+        self.wifi = "simulated"
         self.state = WET
         self.dry_since = 0
         self.soak_start = 0
@@ -209,22 +221,31 @@ class SimGiga:
         dry = self.soil > c["dry"]
         wet = self.soil < c["dry"] - 15
         hot = self.temp is not None and self.temp > c["max_temp"]
+        if (c["auto"] and c["every_min"] and not hot and not self.pumping and self.state not in (WATERING, SOAK, LOCKOUT)
+                and now - self.last_auto >= c["every_min"] * 60000):
+            self._start(1, c["speed"], c["pump_ms"], "S")
+            self.last_auto = now
+            self.tries, self.state = 1, WATERING
+            return
         if self.state == WET:
             if dry:
                 self.state, self.dry_since = DRY_WAIT, now
         elif self.state == DRY_WAIT:
             if wet:
                 self.state, self.tries = WET, 0
-            elif c["auto"] and not hot and not self.pumping and now - self.dry_since >= c["hold_ms"]:
+            elif c["auto"] and c["sensor"] and not hot and not self.pumping and now - self.dry_since >= c["hold_ms"]:
                 self._start(1, c["speed"], c["pump_ms"], "A")
+                self.last_auto = now
                 self.tries, self.state = 1, WATERING
         elif self.state == WATERING:
-            if not self.pumping or self.src != "A":
+            if not self.pumping or self.src not in ("A", "S"):
                 self.state, self.soak_start = SOAK, now
         elif self.state == SOAK:
             if now - self.soak_start >= c["soak_ms"]:
                 if not dry:
                     self.state, self.tries = WET, 0
+                elif not c["sensor"]:
+                    self.state, self.dry_since = DRY_WAIT, now
                 elif self.tries >= c["max_tries"]:
                     self.state = LOCKOUT
                 elif c["auto"] and not hot and not self.pumping:
@@ -263,7 +284,9 @@ class SimGiga:
             "dry_for_ms": now - self.dry_since if self.state == DRY_WAIT else 0, "tries": self.tries,
             "pumping": self.pumping, "pump_src": self.src, "pump_dir": self.dir,
             "pump_left_ms": max(0, self.pump_until - now) if self.pumping else 0,
-            "last_seq": self.seq, "rssi": -55, "wifi": "simulated", "cfg": dict(self.cfg),
+            "last_seq": self.seq, "rssi": -55, "wifi": self.wifi, "wifi_fail": "", "clock": True,
+            "next_ms": (max(0, self.last_auto + self.cfg["every_min"] * 60000 - now) if self.cfg["every_min"] else -1),
+            "cfg": dict(self.cfg),
         }
 
     # -- the same API as HttpDevice
@@ -277,10 +300,13 @@ class SimGiga:
 
     async def config(self, **cfg):
         self.advance()
+        had_schedule = self.cfg["every_min"]
         for k, v in cfg.items():
             if k in self.cfg:
-                self.cfg[k] = bool(int(v)) if k == "auto" else type(self.cfg[k])(v)
-        if not self.cfg["auto"] and self.pumping and self.src == "A":
+                self.cfg[k] = bool(int(v)) if k in ("auto", "sensor") else type(self.cfg[k])(v)
+        if self.cfg["every_min"] and not had_schedule:
+            self.last_auto = self.ms()               # a new schedule: first watering one interval from now
+        if not self.cfg["auto"] and self.pumping and self.src in ("A", "S"):
             self._stop()
         return self._status()
 
@@ -296,7 +322,7 @@ class SimGiga:
 
     async def run(self, ms, direction=1):
         self.advance()
-        self._start(direction, self.cfg["speed"], int(min(ms, 120000)), "M")
+        self._start(direction, self.cfg["speed"], int(min(ms, 900000)), "M")
         return self._status()
 
     async def stop(self):
@@ -313,6 +339,10 @@ class SimGiga:
 
     async def wifi_forget(self):
         return {"ok": True, "sim": True}
+
+    async def wifi_change(self, ssid, password):
+        self.wifi = ssid
+        return {"ok": True, "next": "trying", "sim": True}
 
     async def close(self):
         pass

@@ -6,6 +6,9 @@
 //   2. it stays dry for HOLD minutes           -> pump runs forward for PUMP seconds
 //   3. wait SOAK minutes; still dry?           -> water again (up to MAX_TRIES)
 //   4. still dry after MAX_TRIES               -> stop, blue LED flashes fast
+// and/or on a schedule: every N days it pumps one watering (the app sets the
+// pump time from a volume in mL). "Every N days" counts from the last automatic
+// watering and survives power cuts (it reads the time from the internet).
 //
 // Wi-Fi setup from a phone: with no Wi-Fi saved (or if it can't join the saved one
 // for about a minute) it makes its own network "Plant-Waterer-Setup" (password
@@ -53,7 +56,7 @@
 #define API_KEY "plants"
 #endif
 
-const char* FW = "giga-waterer/esp32-1.4";   // "giga-waterer" lets the app recognise it
+const char* FW = "giga-waterer/esp32-1.5";   // "giga-waterer" lets the app recognise it
 const char* HOSTNAME = "plantwaterer";        // http://plantwaterer.local
 const uint16_t OTA_PORT = 3232;               // Wi-Fi uploads (ArduinoOTA)
 
@@ -75,13 +78,16 @@ struct Config {
   int           speed    = 255;      // 0-255
   float         maxTemp  = 35.0;     // no automatic watering above this (deg C)
   int           maxTries = 3;        // waterings in a row before giving up
-  bool          autoOn   = true;     // automatic watering on/off
+  bool          autoOn   = true;     // automatic watering on/off (master switch)
+  // added in 1.5 (kept after the older fields, so settings saved by 1.4 still load)
+  unsigned long everyMin = 0;        // water every this many minutes (0 = no schedule)
+  bool          sensorOn = true;     // water when the soil sensor says dry
 } cfg;
 
 const int           HYST          = 15;      // soil must fall this far below DRY to count as wet again
 const unsigned long HOLD_GRACE_MS = 700;     // hand pumping stops this long after the last button message
 const unsigned long HOLD_MAX_MS   = 60000;   // longest single press
-const unsigned long RUN_MAX_MS    = 120000;  // longest timed run
+const unsigned long RUN_MAX_MS    = 900000;  // longest timed run: 15 min (a big watering with a slow pump)
 
 // ---- State ----
 enum State { WET, DRY_WAIT, WATERING, SOAK, LOCKOUT };
@@ -97,7 +103,7 @@ float temp = NAN, hum = NAN;
 unsigned long lastSoilRead = 0, lastDhtRead = 0, lastDhtOk = 0, lastIpPrint = 0;
 
 bool pumping = false;
-char pumpSrc = '-';            // 'A' auto, 'H' hold button, 'M' timed manual run
+char pumpSrc = '-';            // 'A' auto (soil dry), 'S' schedule, 'H' hold button, 'M' timed manual run
 int pumpDir = 1;
 unsigned long pumpStart = 0, pumpUntil = 0;
 int soilAtStart = 0;
@@ -193,6 +199,50 @@ void readSensors() {
   }
 }
 
+// ---------------------------------------------------------------- watering on a schedule
+// Times are in millis() since power-on, as signed 64-bit so "before power-on" works too.
+int64_t lastAutoMs = 0;          // when the last automatic watering started
+bool    lastAutoKnown = false;   // false while waiting for the internet time to place the saved one
+time_t  savedLastEpoch = 0;      // the same moment in real time, kept in flash across power cuts
+bool    ntpOn = false;
+
+bool clockOk() { return time(nullptr) > 1700000000; }   // the internet time has arrived
+
+void loadSchedule() {
+  prefs.begin("waterer", true);
+  savedLastEpoch = (time_t)prefs.getLong64("lastw", 0);
+  prefs.end();
+  if (savedLastEpoch == 0) lastAutoKnown = true;     // nothing saved: count from power-on
+}
+
+void markAutoWatering() {        // an automatic watering (soil dry, or the schedule) starts now
+  lastAutoMs = (int64_t)millis();
+  lastAutoKnown = true;
+  if (clockOk()) {
+    savedLastEpoch = time(nullptr);
+    prefs.begin("waterer", false);
+    prefs.putLong64("lastw", (int64_t)savedLastEpoch);
+    prefs.end();
+  }
+}
+
+void scheduleTick() {
+  if (lastAutoKnown) return;
+  if (clockOk()) {               // place the saved time on this power-on's timeline
+    lastAutoMs = (int64_t)millis() - (int64_t)(time(nullptr) - savedLastEpoch) * 1000;
+    lastAutoKnown = true;
+  } else if (millis() > 10UL * 60000) {
+    lastAutoMs = 0;              // no internet time after 10 minutes: count from power-on instead
+    lastAutoKnown = true;
+  }
+}
+
+int64_t scheduleLeftMs() {       // until the next scheduled watering; -1 = no schedule (or not known yet)
+  if (!cfg.everyMin || !lastAutoKnown) return -1;
+  int64_t left = lastAutoMs + (int64_t)cfg.everyMin * 60000 - (int64_t)millis();
+  return left < 0 ? 0 : left;
+}
+
 // ---------------------------------------------------------------- automatic watering
 void controlTick() {
   unsigned long now = millis();
@@ -200,24 +250,36 @@ void controlTick() {
   bool wet = soilAvg < cfg.dry - HYST;
   bool hot = !isnan(temp) && temp > cfg.maxTemp;
 
+  // the schedule: one watering every N days, whatever the sensor says (not while stopped for an empty bag)
+  if (cfg.autoOn && !hot && !pumping && state != WATERING && state != SOAK && state != LOCKOUT &&
+      scheduleLeftMs() == 0) {
+    startPump(1, cfg.speed, cfg.pumpMs, 'S');
+    markAutoWatering();
+    tries = 1;
+    state = WATERING;
+    return;
+  }
+
   switch (state) {
     case WET:
       if (dry) { state = DRY_WAIT; drySince = now; }
       break;
     case DRY_WAIT:
       if (wet) { state = WET; tries = 0; }
-      else if (cfg.autoOn && !hot && !pumping && now - drySince >= cfg.holdMs) {
+      else if (cfg.autoOn && cfg.sensorOn && !hot && !pumping && now - drySince >= cfg.holdMs) {
         startPump(1, cfg.speed, cfg.pumpMs, 'A');
+        markAutoWatering();
         tries = 1;
         state = WATERING;
       }
       break;
     case WATERING:
-      if (!pumping || pumpSrc != 'A') { state = SOAK; soakStart = now; }
+      if (!pumping || (pumpSrc != 'A' && pumpSrc != 'S')) { state = SOAK; soakStart = now; }
       break;
     case SOAK:
       if (now - soakStart >= cfg.soakMs) {
         if (!dry) { state = WET; tries = 0; }
+        else if (!cfg.sensorOn) { state = DRY_WAIT; drySince = now; }   // schedule only: no extra waterings
         else if (tries >= cfg.maxTries) state = LOCKOUT;
         else if (cfg.autoOn && !hot && !pumping) {
           startPump(1, cfg.speed, cfg.pumpMs, 'A');
@@ -243,14 +305,23 @@ void ledTick() {
 // A saved record wins (an empty name in it means "go to setup mode");
 // with no record at all, fall back to arduino_secrets.h.
 bool wifiSaved = false;                     // false: these came from arduino_secrets.h (saved once they work)
+bool wifiTrial = false;                     // trying a Wi-Fi the app just sent; the old one stays saved until it works
+String wifiFail;                            // the last Wi-Fi the app sent that didn't work (shown in the app)
 
 void loadWifiDetails() {
-  prefs.begin("waterer", true);
+  prefs.begin("waterer", false);
   bool have = prefs.getBool("set", false);
   wifiSaved = have;
   netSsid = have ? prefs.getString("ssid", "") : String(WIFI_SSID);
   netPass = have ? prefs.getString("pass", "") : String(WIFI_PASS);
   apiKey  = prefs.getString("key", API_KEY);
+  wifiFail = prefs.getString("tfail", "");
+  if (prefs.getBool("trial", false)) {      // the app sent a new Wi-Fi: try it once (a restart goes back)
+    prefs.putBool("trial", false);
+    netSsid = prefs.getString("tssid", "");
+    netPass = prefs.getString("tpass", "");
+    wifiTrial = netSsid.length() > 0;
+  }
   prefs.end();
   if (netSsid == "your-wifi-name") netSsid = "";
   if (apiKey.length() == 0) apiKey = API_KEY;
@@ -262,6 +333,21 @@ void saveWifiDetails(const String& ssid, const String& pass, const String& key) 
   prefs.putString("ssid", ssid);
   prefs.putString("pass", pass);
   prefs.putString("key", key);
+  prefs.end();
+}
+
+void saveWifiTrial(const String& ssid, const String& pass) {
+  prefs.begin("waterer", false);
+  prefs.putString("tssid", ssid);
+  prefs.putString("tpass", pass);
+  prefs.putBool("trial", true);
+  prefs.end();
+}
+
+void setWifiFail(const String& ssid) {
+  wifiFail = ssid;
+  prefs.begin("waterer", false);
+  prefs.putString("tfail", ssid);
   prefs.end();
 }
 
@@ -371,9 +457,15 @@ void wifiTick() {
       Serial.print(".local, address: ");
       Serial.println(WiFi.localIP());
     }
-    if (!wifiSaved) {                       // keep working Wi-Fi details from arduino_secrets.h, so an
-      saveWifiDetails(netSsid, netPass, apiKey);   // update from the app (which has none inside) keeps them
+    if (!wifiSaved || wifiTrial) {          // keep Wi-Fi details that work: from arduino_secrets.h (so an update
+      saveWifiDetails(netSsid, netPass, apiKey);   // from the app keeps them) or just sent by the app
+      if (wifiTrial) { Serial.println("The new Wi-Fi works: saved."); setWifiFail(""); }
       wifiSaved = true;
+      wifiTrial = false;
+    }
+    if (!ntpOn) {                           // the time of day, so the schedule survives power cuts
+      configTime(0, 0, "pool.ntp.org", "time.google.com");
+      ntpOn = true;
     }
     everConnected = true;
     lostSince = 0;
@@ -385,6 +477,11 @@ void wifiTick() {
     }
   } else {
     if (everConnected && !lostSince) lostSince = now;
+    if (wifiTrial && !everConnected && now - wifiStart > 40000) {   // the Wi-Fi the app sent didn't work
+      Serial.println("Couldn't join " + netSsid + ": going back to the Wi-Fi that worked.");
+      setWifiFail(netSsid);
+      restart();
+    }
     // never joined since power-on: wrong password or a new home -> setup after ~1 minute.
     // was working before: probably the router restarting -> wait 5 minutes first.
     if (!everConnected && now - wifiStart > 60000) startSetupMode();
@@ -446,8 +543,8 @@ String donePage(const String& ssid) {
   String h = PAGE_TOP;
   h += "<div class=ok><b>Saved.</b> The plant waterer is restarting and joining <b>" + htmlEsc(ssid) + "</b>.</div>"
        "<ol><li>Reconnect this phone or computer to your home Wi-Fi.</li>"
-       "<li>Open the <b>GIGA Waterer</b> app on your computer. It finds the waterer by itself within a minute "
-       "(or press <b>Settings &rarr; Find my GIGA</b>). On your Wi-Fi it is also "
+       "<li>Open the <b>Plant Waterer</b> app on your computer. It finds the waterer by itself within a minute "
+       "(or press <b>Setup &rarr; Find my plant waterer</b>). On your Wi-Fi it is also "
        "<b>http://" + String(HOSTNAME) + ".local</b></li></ol>"
        "<p class=hint>If the blue light starts blinking again after about a minute, the password was wrong: "
        "join <b>" + String(AP_NAME) + "</b> again and retry.</p></body></html>";
@@ -481,6 +578,10 @@ String statusJson() {
   s += ",\"last_seq\":" + String(evSeq);
   s += ",\"rssi\":" + String(WiFi.RSSI());
   s += ",\"wifi\":\"" + jsonEsc(netSsid) + "\"";
+  s += ",\"wifi_fail\":\"" + jsonEsc(wifiFail) + "\"";
+  s += ",\"clock\":" + String(clockOk() ? "true" : "false");
+  int64_t left = scheduleLeftMs();
+  s += ",\"next_ms\":" + String(left < 0 ? -1L : (long)(left > 2000000000LL ? 2000000000LL : left));
   s += ",\"cfg\":{";
   s += "\"dry\":" + String(cfg.dry);
   s += ",\"hold_ms\":" + String(cfg.holdMs);
@@ -490,6 +591,9 @@ String statusJson() {
   s += ",\"max_temp\":" + num(cfg.maxTemp, 1);
   s += ",\"max_tries\":" + String(cfg.maxTries);
   s += ",\"auto\":" + String(cfg.autoOn ? "true" : "false");
+  s += ",\"every_min\":" + String(cfg.everyMin);
+  s += ",\"sensor\":" + String(cfg.sensorOn ? "true" : "false");
+  s += ",\"run_max_ms\":" + String(RUN_MAX_MS);
   s += "}}";
   return s;
 }
@@ -515,7 +619,8 @@ String arg(const char* key) { return server.arg(key); }   // WebServer already d
 
 void loadConfig() {                        // the settings the app sent last, if any
   prefs.begin("waterer", true);
-  if (prefs.getBytesLength("cfg") == sizeof(cfg)) prefs.getBytes("cfg", &cfg, sizeof(cfg));
+  size_t n = prefs.getBytesLength("cfg");    // 1.4 saved a shorter record: load what's there, defaults for the rest
+  if (n >= offsetof(Config, everyMin) && n <= sizeof(cfg)) prefs.getBytes("cfg", &cfg, n);
   prefs.end();
 }
 
@@ -538,7 +643,13 @@ void applyConfig() {
   if ((v = arg("max_tries")) != "") cfg.maxTries = clampL(v.toInt(), 1, 10);
   if ((v = arg("auto")) != "") {
     cfg.autoOn = v == "1";
-    if (!cfg.autoOn && pumping && pumpSrc == 'A') stopPump();
+    if (!cfg.autoOn && pumping && (pumpSrc == 'A' || pumpSrc == 'S')) stopPump();
+  }
+  if ((v = arg("sensor")) != "")    cfg.sensorOn = v == "1";
+  if ((v = arg("every_min")) != "") {
+    long m = v.toInt();
+    cfg.everyMin = m <= 0 ? 0 : clampL(m, 60, 30L * 24 * 60);   // 1 hour to 30 days
+    if (cfg.everyMin && !before.everyMin) markAutoWatering();      // a new schedule: first watering one interval from now
   }
   if (memcmp(&before, &cfg, sizeof(cfg)) != 0) saveConfig();   // only when something changed (saves flash wear)
 }
@@ -657,11 +768,25 @@ void handleRequest() {
     drySince = millis();
     sendJson(200, statusJson());
   } else if (path == "/wifi") {           // /wifi?forget=1: wipe the saved Wi-Fi and restart into setup mode
+    String ssid = arg("ssid");             // /wifi?ssid=..&pass=..: try another Wi-Fi; back to this one if it fails
+    ssid.trim();
+    String pass = arg("pass");
     if (arg("forget") == "1") {
       saveWifiDetails("", "", apiKey);
       sendJson(200, "{\"ok\":true,\"next\":\"setup mode\"}");
       delay(500);
       restart();
+    } else if (ssid.length()) {
+      if (ssid.length() > 32) sendJson(400, "{\"error\":\"Wi-Fi names are at most 32 characters\"}");
+      else if (pass.length() > 63 || (pass.length() > 0 && pass.length() < 8))
+        sendJson(400, "{\"error\":\"Wi-Fi passwords are 8 to 63 characters\"}");
+      else {
+        saveWifiTrial(ssid, pass);
+        sendJson(200, "{\"ok\":true,\"next\":\"trying\",\"back_to\":\"" + jsonEsc(netSsid) + "\"}");
+        Serial.println("Trying the Wi-Fi " + ssid + " from the app");
+        delay(500);
+        restart();
+      }
     } else {
       sendJson(200, "{\"wifi\":\"" + jsonEsc(netSsid) + "\"}");
     }
@@ -682,6 +807,7 @@ void setup() {
   soilAvg = readSoil();
   loadWifiDetails();
   loadConfig();
+  loadSchedule();
   if (netSsid.length()) startWifi(); else startSetupMode();
   server.on("/update", HTTP_POST, handleUpdateDone, handleUpdateUpload);
   server.onNotFound(handleRequest);         // every other path goes through handleRequest()
@@ -691,6 +817,7 @@ void setup() {
 void loop() {
   readSensors();
   pumpTick();
+  scheduleTick();
   controlTick();
   server.handleClient();
   wifiTick();

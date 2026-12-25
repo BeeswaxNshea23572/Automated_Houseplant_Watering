@@ -20,6 +20,8 @@ import time
 
 import httpx
 
+from . import background as BG
+from . import health as H
 from . import hostwifi
 from . import model as M
 from .device import DeviceError, HttpDevice
@@ -45,9 +47,16 @@ DEFAULTS = {
     "dry_soil": 0,             # your recorded "this is dry" reading (0 = not recorded yet)
     "wet_soil": 0,             # your recorded "just watered" reading
     "auto_find": True,         # look for the board on the network when it isn't answering
+    "response_reminder_days": 7,  # remind you to record how the plant looks
+    "lookback_days": 14,       # the predictors for a response cover this many days before it
     "controller": {"dry": 640, "hold_min": 0.0, "pump_s": 30.0, "soak_min": 5.0, "speed": 255,
-                   "max_temp": 35.0, "max_tries": 3, "auto": True},
+                   "max_temp": 35.0, "max_tries": 3, "auto": True, "every_min": 0, "sensor": True},
+    # the planter: inside diameter and soil depth (cm) give the soil volume (L), or type the volume
+    "plant": {"name": "", "diameter_cm": 0.0, "height_cm": 0.0, "soil_l": 0.0},
+    # the watering plan: when ("sensor", "schedule", "both", "off"), how much (mL) and how often (days)
+    "plan": {"mode": "sensor", "water_ml": 0, "every_days": 7.0},
 }
+NESTED = ("controller", "plant", "plan")
 
 FIRMWARE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "firmware")
 
@@ -74,14 +83,31 @@ def fw_version(fw):
 GIGA_CAL, GIGA_DRY = {"air": 855, "water": 317, "wet_target": 470}, 640
 ESP32_CAL, ESP32_DRY = {"air": 640, "water": 0, "wet_target": 180}, 385
 
-LIMITS = {"dry": (100, 1023), "hold_min": (0, 7 * 24 * 60), "pump_s": (1, 120), "soak_min": (1, 360),
-          "speed": (60, 255), "max_temp": (5, 60), "max_tries": (1, 10)}
+LIMITS = {"dry": (100, 1023), "hold_min": (0, 7 * 24 * 60), "pump_s": (1, 900), "soak_min": (1, 360),
+          "speed": (60, 255), "max_temp": (5, 60), "max_tries": (1, 10), "every_min": (0, 30 * 24 * 60)}
 
 
-def device_params(ctrl):
-    return {"dry": int(ctrl["dry"]), "hold_ms": int(ctrl["hold_min"] * 60000), "pump_ms": int(ctrl["pump_s"] * 1000),
-            "soak_ms": int(ctrl["soak_min"] * 60000), "speed": int(ctrl["speed"]),
-            "max_temp": float(ctrl["max_temp"]), "max_tries": int(ctrl["max_tries"]), "auto": bool(ctrl["auto"])}
+def device_params(ctrl, have=None):
+    """What to send to the board. Boards before esp32-1.5 have no schedule (and a 120 s pump limit):
+    `have` is the board's own cfg, and settings it doesn't know are left out."""
+    p = {"dry": int(ctrl["dry"]), "hold_ms": int(ctrl["hold_min"] * 60000), "pump_ms": int(ctrl["pump_s"] * 1000),
+         "soak_ms": int(ctrl["soak_min"] * 60000), "speed": int(ctrl["speed"]),
+         "max_temp": float(ctrl["max_temp"]), "max_tries": int(ctrl["max_tries"]), "auto": bool(ctrl["auto"]),
+         "every_min": int(ctrl.get("every_min") or 0), "sensor": bool(ctrl.get("sensor", True))}
+    if have is not None:
+        if "every_min" not in have:
+            p.pop("every_min")
+            p.pop("sensor")
+        if p["pump_ms"] > int(have.get("run_max_ms", 120000)):
+            p["pump_ms"] = int(have.get("run_max_ms", 120000))
+    return p
+
+
+def caps(status):
+    """What the connected board can do."""
+    cfg = (status or {}).get("cfg") or {}
+    return {"schedule": "every_min" in cfg, "wifi_change": "wifi_fail" in (status or {}),
+            "run_max_s": int(cfg.get("run_max_ms", 120000)) / 1000}
 
 
 def same_cfg(want, have):
@@ -135,35 +161,59 @@ class Service:
         self.setup_fail = None     # why giving it the Wi-Fi didn't work, shown in the setup box
         self.auto_wifi = None      # {"prev", "home"} while the app has put this computer on Plant-Waterer-Setup
         self.wifi_backend = None if sim else hostwifi.backend()   # can the app switch this computer's Wi-Fi?
+        self.wifi_change = None    # a new Wi-Fi sent to a connected board: {"ssid", "back_to", "ts"}
+        self.wifi_note = None      # how that went, shown on the Setup tab
+        self.background_proc = False   # started at login (Setup -> Run in the background)
+        self.port = 8765
+        self.flow_run = None       # a flow calibration run in progress: {"ts", "speed"}
+        self.health_cache = None
 
     # ------------------------------------------------------------------ settings
     @property
     def settings(self):
         s = copy.deepcopy(DEFAULTS)
         stored = self.db.get_setting("settings", {}) or {}
-        ctrl = stored.pop("controller", {})
+        nested = {k: stored.pop(k, {}) or {} for k in NESTED}
         s.update(stored)
-        s["controller"].update(ctrl)
+        for k in NESTED:
+            s[k].update(nested[k])
         return s
 
     def save_settings(self, patch):
         cur = self.settings
         old_host, old_key = cur["device_host"], cur["api_key"]
         ctrl_patch = patch.pop("controller", None) or {}
+        plant_patch = patch.pop("plant", None) or {}
+        plan_patch = patch.pop("plan", None) or {}
         for k, v in patch.items():
-            if k in DEFAULTS and k != "controller":
+            if k in DEFAULTS and k not in NESTED:
                 cur[k] = type(DEFAULTS[k])(v) if not isinstance(DEFAULTS[k], bool) else bool(v)
         cur["retention_days"] = max(1, min(90, cur["retention_days"]))
+        cur["response_reminder_days"] = max(1, min(60, cur["response_reminder_days"]))
+        cur["lookback_days"] = max(3, min(60, cur["lookback_days"]))
         for k, v in ctrl_patch.items():
             if k in cur["controller"]:
-                if k == "auto":
+                if k in ("auto", "sensor"):
                     cur["controller"][k] = bool(v)
                 else:
                     lo, hi = LIMITS[k]
                     cur["controller"][k] = max(lo, min(hi, float(v)))
-        cur["controller"]["dry"] = int(cur["controller"]["dry"])
-        cur["controller"]["speed"] = int(cur["controller"]["speed"])
-        cur["controller"]["max_tries"] = int(cur["controller"]["max_tries"])
+        for k in ("dry", "speed", "max_tries", "every_min"):
+            cur["controller"][k] = int(cur["controller"][k])
+        for k, v in plant_patch.items():
+            if k == "name":
+                cur["plant"]["name"] = str(v)[:60]
+            elif k in cur["plant"]:
+                cur["plant"][k] = max(0.0, min(1000.0, float(v or 0)))
+        if ("diameter_cm" in plant_patch or "height_cm" in plant_patch) and "soil_l" not in plant_patch:
+            cur["plant"]["soil_l"] = round(H.cylinder_litres(cur["plant"]["diameter_cm"], cur["plant"]["height_cm"]), 2)
+        for k, v in plan_patch.items():
+            if k == "mode" and v in ("sensor", "schedule", "both", "off"):
+                cur["plan"]["mode"] = v
+            elif k == "water_ml":
+                cur["plan"]["water_ml"] = int(max(0, min(20000, float(v or 0))))
+            elif k == "every_days":
+                cur["plan"]["every_days"] = max(1 / 24, min(30.0, float(v or 7)))
         self.db.set_setting("settings", cur)
         if not self.sim and (cur["device_host"] != old_host or cur["api_key"] != old_key or
                              (self.device is None and cur["device_host"])):
@@ -191,7 +241,7 @@ class Service:
             return
         resp = (self.db.latest_model() or {}).get("response") or {}
         for w in runs:
-            if w["dir"] > 0 and w["dur_s"] >= 3:
+            if w["dir"] > 0 and w["dur_s"] >= 3 and self.into_pot(w):
                 before_rows = self.db.readings(w["ts_start"] - 900, w["ts_start"])
                 after_rows = self.db.readings(w["ts_end"] + window - 600, w["ts_end"] + window + 1)
                 before = [r["soil"] for r in before_rows if r["soil"] is not None]
@@ -245,6 +295,16 @@ class Service:
             log.info("plant waterer back online")
         self.connected, self.error, self.last_ok, self.fail_since = True, None, real_now, None
         self.setup_ap, self.wifi_sent, self.found_note, self.setup_fail = None, None, None, None
+        if self.wifi_change:                     # it restarted after we sent it a new Wi-Fi: did it work?
+            ch = self.wifi_change
+            if st.get("wifi") == ch["ssid"] and time.time() - ch["ts"] > 3:
+                self.wifi_note = {"ok": True, "text": f"The plant waterer is now on “{ch['ssid']}”."}
+                self.wifi_change = None
+            elif st.get("wifi_fail") == ch["ssid"]:
+                self.wifi_note = {"ok": False, "text": f"The plant waterer couldn't join “{ch['ssid']}”, so it went "
+                                                       f"back to “{st.get('wifi')}”. Check the password (and that it's "
+                                                       f"a 2.4 GHz network), then try again."}
+                self.wifi_change = None
         if self.auto_wifi is not None:           # connected again: don't leave this computer on the setup Wi-Fi
             await self.setup_leave()
         self.status = st
@@ -274,7 +334,7 @@ class Service:
                                      e["soil_before"])
 
         # keep the board's settings in step with the app's
-        want = device_params(s["controller"])
+        want = device_params(s["controller"], st.get("cfg", {}))
         if not same_cfg(want, st.get("cfg", {})):
             async with self.lock:
                 self.status = await self.device.config(**want)
@@ -293,6 +353,7 @@ class Service:
                        f"'Clear stop' in the app.", ref=f"{self.boot}:{st['last_seq']}")
 
         self.check_pump_effect(now)
+        self.check_reminder(now)
 
         if now - self.last_prune > 3600:
             self.db.prune(now - s["retention_days"] * 86400)
@@ -336,7 +397,7 @@ class Service:
                                f"again, it couldn't join: the password was probably wrong. Try the setup again.")
 
     def firmware_state(self):
-        """What the Settings card shows: the board's program, the one that came with the app, and whether to offer it."""
+        """What the Setup tab's program card shows: the board's program, the one that came with the app, and whether to offer it."""
         st = self.status or {}
         if not self.connected or self.sim or st.get("board") != "esp32":
             return None
@@ -346,7 +407,7 @@ class Service:
                 "can_update": bool(have and have >= (1, 4))}
 
     async def update_firmware(self):
-        """Settings -> 'Update the plant waterer': send the program that came with the app to the board over Wi-Fi.
+        """Setup -> 'Update the plant waterer': send the program that came with the app to the board over Wi-Fi.
         The laptop sends it (POST /update), so the laptop's firewall needn't let anything in."""
         st = self.status or {}
         if self.sim:
@@ -376,7 +437,7 @@ class Service:
                 raise ValueError(f"The update didn't go through ({e.__class__.__name__}): the old program keeps "
                                  f"running. Check the plant waterer is on, then try again.") from e
         if r.status_code == 403:
-            raise ValueError("The plant waterer refused the key: check the App key in Settings matches the board's.")
+            raise ValueError("The plant waterer refused the key: check the key under Setup → Connection matches the board's.")
         if r.status_code == 404:
             raise ValueError("This plant waterer's program is too old to update from the app. Once, plug it into this "
                              "computer by USB and run: bash setup-giga.sh --esp32 (build deck Step 13).")
@@ -474,7 +535,7 @@ class Service:
             self.found_note = None
         elif res["found"]:
             self.found_note = (f"Found a plant waterer at {res['found'][0]['host']} but it wants a different key: "
-                               f"type its key in Settings.")
+                               f"type its key under Setup → Connection.")
             if self.device is None:
                 self.error = self.found_note
 
@@ -550,11 +611,14 @@ class Service:
             return None
         return int(round(wet + 0.9 * (dry - wet)))
 
-    def hand_watered(self, note=""):
+    def hand_watered(self, note="", ml=None):
         """You watered by hand: log it so the model knows the soil got wetter without the pump."""
         now = self.clock.now()
         soil = self.status["soil"] if self.status else None
         self.db.add_watering(0.0, int(now * 1000) % 2_000_000_000, now, now, 0.0, 1, "U", soil)
+        if ml:
+            self.db.x("INSERT OR REPLACE INTO hand_ml(ts, ml) VALUES(?, ?)", (round(now, 3), float(ml)))
+        self.health_cache = None
         entries = self.db.get_setting("calib_log", []) or []
         entries.append({"ts": now, "point": "hand_watered", "value": soil, "note": note[:200]})
         self.db.set_setting("calib_log", entries[-200:])
@@ -569,7 +633,7 @@ class Service:
             self.alert("offline", "Can't reach the plant waterer",
                        f"No answer for {self.settings['offline_alert_min']} minutes ({err}). It keeps watering on its "
                        f"own, but nothing is being logged. Check it has power and Wi-Fi, and that the address in "
-                       f"Settings is right.", ref=f"offline:{int(self.fail_since)}")
+                       f"Setup → Connection is right.", ref=f"offline:{int(self.fail_since)}")
 
     # ------------------------------------------------------------------ model
     def refit(self):
@@ -579,7 +643,7 @@ class Service:
             now = self.clock.now()
             self.evaluate_adjustments(now)
             since = now - s["retention_days"] * 86400
-            snap = M.fit_all(self.db.readings(since), self.db.waterings(since), self.db.adjustments(), now)
+            snap = M.fit_all(self.db.readings(since), self.pot_waterings(since), self.db.adjustments(), now)
             self.db.add_model(now, snap)
             if s["auto_apply"]:
                 self.apply_recommendation(min_change=0.10)
@@ -632,6 +696,275 @@ class Service:
             if abs(pct) / 100 > max(min_change, 0.02):
                 done.append(self.adjust("frequency", pct, "model recommendation", source="model"))
         return done
+
+    # ------------------------------------------------------------------ plant, plan and responses
+    def flow(self):
+        return H.flow_fit(self.db.flows())
+
+    def plan_to_controller(self, plan=None, plant=None):
+        """The board's settings for a watering plan: pump time from the volume (needs the flow calibration),
+        the schedule in minutes, and whether the soil sensor triggers waterings."""
+        s = self.settings
+        plan = plan or s["plan"]
+        flow = self.flow()
+        ctrl = {}
+        mode = plan["mode"]
+        ctrl["auto"] = mode != "off"
+        ctrl["sensor"] = mode in ("sensor", "both")
+        ctrl["every_min"] = int(round(plan["every_days"] * 1440)) if mode in ("schedule", "both") else 0
+        if plan.get("water_ml") and flow:
+            ctrl["pump_s"] = max(1.0, min(900.0, round(plan["water_ml"] / flow["ml_per_s"], 1)))
+        return ctrl
+
+    def save_plan(self, plan):
+        if plan.get("mode") in ("schedule", "both") and self.connected and not caps(self.status)["schedule"]:
+            raise ValueError("This plant waterer's program can't water on a schedule yet: update it on the Setup tab "
+                             "(Plant waterer program), then choose this again.")
+        cur = self.save_settings({"plan": dict(plan)})
+        self.save_settings({"controller": self.plan_to_controller(cur["plan"])})
+        self.health_cache = None
+        return self.settings
+
+    def current_features(self, t_end=None):
+        s = self.settings
+        now = self.clock.now() if t_end is None else t_end
+        days = s["lookback_days"]
+        since = now - days * 86400 - 3600
+        hand = {round(r["ts"], 3): r["ml"] for r in self.db.q("SELECT ts, ml FROM hand_ml WHERE ts>=?", (since,))}
+        return H.features(self.db.readings(since, now + 1), self.pot_waterings(since), hand, self.flow(),
+                          s["plant"]["soil_l"], s["air"], s["water"], now, days)
+
+    def add_response(self, score, note=""):
+        score = float(score)
+        if not 1 <= score <= 5:
+            raise ValueError("The score is 1 (poor) to 5 (thriving).")
+        now = self.clock.now()
+        f = self.current_features(now)
+        rid = self.db.add_response(now, score, str(note or "")[:500], f)
+        self.health_cache = None
+        self.db.x("UPDATE alerts SET acked=1 WHERE kind='reminder'")
+        return {"id": rid, "ts": now, "features": f}
+
+    def delete_response(self, rid):
+        self.db.x("DELETE FROM responses WHERE id=?", (int(rid),))
+        self.health_cache = None
+        return {"ok": True}
+
+    def check_reminder(self, now):
+        s = self.settings
+        days = s["response_reminder_days"]
+        rs = self.db.q("SELECT MAX(ts) AS t FROM responses")
+        last = rs[0]["t"] if rs and rs[0]["t"] else self.db.get_setting("first_seen", None)
+        if last is None:
+            self.db.set_setting("first_seen", now)
+            return
+        if now - last >= days * 86400:
+            self.alert("reminder", "How's the plant looking?",
+                       f"It's been {days} days since the last record. Open the Plant tab and score it 1–5: the model "
+                       f"learns only from these.", ref=f"remind:{int(last)}")
+
+    def health(self):
+        """Everything the Model tab shows. Cached until something changes (fits take a moment)."""
+        s = self.settings
+        now = self.clock.now()
+        key = (len(self.db.responses()), round(now / 600), json.dumps(s["plan"]), s["plant"]["soil_l"],
+               len(self.db.flows()))
+        if self.health_cache and self.health_cache[0] == key:
+            return self.health_cache[1]
+        flow = self.flow()
+        responses = self.db.responses()
+        model = H.fit(responses, flow, s["plant"]["soil_l"])
+        now_f = self.current_features(now)
+        plan = dict(s["plan"])
+        recs = H.recommend(model, now_f, plan, flow, s["plant"]["soil_l"], responses, s["response_reminder_days"], now)
+        # water per day, for the chart under the health scores
+        days = {}
+        for w in self.pot_waterings(now - s["retention_days"] * 86400):
+            if w["dir"] > 0 and w["src"] in H.WATER_SRC and w["dur_s"] >= 1:
+                d = time.strftime("%Y-%m-%d", time.localtime(w["ts_start"]))
+                days[d] = days.get(d, 0.0) + (w["dur_s"] * flow["ml_per_s"] if flow else w["dur_s"])
+        out = {"model": {k: v for k, v in model.items() if k != "rows"}, "rows": model["rows"],
+               "now": now_f, "recs": recs, "plan": plan, "plant": s["plant"],
+               "defaults": H.default_plan(s["plant"]["soil_l"]), "flow": flow,
+               "water_days": [{"day": d, "amount": round(v, 1)} for d, v in sorted(days.items())],
+               "water_unit": "mL" if flow else "s",
+               "predictors": [{"key": k, "label": lab, "unit": u, "actionable": act}
+                              for k, lab, u, act, _ in H.PREDICTORS],
+               "scores": H.SCORES}
+        self.health_cache = (key, out)
+        return out
+
+    # ------------------------------------------------------------------ pump flow calibration
+    async def flow_start(self, direction=1):
+        """Run the pump until flow_stop(): for timing how long a measured amount takes."""
+        if self.device is None or not self.connected:
+            raise ValueError("Connect the plant waterer first.")
+        limit = min(600.0, caps(self.status)["run_max_s"])
+        st = await self.cmd("run", int(limit * 1000), direction)
+        self.flow_run = {"ts": time.time(), "speed": st.get("cfg", {}).get("speed"), "seq": st.get("last_seq", 0),
+                         "limit_s": limit, "clock": self.clock.now()}
+        return {"ok": True, "limit_s": limit}
+
+    async def flow_stop(self, ml=None):
+        """Stop the run; with ml, save how long it took as a calibration point."""
+        run, self.flow_run = self.flow_run, None
+        st = await self.cmd("stop")
+        if not run:
+            raise ValueError("No calibration run was going.")
+        secs = None
+        try:                                    # the board timed the run itself: use that
+            async with self.lock:
+                ev = await self.device.events(run["seq"])
+            runs = [e for e in ev["events"] if e["src"] == "M"]
+            if runs:
+                secs = runs[-1]["dur_ms"] / 1000
+        except DeviceError:
+            pass
+        if secs is None:
+            secs = time.time() - run["ts"]
+        if self.sim:
+            secs = secs / self.clock.speed
+        self.not_pot(run.get("clock", self.clock.now()) - 300, self.clock.now() + 5)   # into a jug (and the priming before)
+        out = {"secs": round(secs, 2)}
+        if ml:
+            out.update(self.flow_add(secs, ml, run.get("speed")))
+        return out
+
+    def flow_add(self, secs, ml, speed=None, jug_run=False):
+        secs, ml = float(secs), float(ml)
+        if not 0.5 <= secs <= 3600 or not 1 <= ml <= 20000:
+            raise ValueError("Give a time of 0.5 s or more and a volume of 1 mL or more.")
+        if jug_run:                              # a hold just now, caught in a jug: not a watering
+            now = self.clock.now()
+            self.not_pot(now - (secs + 60) * (self.clock.speed if self.sim else 1), now)
+        if speed is None:
+            speed = self.settings["controller"]["speed"]
+        fid = self.db.add_flow(self.clock.now(), secs, ml, int(speed))
+        self.save_settings({"controller": self.plan_to_controller()})   # pump time follows the new rate
+        self.health_cache = None
+        return {"id": fid, "flow": self.flow()}
+
+    # runs that went into a measuring jug, not the pot: left out of the alerts and the models
+    def not_pot(self, t0, t1):
+        spans = (self.db.get_setting("not_pot", []) or [])[-199:]
+        spans.append([t0, t1])
+        self.db.set_setting("not_pot", spans)
+        self.health_cache = None
+
+    def into_pot(self, w):
+        return not any(a <= w["ts_start"] <= b for a, b in (self.db.get_setting("not_pot", []) or []))
+
+    def pot_waterings(self, since=0.0):
+        spans = self.db.get_setting("not_pot", []) or []
+        return [w for w in self.db.waterings(since) if not any(a <= w["ts_start"] <= b for a, b in spans)]
+
+    def flow_delete(self, fid):
+        self.db.x("DELETE FROM flow_cal WHERE id=?", (int(fid),))
+        self.health_cache = None
+        return {"flow": self.flow()}
+
+    async def pump_volume(self, ml, direction=1):
+        flow = self.flow()
+        if not flow:
+            raise ValueError("Calibrate the pump first (Pump tab), so the app knows how long a volume takes.")
+        secs = H.ml_to_seconds(ml, flow)
+        limit = caps(self.status)["run_max_s"] if self.status else 120
+        if secs > limit:
+            raise ValueError(f"{ml:g} mL takes {secs / 60:.1f} minutes at this pump's rate; the longest run this "
+                             f"board allows is {limit / 60:.0f} minutes. Use a smaller volume, or update the board's "
+                             f"program (Setup tab) for longer runs.")
+        st = await self.cmd("run", int(secs * 1000), direction)
+        return {"ok": True, "secs": round(secs, 1), "status": st}
+
+    # ------------------------------------------------------------------ baselines (the Calibrate tab)
+    BASELINES = ("water", "dry_soil", "air", "wet_soil")
+
+    async def record_baseline(self, kind, seconds=10):
+        """Average the board's soil reading over a few seconds and save it as a baseline."""
+        if kind not in self.BASELINES:
+            raise ValueError("Unknown baseline.")
+        if self.device is None or not self.connected:
+            raise ValueError("The plant waterer isn't connected, so there's no reading to record.")
+        vals, temps, hums = [], [], []
+        seconds = max(3, min(30, int(seconds)))
+        for i in range(seconds):
+            async with self.lock:
+                st = await self.device.status()
+            if st.get("soil") is not None:
+                vals.append(float(st["soil"]))
+            if st.get("temp") is not None:
+                temps.append(st["temp"])
+            if st.get("hum") is not None:
+                hums.append(st["hum"])
+            if i < seconds - 1:
+                await asyncio.sleep(1)
+        if not vals:
+            raise ValueError("No soil readings came back.")
+        value = round(sum(vals) / len(vals), 1)
+        sd = round(float((sum((v - value) ** 2 for v in vals) / len(vals)) ** 0.5), 1)
+        temp = round(sum(temps) / len(temps), 1) if temps else None
+        hum = round(sum(hums) / len(hums), 1) if hums else None
+        now = self.clock.now()
+        self.db.add_baseline(now, kind, value, sd, len(vals), temp, hum)
+        patch = {"water": {"water": round(value)}, "air": {"air": round(value)},
+                 "dry_soil": {"dry_soil": round(value)}, "wet_soil": {"wet_soil": round(value), "wet_target": round(value)}}[kind]
+        self.save_settings(patch)
+        self.health_cache = None
+        return {"kind": kind, "value": value, "sd": sd, "n": len(vals), "temp": temp, "hum": hum, "ts": now,
+                "suggest": self.suggest_dry()}
+
+    def baselines_state(self):
+        rows = self.db.baselines()
+        latest = {}
+        for r in rows:
+            latest[r["kind"]] = r
+        return {"latest": latest, "history": rows[-60:], "suggest_dry": self.suggest_dry()}
+
+    # ------------------------------------------------------------------ Wi-Fi change on a connected board
+    async def change_wifi(self, ssid, password):
+        """Send a connected board a different Wi-Fi. It tries it and goes back to the old one if it can't join."""
+        ssid = (ssid or "").strip()
+        if not ssid or len(ssid) > 32:
+            raise ValueError("Type the Wi-Fi name (up to 32 characters).")
+        if len(password) > 63 or 0 < len(password) < 8:
+            raise ValueError("Wi-Fi passwords are 8 to 63 characters. Check it and try again.")
+        if self.setup_ap or (not self.connected and await probe_setup()):
+            return await self.send_wifi(ssid, password)      # it's in setup mode: the setup route
+        if not self.connected or self.device is None:
+            raise ValueError("The plant waterer isn't connected. If its blue light blinks slowly, click "
+                             "“Set up its Wi-Fi” instead.")
+        if not caps(self.status)["wifi_change"]:
+            raise ValueError("This plant waterer's program can't change Wi-Fi while connected: update it first "
+                             "(Plant waterer program, below), or use “Move it to a different Wi-Fi”.")
+        old = (self.status or {}).get("wifi")
+        async with self.lock:
+            res = await self.device.wifi_change(ssid, password)
+        self.wifi_change = {"ssid": ssid, "back_to": old, "ts": time.time()}
+        self.wifi_note = {"ok": None, "text": f"The plant waterer is restarting to try “{ssid}”. If it can't join "
+                                              f"within about 40 seconds it goes back to “{old}” by itself."}
+        return {"ok": True, **res}
+
+    def wifi_networks(self):
+        """Networks this computer can see (Linux), to fill in the Wi-Fi name."""
+        if self.sim:
+            return {"networks": [{"ssid": "simulated-2G", "band": "2.4"}, {"ssid": "simulated-5G", "band": "5"}]}
+        return {"networks": hostwifi.visible_networks()}
+
+    # ------------------------------------------------------------------ background
+    def background_state(self):
+        st = BG.status()
+        st["this_is_background"] = self.background_proc
+        return st
+
+    def set_background(self, on):
+        if self.sim:
+            raise ValueError("Not in simulator mode.")
+        if on:
+            st = BG.enable(self.port)
+        else:
+            st = BG.disable()
+        st["this_is_background"] = self.background_proc
+        return st
 
     # ------------------------------------------------------------------ pump commands
     async def cmd(self, name, *args):

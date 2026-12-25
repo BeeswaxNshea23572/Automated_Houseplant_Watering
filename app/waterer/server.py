@@ -5,6 +5,7 @@ import contextlib
 import csv
 import io
 import os
+import signal
 import time
 
 import plotly
@@ -14,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import model as M
 from .device import DeviceError
+from .service import caps
 
 HERE = os.path.dirname(__file__)
 PLOTLY_JS = os.path.join(os.path.dirname(plotly.__file__), "package_data", "plotly.min.js")
@@ -67,6 +69,11 @@ def create_app(service):
             "auto_wifi": {"available": bool(service.wifi_backend), "active": service.auto_wifi is not None,
                           "home": (service.auto_wifi or {}).get("home")},
             "board": (service.status or {}).get("board", "giga") if service.connected and not service.sim else None,
+            "caps": caps(service.status) if service.connected else None,
+            "wifi_note": service.wifi_note, "wifi_changing": service.wifi_change is not None,
+            "plan": s["plan"], "plant": s["plant"], "flow": service.flow(), "flow_run": service.flow_run,
+            "last_response": (service.db.q("SELECT ts, score FROM responses ORDER BY ts DESC LIMIT 1") or [None])[0],
+            "reminder_days": s["response_reminder_days"], "background_proc": service.background_proc,
             "rec": service.recommendation(), "recent": recent,
             "last_watering": ws[-1] if ws else None,
             "alerts": service.db.alerts(),
@@ -120,8 +127,65 @@ def create_app(service):
 
     @app.post("/api/pump/run")
     async def pump_run(body: dict = Body(...)):
-        secs = max(0.5, min(120.0, float(body.get("seconds", 5))))
+        limit = caps(service.status)["run_max_s"] if service.status else 120
+        secs = max(0.5, min(limit, float(body.get("seconds", 5))))
         return await service.cmd("run", int(secs * 1000), int(body.get("dir", 1)))
+
+    @app.post("/api/pump/volume")
+    async def pump_volume(body: dict = Body(...)):
+        return await service.pump_volume(float(body.get("ml", 0)), int(body.get("dir", 1)))
+
+    # ------------------------------------------------------------------ pump flow calibration
+    @app.get("/api/flow")
+    async def flow():
+        return {"points": service.db.flows(), "flow": service.flow(), "run": service.flow_run,
+                "speed": service.settings["controller"]["speed"]}
+
+    @app.post("/api/flow/start")
+    async def flow_start(body: dict = Body(default={})):
+        return await service.flow_start(int(body.get("dir", 1)))
+
+    @app.post("/api/flow/stop")
+    async def flow_stop(body: dict = Body(default={})):
+        ml = body.get("ml")
+        return await service.flow_stop(float(ml) if ml else None)
+
+    @app.post("/api/flow/add")
+    async def flow_add(body: dict = Body(...)):
+        return service.flow_add(float(body.get("secs", 0)), float(body.get("ml", 0)), jug_run=bool(body.get("jug_run")))
+
+    @app.delete("/api/flow/{fid}")
+    async def flow_delete(fid: int):
+        return service.flow_delete(fid)
+
+    # ------------------------------------------------------------------ plant, plan, responses, health model
+    @app.post("/api/plant")
+    async def plant(body: dict = Body(...)):
+        s = service.save_settings({"plant": dict(body)})
+        service.health_cache = None
+        from . import health as H
+        return {"plant": s["plant"], "defaults": H.default_plan(s["plant"]["soil_l"])}
+
+    @app.post("/api/plan")
+    async def plan(body: dict = Body(...)):
+        s = service.save_plan(dict(body))
+        return {"plan": s["plan"], "controller": s["controller"]}
+
+    @app.get("/api/responses")
+    async def responses():
+        return {"responses": service.db.responses()}
+
+    @app.post("/api/response")
+    async def add_response(body: dict = Body(...)):
+        return await asyncio.to_thread(service.add_response, body.get("score"), str(body.get("note", "")))
+
+    @app.delete("/api/response/{rid}")
+    async def delete_response(rid: int):
+        return service.delete_response(rid)
+
+    @app.get("/api/health")
+    async def health():
+        return await asyncio.to_thread(service.health)
 
     @app.post("/api/reset")
     async def reset():
@@ -138,13 +202,48 @@ def create_app(service):
 
     @app.post("/api/watered")
     async def watered(body: dict = Body(default={})):
-        return service.hand_watered(str(body.get("note", "")))
+        ml = body.get("ml")
+        return service.hand_watered(str(body.get("note", "")), float(ml) if ml else None)
+
+    @app.get("/api/baselines")
+    async def baselines():
+        return service.baselines_state()
+
+    @app.post("/api/baseline")
+    async def baseline(body: dict = Body(...)):
+        return await service.record_baseline(str(body.get("kind")), int(body.get("seconds", 10)))
 
     @app.get("/api/sensors")
     async def sensors():
         """A fresh reading straight from the board, for the sensor test table."""
         st = await service.cmd("status")
         return {"ts": time.time(), "status": st, "calib": {"air": service.settings["air"], "water": service.settings["water"]}}
+
+    @app.get("/api/wifi/networks")
+    async def wifi_networks():
+        return await asyncio.to_thread(service.wifi_networks)
+
+    @app.post("/api/wifi/change")
+    async def wifi_change(body: dict = Body(...)):
+        """New Wi-Fi details: to a connected board (it falls back if they're wrong) or one in setup mode."""
+        return await service.change_wifi(str(body.get("ssid", "")), str(body.get("password", "")))
+
+    # ------------------------------------------------------------------ running in the background
+    @app.get("/api/background")
+    async def background():
+        return await asyncio.to_thread(service.background_state)
+
+    @app.post("/api/background")
+    async def set_background(body: dict = Body(...)):
+        return await asyncio.to_thread(service.set_background, bool(body.get("on")))
+
+    @app.post("/api/background/handover")
+    async def handover():
+        """This copy (started in a terminal) stops; the background copy takes over within seconds."""
+        if service.background_proc:
+            raise ValueError("This is already the background copy.")
+        asyncio.get_running_loop().call_later(0.8, os.kill, os.getpid(), signal.SIGINT)
+        return {"ok": True}
 
     @app.post("/api/wifi/forget")
     async def wifi_forget():

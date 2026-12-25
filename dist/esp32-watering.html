@@ -502,7 +502,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <li>Your calibration and history stay in the app between uploads.</li>
 </ol></div>
 </div>
-<div class="why mt"><h3>After this, updates come from the app</h3><p class="ctext">This upload adds updating over Wi-Fi. Once it runs on the 12 V adapter alone (Step 14), new versions go from the app: Settings → <b>Update the plant waterer</b>. No cable, no moving the VIN wire, lid closed, no firewall changes on Linux or Mac. The pump stops while it updates; a failed update leaves the old program running.</p></div>
+<div class="why mt"><h3>After this, updates come from the app</h3><p class="ctext">This upload adds updating over Wi-Fi. Once it runs on the 12 V adapter alone (Step 14), new versions go from the app: Setup tab → <b>Update the plant waterer</b>. No cable, no moving the VIN wire, lid closed, no firewall changes on Linux or Mac. The pump stops while it updates; a failed update leaves the old program running.</p></div>
 <p class="note" style="margin-top:16px"><b>Stuck on “Connecting…”?</b> Hold the <b>BOOT</b> button until the upload starts. <b>No port shows up?</b> Try another cable: many are charge-only.</p>
 <aside>Why park VIN: USB powers the ESP32, so the L298N’s 5 V must not reach VIN too; with the black on GND the adapter can still run the pump. Move the VIN wire only with the adapter out. Arduino IDE instead: install esp32 by Espressif Systems and the Adafruit DHT sensor library, open sketches/plant_watering_esp32, board ESP32 Dev Module, Upload. Tools → Serial Monitor at 115200 shows its messages; close it before the script uploads.</aside>
 </section>
@@ -527,7 +527,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <p class="note"><b>Resets when the pump starts?</b> The blue LED starts its slow blink again each time. See Step 18.</p>
 </div>
 </div>
-<aside>This is how it runs for good: the 12 V adapter alone, and the app finds it over Wi-Fi. New versions from now on: the app’s Settings → Update the plant waterer, no cable. ESP32 dark on the adapter? The VIN wire is still in 3e.</aside>
+<aside>This is how it runs for good: the 12 V adapter alone, and the app finds it over Wi-Fi. New versions from now on: the app’s Setup tab → Update the plant waterer, no cable. ESP32 dark on the adapter? The VIN wire is still in 3e.</aside>
 </section>
 <section id="wifi">
 <div class="prog"></div><div class="progbar" style="width:1387px"></div>
@@ -537,7 +537,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <div class="grow stack">
 <ol class="steps">
 <li>The blue LED <b>blinks slowly</b>: it’s waiting for Wi-Fi. <b>LED off?</b> It already knows your Wi-Fi: skip to Step 16.</li>
-<li>Open the app (<span class="tt">bash run.sh</span> in the <span class="tt">app</span> folder) and click <b>Set up its Wi-Fi</b>. The laptop joins the board’s own Wi-Fi for a minute; its internet pauses.</li>
+<li>Open the app (<span class="tt">bash run.sh</span> in the <span class="tt">app</span> folder) and click <b>Set up its Wi-Fi</b> (it opens on the <b>Setup</b> tab while the board isn’t connected). The laptop joins the board’s own Wi-Fi for a minute; its internet pauses.</li>
 <li>Pick your home Wi-Fi, the one ending in <b>2G</b>, not 5G. Type the password your laptop already uses for it, not a new one.</li>
 <li>Click <b>Connect the plant waterer</b>. The laptop switches back by itself; within a minute the app shows readings and the LED goes off.</li>
 <li>No laptop? On a phone, join <b>Plant-Waterer-Setup</b> (password <b>plantsetup</b>), turn off mobile data and open <b>192.168.4.1</b>.</li>
@@ -562,19 +562,16 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <p class="eyebrow">Step 16 of 18 · Test · in the app</p>
 <h2>Test the sensors and pump, then calibrate</h2>
 <div class="cols3" style="gap:36px;margin-top:24px">
-<div class="card rise" style="--i:0"><h3>1 · Open the app</h3>
-<p class="ctext">Start the app (Step 12): <span class="tt">./run.sh</span> in the <span class="tt">app</span> folder, or <b>Plant Waterer.command</b> on a Mac. It finds <b>plantwaterer.local</b> by itself; if not, press <b>Look for it now</b> on the Connect card.</p></div>
-<div class="card rise" style="--i:1"><h3>2 · Sensor test</h3>
-<p class="ctext">Press <b>Start test</b>. Note the soil reading with the sensor <b>in air</b>, then <b>in a glass of water</b> (probe end in, the top where the cable comes out kept dry). Expect about <b>640</b> and <b>0</b> (the app starts with these); type yours into Settings → In air / In water. A 0 in water is normal. The DHT22 is factory-calibrated: just check it looks sensible.</p></div>
-<div class="card rise" style="--i:2"><h3>3 · Pump</h3>
-<p class="ctext">Put the tube in a cup. Press and hold <b>Hold to pump</b>: water should flow while you hold and stop when you let go. Runs backwards? Swap the pump wires (Step 8).</p></div>
+<div class="card rise" style="--i:0"><h3>1 · Sensor test</h3>
+<p class="ctext">Start the app (Step 12). It finds <b>plantwaterer.local</b> by itself (if not: <b>Setup</b> tab → <b>Look for it now</b>). On the <b>Calibrate</b> tab, scroll to <b>Sensor test</b> → <b>Start test</b>: one row a second. Soil in air about <b>640</b>, in water about <b>0</b> (normal). The DHT22 is factory-calibrated: just check it looks sensible.</p></div>
+<div class="card rise" style="--i:1"><h3>2 · Pump</h3>
+<p class="ctext"><b>Pump</b> tab, tube in a cup. Hold <b>Hold: forward</b>: water flows while you hold, stops when you let go. <b>Hold: backward</b> pulls it back. Wrong way round? Swap the pump wires (Step 8). Then <b>Flow calibration</b>: fill a measuring jug to 100 mL, so you can water by the mL.</p></div>
+<div class="card rise" style="--i:2"><h3>3 · Calibrate, 4 steps</h3>
+<p class="ctext"><b>Calibrate</b> tab, top. Each <b>Record</b> averages 10 s. <b>1</b> In water (up to the line) · <b>2</b> Dry soil · <b>3</b> Clean and dry, in air · <b>4</b> Watered soil: water it, wait the 1-minute countdown, record. Then <b>Use it</b> for the suggested Dry at.</p></div>
 </div>
-<p class="note mt"><b>Why calibrate:</b> the sensor reports a number, not “wet” or “dry”. In-air and in-water readings set the ends of the scale for <b>your</b> sensor; the dry and wet baselines in <b>your</b> pot tell it when to water.</p>
-<div class="cols2 mt" style="gap:36px">
-<p class="note"><b>Dry baseline:</b> sensor in the pot while the soil is dry → <b>Soil is dry now: record dry baseline</b>.</p>
-<p class="note"><b>Wet baseline:</b> water by hand, press <b>I just watered by hand</b>, wait the 1-minute countdown, then <b>Record wet reading</b>.</p>
-</div>
-<aside>The ESP32’s readings are scaled to the same 0–1023 range as the GIGA’s, but every sensor and board differs a little, so always calibrate with the board that will do the watering. The app then suggests a DRY number from your two baselines: press Use it.</aside>
+<p class="note mt"><b>Why calibrate:</b> the sensor reports a number, not “wet” or “dry”. In water and in air set the ends of the scale for <b>your</b> sensor; dry and watered soil in <b>your</b> pot tell it when to water. The temperature and humidity are saved with each reading.</p>
+<p class="note mt"><b>Then the Plant tab:</b> type the planter’s inside diameter and soil depth (cm) for its volume, choose when to water (soil sensor, every few days, or both) and how much. Score the plant 1–5 once or twice a week: the <b>Model</b> tab learns what keeps it healthy.</p>
+<aside>The ESP32’s readings are scaled to the same 0–1023 range as the GIGA’s, but every sensor and board differs a little, so always calibrate with the board that will do the watering. Watering on a schedule needs the plant waterer program esp32-1.5: the app offers the update on the Setup tab.</aside>
 </section>
 <section id="gift" class="alt">
 <div class="prog"></div><div class="progbar" style="width:1572px"></div>
@@ -612,9 +609,9 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <tr><td>ESP32 dark on the adapter</td><td>Red VIN wire still parked in <b>3e</b>? Adapter out, move it back to <b>8e</b>, plug in again.</td></tr>
 <tr><td>Pump doesn’t run</td><td>12 V adapter plugged in? ENA cap on? IN1 on D25, IN2 on D26? Pump wires tight in OUT1/OUT2? On USB: is the black still on GND (Step 13)?</td></tr>
 <tr><td>ESP32 restarts when the pump starts</td><td>Add a 12 V → 5 V buck converter for VIN, or check the GND wire between L298N and ESP32.</td></tr>
-<tr><td>Update over Wi-Fi fails</td><td>Board connected in the app? Check the key in Settings. The app says the board’s program is too old: one USB upload first (Step 13).</td></tr>
+<tr><td>Update over Wi-Fi fails</td><td>Board connected in the app? Check the key on the Setup tab. The app says the board’s program is too old: one USB upload first (Step 13).</td></tr>
 <tr><td>Setup page doesn’t open</td><td>Go to <b>192.168.4.1</b> by hand. Turn off mobile data while setting up.</td></tr>
-<tr><td>App can’t find it</td><td>Laptop on the same Wi-Fi? Settings → <b>Find my plant waterer</b>. On a Mac, allow Local Network access when asked. LED blinking slowly means it needs Wi-Fi setup again.</td></tr>
+<tr><td>App can’t find it</td><td>Laptop on the same Wi-Fi? Setup tab → <b>Find my plant waterer</b>. On a Mac, allow Local Network access when asked. LED blinking slowly means it needs Wi-Fi setup again.</td></tr>
 </table>
 <aside>Change one thing at a time and test again. Most problems are a jumper not pushed fully in, or a wire one pin over from where it should be: compare against the checklist in Step 11.</aside>
 </section>

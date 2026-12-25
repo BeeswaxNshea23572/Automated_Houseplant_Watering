@@ -1,4 +1,4 @@
-// Plant Waterer dashboard (ESP32 or GIGA)
+// Plant Waterer app (ESP32 or GIGA): one page, six tabs
 "use strict";
 
 const $ = (id) => document.getElementById(id);
@@ -87,65 +87,6 @@ function updatePlant(s, c, ctrl, alerts) {
   $("meterWet").style.left = clamp01(wetP / 100) * 100 + "%";
 }
 
-// ------------------------------------------------------------------ live
-async function refreshLive() {
-  let j;
-  try { j = await api("/api/live"); } catch (e) { $("conn").textContent = "app not responding"; $("conn").className = "pill bad"; return; }
-  LIVE = j;
-  renderSetup(j);
-  renderBaselines(j.calib, j.controller);
-  $("simBadge").hidden = !j.sim;
-  const conn = $("conn");
-  conn.textContent = j.connected ? (j.sim ? "Simulator running" : `${j.board === "esp32" ? "ESP32" : "GIGA"} connected`) : (j.error || "not connected");
-  conn.className = "pill " + (j.connected ? "ok" : "bad");
-  conn.title = j.error || "";
-
-  const s = j.status, c = j.calib, ctrl = j.controller;
-  if (s) {
-    $("tSoil").textContent = fmt(soilPct(s.soil, c)) + " %";
-    $("tSoilSub").textContent = `reading ${fmt(s.soil)} · dry at ${ctrl.dry}`;
-    updatePlant(s, c, ctrl, j.alerts || []);
-    const q = s.rssi == null ? null : s.rssi > -60 ? "strong" : s.rssi > -70 ? "good" : s.rssi > -80 ? "weak" : "poor";
-    $("tSig").textContent = q ? q[0].toUpperCase() + q.slice(1) : "–";
-    $("tSigSub").textContent = s.rssi == null ? "" : `${s.rssi} dBm`;
-    $("tTemp").textContent = fmt(s.temp, 1) + " °C";
-    $("tHum").textContent = fmt(s.hum, 0) + " %";
-    const names = { wet: "Moist", dry_wait: "Dry, waiting", watering: "Watering", soak: "Soaking in", lockout: "Stopped" };
-    $("tState").textContent = s.pumping ? (s.pump_dir < 0 ? "Pumping back" : "Pumping") : (names[s.state] || s.state);
-    $("tStateSub").textContent = s.state === "lockout" ? "still dry after max tries" :
-      s.state === "dry_wait" ? `dry for ${dur(s.dry_for_ms / 3600000)} of ${dur(ctrl.hold_min / 60)}` :
-      ctrl.auto ? "automatic watering on" : "automatic watering OFF";
-  }
-  const r = j.rec || {};
-  $("tNext").textContent = !ctrl.auto ? "off" : r.next_water_h == null ? "–" : "in " + dur(r.next_water_h);
-  $("tNextSub").textContent = r.rate_now != null ? `drying ${fmt(r.rate_now, 1)} /h now` : "needs the model";
-  if (j.last_watering) {
-    const w = j.last_watering;
-    $("tLast").textContent = fmtTime(w.ts_end);
-    $("tLastSub").textContent = w.src === "U" ? "watered by hand" :
-      `${fmt(w.dur_s)} s ${w.dir < 0 ? "reverse" : ""} · ${SRC[w.src] || w.src}`;
-  }
-  const hold = $("hold");
-  if (!holding) hold.classList.toggle("on", !!(s && s.pumping && s.pump_src === "H"));
-
-  renderAlerts(j.alerts || []);
-  fillCtrlOnce(ctrl);
-  liveChart(j);
-}
-
-function liveChart(j) {
-  const rec = j.recent || [];
-  if (!rec.length) return empty("liveChart", "Waiting for readings…");
-  const x = rec.map((r) => toDate(r.ts));
-  plot("liveChart", [
-    { x, y: rec.map((r) => r.soil), name: "soil reading", line: { color: css("--s1"), width: 2 } },
-    { x, y: rec.map((r) => r.temp), name: "temp °C", yaxis: "y2", line: { color: css("--s2"), width: 1.5 } },
-    { x, y: rec.map((r) => r.hum), name: "humidity %", yaxis: "y2", line: { color: css("--s3"), width: 1.5 } },
-  ], { margin: { l: 52, r: 52, t: 10, b: 30 }, showlegend: true, legend: { orientation: "h", y: 1.15 },
-    yaxis: { title: "soil", autorange: "reversed", gridcolor: css("--grid") },
-    yaxis2: { overlaying: "y", side: "right", title: "°C / %", showgrid: false } });
-}
-
 function renderAlerts(alerts) {
   const box = $("alerts");
   box.hidden = !alerts.length;
@@ -168,62 +109,6 @@ function renderAlerts(alerts) {
   }
 }
 let booted = false;
-
-// ------------------------------------------------------------------ pump controls
-let holding = false, holdTimer = null;
-const dirValue = () => Number(document.querySelector("input[name=dir]:checked").value);
-
-async function holdTick() {
-  try { await api("/api/pump/hold", { dir: dirValue() }); msg($("pumpMsg"), dirValue() < 0 ? "Pumping in reverse…" : "Pumping…"); }
-  catch (e) { msg($("pumpMsg"), e.message, true); stopHold(); }
-}
-function startHold() {
-  if (holding) return;
-  holding = true;
-  $("hold").classList.add("on");
-  $("holdText").textContent = "Pumping… let go to stop";
-  holdTick();
-  holdTimer = setInterval(holdTick, 250);
-}
-async function stopHold() {
-  if (!holding) return;
-  holding = false;
-  clearInterval(holdTimer);
-  $("hold").classList.remove("on");
-  $("holdText").textContent = "Hold to pump";
-  try { await api("/api/pump/stop", {}); msg($("pumpMsg"), "Stopped."); } catch (e) { msg($("pumpMsg"), e.message, true); }
-}
-function setupPump() {
-  const b = $("hold");
-  b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); startHold(); });
-  for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, stopHold);
-  b.addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); startHold(); } });
-  b.addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") stopHold(); });
-  b.addEventListener("blur", stopHold);
-  window.addEventListener("blur", stopHold);
-  document.addEventListener("visibilitychange", () => { if (document.hidden) stopHold(); });
-
-  $("run").onclick = async () => {
-    try { await api("/api/pump/run", { seconds: Number($("runSecs").value), dir: dirValue() }); msg($("pumpMsg"), `Running ${$("runSecs").value} s ${dirValue() < 0 ? "in reverse" : ""}…`); }
-    catch (e) { msg($("pumpMsg"), e.message, true); }
-  };
-  $("stop").onclick = async () => { try { await api("/api/pump/stop", {}); msg($("pumpMsg"), "Stopped."); } catch (e) { msg($("pumpMsg"), e.message, true); } };
-  $("reset").onclick = async () => { try { await api("/api/reset", {}); msg($("pumpMsg"), "Cleared. Automatic watering will try again."); } catch (e) { msg($("pumpMsg"), e.message, true); } };
-}
-
-// ------------------------------------------------------------------ watering settings
-let ctrlFilled = false;
-function fillCtrl(c) {
-  $("cDry").value = c.dry; $("cHold").value = c.hold_min; $("cPump").value = c.pump_s; $("cSoak").value = c.soak_min;
-  $("cTemp").value = c.max_temp; $("cTries").value = c.max_tries; $("cSpeed").value = c.speed; $("cAuto").checked = c.auto;
-}
-function fillCtrlOnce(c) { if (!ctrlFilled) { fillCtrl(c); ctrlFilled = true; } }
-async function saveCtrl() {
-  const controller = { dry: +$("cDry").value, hold_min: +$("cHold").value, pump_s: +$("cPump").value, soak_min: +$("cSoak").value,
-    max_temp: +$("cTemp").value, max_tries: +$("cTries").value, speed: +$("cSpeed").value, auto: $("cAuto").checked };
-  try { const j = await api("/api/settings", { controller }); fillCtrl(j.settings.controller); msg($("ctrlMsg"), "Saved; sent to the plant waterer."); }
-  catch (e) { msg($("ctrlMsg"), e.message, true); }
-}
 
 // ------------------------------------------------------------------ feedback
 async function applyFeedback() {
@@ -258,7 +143,7 @@ async function refreshAdjustments() {
   const tb = document.querySelector("#adjTable tbody");
   tb.innerHTML = "";
   if (!j.adjustments.length) {
-    tb.innerHTML = `<tr><td colspan="6" class="hint">No changes yet. Use "How's the plant doing?" above.</td></tr>`;
+    tb.innerHTML = `<tr><td colspan="6" class="hint">No changes yet. Use the form above.</td></tr>`;
     return;
   }
   for (const a of j.adjustments) {
@@ -278,40 +163,6 @@ async function refreshAdjustments() {
   }
 }
 
-// ------------------------------------------------------------------ history
-async function refreshHistory() {
-  const j = await api(`/api/history?hours=${histHours}`);
-  if (!j.readings.length) return empty("histChart", "No readings saved yet.");
-  const R = j.readings, x = R.map((r) => toDate(r.ts));
-  const pct = (v) => soilPct(v, j.calib);
-  const shapes = [], annotations = [];
-  const fwd = j.waterings.filter((w) => w.dir > 0), rev = j.waterings.filter((w) => w.dir < 0);
-  const data = [
-    { x, y: R.map((r) => pct(r.soil)), name: "soil moisture %", line: { color: css("--s1"), width: 2 } },
-    { x, y: R.map((r) => r.temp), name: "temp °C", yaxis: "y2", line: { color: css("--s2"), width: 1.2 } },
-    { x, y: R.map((r) => r.hum), name: "humidity %", yaxis: "y2", line: { color: css("--s3"), width: 1.2 } },
-    { x: fwd.map((w) => toDate(w.ts_end)), y: fwd.map(() => 100), mode: "markers", name: "watering",
-      marker: { symbol: fwd.map((w) => (w.src === "U" ? "circle" : "triangle-down")), size: 10, color: css("--s1") },
-      text: fwd.map((w) => (w.src === "U" ? "watered by hand" : `${fmt(w.dur_s)} s, ${SRC[w.src] || w.src}`)), hoverinfo: "text+x" },
-  ];
-  if (rev.length) data.push({ x: rev.map((w) => toDate(w.ts_end)), y: rev.map(() => 96), mode: "markers", name: "reverse",
-    marker: { symbol: "triangle-up", size: 9, color: css("--s4") } });
-  for (const a of j.adjustments) {
-    shapes.push({ type: "line", x0: toDate(a.ts), x1: toDate(a.ts), yref: "paper", y0: 0, y1: 1, line: { color: css("--s4"), dash: "dot", width: 1 } });
-    annotations.push({ x: toDate(a.ts), yref: "paper", y: 1.02, text: `${a.kind} ${a.pct > 0 ? "+" : ""}${Math.round(a.pct)}%`, showarrow: false, font: { size: 10, color: css("--s4") } });
-  }
-  if (j.dry_soil) {
-    shapes.push({ type: "line", xref: "paper", x0: 0, x1: 1, y0: pct(j.dry_soil), y1: pct(j.dry_soil), line: { color: css("--s2"), dash: "dot", width: 1 } });
-    annotations.push({ xref: "paper", x: 1, y: pct(j.dry_soil), text: "your dry baseline", showarrow: false, yshift: -9, xanchor: "right", font: { size: 10, color: css("--s2") } });
-  }
-  shapes.push({ type: "line", xref: "paper", x0: 0, x1: 1, y0: pct(j.dry), y1: pct(j.dry), line: { color: css("--danger"), dash: "dash", width: 1 } });
-  annotations.push({ xref: "paper", x: 0, y: pct(j.dry), text: "dry threshold", showarrow: false, yshift: 9, xanchor: "left", font: { size: 10, color: css("--danger") } });
-  shapes.push({ type: "line", xref: "paper", x0: 0, x1: 1, y0: pct(j.wet_target), y1: pct(j.wet_target), line: { color: css("--s1"), dash: "dot", width: 1 } });
-  annotations.push({ xref: "paper", x: 0, y: pct(j.wet_target), text: "wet target", showarrow: false, yshift: 9, xanchor: "left", font: { size: 10, color: css("--s1") } });
-  plot("histChart", data, { shapes, annotations, yaxis: { title: "soil moisture %", range: [0, 104], gridcolor: css("--grid") },
-    yaxis2: { overlaying: "y", side: "right", title: "°C / humidity %", showgrid: false } });
-}
-
 // ------------------------------------------------------------------ correlations
 async function refreshCorr() {
   const j = await api(`/api/correlations?days=${corrDays}`);
@@ -327,7 +178,7 @@ async function refreshCorr() {
   const P = j.points, t = P.ts.map((v) => toDate(v));
   const ok = P.rate.map((v) => v !== null);
   const pick = (arr) => arr.filter((_, i) => ok[i]);
-  const color = P.ts.map((v) => v), ckw = { colorscale: "Viridis", size: 5, opacity: 0.7 };
+  const color = P.ts.map((v) => v), ckw = { colorscale: [[0, css("--line")], [1, css("--s1")]], size: 5, opacity: 0.7 };
   plot("corrScatter", [
     { x: pick(P.temp), y: pick(P.rate), mode: "markers", name: "vs temperature", marker: Object.assign({ color: pick(color) }, ckw), xaxis: "x", yaxis: "y" },
     { x: pick(P.hum), y: pick(P.rate), mode: "markers", name: "vs humidity", marker: Object.assign({ color: pick(color) }, ckw), xaxis: "x2", yaxis: "y" },
@@ -408,16 +259,15 @@ async function refreshModel() {
 
   const H = j.history.filter((h) => h.r2 != null);
   if (H.length) plot("mHistory", [
-    { x: H.map((h) => toDate(h.ts)), y: H.map((h) => h.r2), name: "R²", line: { color: css("--s1") } },
-    { x: H.map((h) => toDate(h.ts)), y: H.map((h) => h.coef && h.coef.temp), name: "temp coefficient", yaxis: "y2", line: { color: css("--s2") } },
-    { x: H.map((h) => toDate(h.ts)), y: H.map((h) => h.coef && h.coef.hum), name: "humidity coefficient", yaxis: "y2", line: { color: css("--s3") } }],
-  { title: { text: "How the model has changed with each refit", font: { size: 13 } }, yaxis: { title: "R²", range: [0, 1], gridcolor: css("--grid") },
-    yaxis2: { overlaying: "y", side: "right", title: "coefficient", showgrid: false } });
+    { x: H.map((h) => toDate(h.ts)), y: H.map((h) => h.r2), name: "R²", mode: "lines+markers", line: { color: css("--s1"), width: 2 },
+      marker: { size: 8, line: { color: css("--panel"), width: 2 } }, hovertemplate: "%{x}: R² %{y:.2f}<extra></extra>" }],
+  { title: { text: "How well the drying model fits, refit by refit", font: { size: 13 } }, showlegend: false,
+    yaxis: { title: "R² (1 = perfect)", range: [0, 1], gridcolor: css("--grid") } });
   else empty("mHistory", "Model history appears after a few refits");
 }
 
 // ------------------------------------------------------------------ first-time Wi-Fi setup
-const SRC = { A: "automatic", H: "hold button", M: "timed run", U: "by hand" };
+const SRC = { A: "automatic", S: "schedule", H: "hold button", M: "timed run", U: "by hand" };
 function renderSetup(j) {
   const show = !j.sim && !j.connected;
   $("setupCard").hidden = !show;
@@ -497,52 +347,10 @@ async function setupFind() {
     const good = j.found.find((f) => f.key_ok);
     if (j.setup) msg($("setupMsg"), "Found it in setup mode: pick your Wi-Fi above.");
     else if (good) { msg($("setupMsg"), `Found it at ${good.host}. Connecting…`); }
-    else if (j.found.length) msg($("setupMsg"), `Found a plant waterer at ${j.found[0].host}, but its key is different. Open Settings and type the App key you chose.`, true);
+    else if (j.found.length) msg($("setupMsg"), `Found a plant waterer at ${j.found[0].host}, but its key is different. Type the key you chose under Connection, below.`, true);
     else msg($("setupMsg"), `Not found on ${j.ip || "this network"} yet. If its blue light blinks slowly, it's waiting for Wi-Fi: see step 2.`, true);
     refreshAll();
   } catch (e) { msg($("setupMsg"), e.message, true); }
-}
-
-// ------------------------------------------------------------------ baselines and hand watering
-let wetCountdown = null;
-function renderBaselines(c, ctrl) {
-  const show = (v, el, sub, what) => {
-    $(el).textContent = v ? v : "–";
-    $(sub).textContent = v ? `${fmt(soilPct(v, c))} % moisture` : "not recorded";
-  };
-  show(c.dry_soil, "bDry", "bDrySub");
-  show(c.wet_soil, "bWet", "bWetSub");
-  const sg = c.suggest_dry;
-  $("suggestRow").hidden = !(sg && Math.abs(sg - ctrl.dry) >= 5);
-  if (sg) $("suggestText").textContent = `From your baselines, water when the reading passes ${sg} ("Dry at" is now ${ctrl.dry}).`;
-}
-async function record(point) {
-  try {
-    const r = await api("/api/calibrate", { point });
-    msg($("baseMsg"), `${point === "dry_soil" ? "Dry" : "Wet"} baseline saved: ${r.value} (average of ${r.samples} reading${r.samples === 1 ? "" : "s"}).`);
-    refreshLive(); refreshHistory();
-  } catch (e) { msg($("baseMsg"), e.message, true); }
-}
-function stopCountdown() {
-  clearInterval(wetCountdown); wetCountdown = null;
-  const b = $("recWet"); b.disabled = false; b.classList.remove("ready"); b.textContent = "Record wet reading";
-}
-async function handWatered() {
-  try { await api("/api/watered", {}); } catch (e) { return msg($("baseMsg"), e.message, true); }
-  msg($("baseMsg"), "Hand watering logged. Let it soak in: the wet reading is ready in 1 minute.");
-  refreshLive(); refreshHistory();
-  const b = $("recWet"), end = Date.now() + 60000;
-  clearInterval(wetCountdown);
-  b.disabled = true; b.classList.remove("ready");
-  const tick = () => {
-    const left = Math.ceil((end - Date.now()) / 1000);
-    if (left > 0) { b.textContent = `Wet reading in 0:${String(left).padStart(2, "0")}`; return; }
-    clearInterval(wetCountdown); wetCountdown = null;
-    b.disabled = false; b.classList.add("ready"); b.textContent = "Record wet reading now";
-    msg($("baseMsg"), "1 minute is up: press \"Record wet reading now\".");
-    if (window.Notification && Notification.permission === "granted") new Notification("Ready for the wet reading", { body: "The water has had a minute to soak in." });
-  };
-  tick(); wetCountdown = setInterval(tick, 500);
 }
 
 // ------------------------------------------------------------------ sensor test (serial-monitor style)
@@ -627,65 +435,885 @@ async function updateFirmware() {
   } catch (e) { msg($("fwMsg"), e.message, true); }
   finally { b.disabled = false; }
 }
-
-// ------------------------------------------------------------------ settings dialog
-async function openSettings() {
-  const j = await api("/api/settings"), s = j.settings;
-  $("sHost").value = s.device_host; $("sKey").value = s.api_key; $("sAir").value = s.air; $("sWater").value = s.water;
-  $("sWet").value = s.wet_target; $("sCheck").value = s.check_min; $("sDrop").value = s.min_drop; $("sOffline").value = s.offline_alert_min;
-  $("sNotify").checked = s.desktop_notify; $("sKeep").value = s.retention_days; $("sRefit").value = s.refit_hours;
-  $("sEval").value = s.eval_days; $("sAutoApply").checked = s.auto_apply;
-  $("sDrySoil").value = s.dry_soil; $("sWetSoil").value = s.wet_soil; $("sAutoFind").checked = s.auto_find;
-  const st = LIVE && LIVE.status;
-  $("sWifiNow").textContent = LIVE && LIVE.connected && st && st.wifi ? `The plant waterer is on the Wi-Fi network "${st.wifi}".` : "";
-  $("simBox").hidden = !j.sim;
-  renderFirmware();
-  msg($("sMsg"), ""); msg($("scanMsg"), ""); msg($("fwMsg"), "");
-  $("settings").showModal();
-}
-async function saveSettings() {
-  const body = { device_host: $("sHost").value.trim(), api_key: $("sKey").value, air: +$("sAir").value, water: +$("sWater").value,
-    wet_target: +$("sWet").value, check_min: +$("sCheck").value, min_drop: +$("sDrop").value, offline_alert_min: +$("sOffline").value,
-    desktop_notify: $("sNotify").checked, retention_days: +$("sKeep").value, refit_hours: +$("sRefit").value,
-    eval_days: +$("sEval").value, auto_apply: $("sAutoApply").checked,
-    dry_soil: +$("sDrySoil").value || 0, wet_soil: +$("sWetSoil").value || 0, auto_find: $("sAutoFind").checked };
-  try { await api("/api/settings", body); msg($("sMsg"), "Saved."); refreshAll(); } catch (e) { msg($("sMsg"), e.message, true); }
-}
 async function scanNet() {
   msg($("scanMsg"), "Looking on your network (up to 10 s)…");
   try {
     const j = await api("/api/scan");
-    if (!j.found.length) return msg($("scanMsg"), `Nothing found on ${j.ip || "this network"}. Is the plant waterer switched on and its blue light not blinking? If it blinks, use the setup steps at the top of the page.`, true);
+    if (!j.found.length) return msg($("scanMsg"), `Nothing found on ${j.ip || "this network"}. Is the plant waterer switched on and its blue light not blinking? If it blinks, use the setup steps above.`, true);
     const f = j.found[0];
     $("sHost").value = f.host;
     msg($("scanMsg"), `Found it at ${f.host}${f.key_ok ? "" : " — but the key doesn't match"}. Press Save.`, !f.key_ok);
   } catch (e) { msg($("scanMsg"), e.message, true); }
 }
 
+// ------------------------------------------------------------------ tabs
+const TABS = ["home", "calibrate", "pump", "plant", "model", "setup"];
+const START_HASH = location.hash.slice(1);   // a tab named in the address wins over opening Setup
+let TAB = null;
+function showTab(t) {
+  if (!TABS.includes(t)) t = "home";
+  const changed = t !== TAB;
+  TAB = t;
+  for (const b of document.querySelectorAll(".tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === t));
+  for (const s of document.querySelectorAll("section.tab")) s.hidden = s.id !== "tab-" + t;
+  if (location.hash !== "#" + t) history.replaceState(null, "", "#" + t);
+  if (changed) { onTab(t); window.scrollTo({ top: 0 }); }
+}
+function onTab(t) {
+  if (t === "home") { refreshHistory(); if (LIVE) liveChart(LIVE); }
+  if (t === "calibrate") { refreshBaselines(); fillCal(); renderWizard(); }
+  if (t === "pump") { refreshFlow(); if (LIVE) $("cSpeed").value = LIVE.controller.speed; }
+  if (t === "plant") { loadPlant(); refreshResponses(); }
+  if (t === "model") { refreshHealth(); if ($("dryDetails").open) refreshDry(); }
+  if (t === "setup") loadSetup();
+}
+
+// ------------------------------------------------------------------ live
+async function refreshLive() {
+  let j;
+  try { j = await api("/api/live"); } catch (e) { $("conn").textContent = "app not responding"; $("conn").className = "pill bad"; return; }
+  const first = !LIVE;
+  LIVE = j;
+  renderSetup(j);
+  $("simBadge").hidden = !j.sim;
+  $("bgBadge").hidden = !j.background_proc;
+  const conn = $("conn");
+  conn.textContent = j.connected ? (j.sim ? "Simulator running" : `${j.board === "esp32" ? "ESP32" : "GIGA"} connected`) : (j.error || "not connected");
+  conn.className = "pill " + (j.connected ? "ok" : "bad");
+  conn.title = j.error || "";
+  const offline = !j.sim && !j.connected;
+  $("homeBanner").hidden = !offline;
+  $("homeBannerText").textContent = offline ? (j.setup_ap ? "It's waiting for Wi-Fi: set it up on the Setup tab." :
+    "Its Wi-Fi and connection settings are on the Setup tab.") : "";
+  const sb = document.querySelector('.tabs button[data-tab="setup"]');
+  sb.innerHTML = "Setup" + (offline ? '<span class="dot" title="not connected"></span>' : "");
+  if (first && offline && !START_HASH) showTab("setup");
+
+  const s = j.status, c = j.calib, ctrl = j.controller;
+  if (s) {
+    $("tSoil").textContent = fmt(soilPct(s.soil, c)) + " %";
+    $("tSoilSub").textContent = `reading ${fmt(s.soil)} · dry at ${ctrl.dry}`;
+    updatePlant(s, c, ctrl, j.alerts || []);
+    const q = s.rssi == null ? null : s.rssi > -60 ? "strong" : s.rssi > -70 ? "good" : s.rssi > -80 ? "weak" : "poor";
+    $("tSig").textContent = q ? q[0].toUpperCase() + q.slice(1) : "–";
+    $("tSigSub").textContent = s.rssi == null ? "" : `${s.rssi} dBm`;
+    $("tTemp").textContent = fmt(s.temp, 1) + " °C";
+    $("tHum").textContent = fmt(s.hum, 0) + " %";
+    const names = { wet: "Moist", dry_wait: "Dry, waiting", watering: "Watering", soak: "Soaking in", lockout: "Stopped" };
+    $("tState").textContent = s.pumping ? (s.pump_dir < 0 ? "Pumping back" : "Pumping") : (names[s.state] || s.state);
+    $("tStateSub").textContent = s.state === "lockout" ? "still dry after max tries" :
+      s.state === "dry_wait" ? `dry for ${dur(s.dry_for_ms / 3600000)} of ${dur(ctrl.hold_min / 60)}` :
+      ctrl.auto ? "automatic watering on" : "automatic watering OFF";
+  }
+  const nx = nextWatering(j);
+  $("tNext").textContent = nx.text;
+  $("tNextSub").textContent = nx.sub;
+  if (j.last_watering) {
+    const w = j.last_watering;
+    $("tLast").textContent = fmtTime(w.ts_end);
+    $("tLastSub").textContent = w.src === "U" ? "watered by hand" :
+      `${amountText(w.dur_s, j.flow)} ${w.dir < 0 ? "backward" : ""} · ${SRC[w.src] || w.src}`;
+  }
+  renderAlerts(j.alerts || []);
+  renderPlanSummary(j);
+  renderLastResponse(j);
+  if (TAB === "home") liveChart(j);
+  if (TAB === "calibrate") wizardLive(j);
+  if (TAB === "setup") renderWifiBox(j);
+  if (TAB === "plant") renderPlanNext(j);
+}
+
+function amountText(secs, flow) {
+  return flow ? `${fmt(secs * flow.ml_per_s)} mL` : `${fmt(secs)} s`;
+}
+function nextWatering(j) {
+  const ctrl = j.controller, s = j.status, r = j.rec || {};
+  if (!ctrl.auto) return { text: "off", sub: "automatic watering is off" };
+  const sched = s && s.next_ms != null && s.next_ms >= 0 ? s.next_ms / 3600000 : null;
+  const sensorH = ctrl.sensor !== false ? r.next_water_h : null;
+  if (sched != null && (sensorH == null || sched <= sensorH)) return { text: "in " + dur(sched), sub: "on the schedule" };
+  if (sensorH != null) return { text: "in " + dur(sensorH), sub: `when the soil is dry; it's drying ${fmt(r.rate_now, 1)} /h now` };
+  return { text: "–", sub: ctrl.sensor === false ? "" : "when the soil is dry" };
+}
+function planText(plan, ctrl, flow) {
+  const amt = plan.water_ml && flow ? `${plan.water_ml} mL` : `${fmt(ctrl.pump_s)} s of pumping`;
+  const every = `every ${fmt(plan.every_days, plan.every_days % 1 ? 2 : 0)} day${plan.every_days === 1 ? "" : "s"}`;
+  return { sensor: `When the soil is dry (reading above ${ctrl.dry}) · ${amt}`, schedule: `${every[0].toUpperCase() + every.slice(1)} · ${amt}`,
+    both: `${every[0].toUpperCase() + every.slice(1)}, or sooner if the soil is dry · ${amt}`, off: "Off: only when you water" }[plan.mode] || "–";
+}
+function renderPlanSummary(j) {
+  $("homePlan").textContent = planText(j.plan, j.controller, j.flow);
+  const nx = nextWatering(j);
+  $("homeNext").textContent = j.plan.mode === "off" ? "" : `Next watering: ${nx.text}${nx.sub ? ` (${nx.sub})` : ""}.` +
+    (j.plan.water_ml && !j.flow ? " Calibrate the pump (Pump tab) to water by the mL." : "");
+}
+
+// three stacked panels sharing time: never two scales on one axis
+function stacked(id, rows, extra) {
+  const data = [], layout = { margin: { l: 56, r: 16, t: 10, b: 30 }, showlegend: false, hovermode: "x unified" };
+  const gap = 0.06, n = rows.length, weights = rows.map((r) => r.weight || 1), tot = weights.reduce((a, b) => a + b, 0);
+  let top = 1;
+  rows.forEach((r, i) => {
+    const h = (1 - gap * (n - 1)) * weights[i] / tot;
+    const ax = i === 0 ? "y" : "y" + (i + 1);
+    layout[i === 0 ? "yaxis" : "yaxis" + (i + 1)] = Object.assign({ domain: [Math.max(0, top - h), top], title: r.title, gridcolor: css("--grid"), zeroline: false }, r.axis || {});
+    for (const t of r.traces) data.push(Object.assign({ yaxis: ax, xaxis: "x" }, t));
+    top -= h + gap;
+  });
+  layout.xaxis = { anchor: "y" + n, gridcolor: css("--grid") };
+  plot(id, data, Object.assign(layout, extra || {}));
+}
+
+function liveChart(j) {
+  const rec = j.recent || [];
+  if (!rec.length) return empty("liveChart", "Waiting for readings…");
+  const x = rec.map((r) => toDate(r.ts)), c = j.calib;
+  stacked("liveChart", [
+    { title: "moisture %", weight: 2, axis: { range: [0, 104] }, traces: [{ x, y: rec.map((r) => soilPct(r.soil, c)), name: "soil moisture", line: { color: css("--s1"), width: 2 }, hovertemplate: "%{y:.0f} %" }] },
+    { title: "°C", traces: [{ x, y: rec.map((r) => r.temp), name: "temperature", line: { color: css("--s2"), width: 2 }, hovertemplate: "%{y:.1f} °C" }] },
+    { title: "humidity %", traces: [{ x, y: rec.map((r) => r.hum), name: "humidity", line: { color: css("--s3"), width: 2 }, hovertemplate: "%{y:.0f} %" }] },
+  ]);
+}
+
+// ------------------------------------------------------------------ history
+async function refreshHistory() {
+  if (TAB !== "home") return;
+  const j = await api(`/api/history?hours=${histHours}`);
+  if (!j.readings.length) return empty("histChart", "No readings saved yet.");
+  const R = j.readings, x = R.map((r) => toDate(r.ts));
+  const pct = (v) => soilPct(v, j.calib);
+  const fwd = j.waterings.filter((w) => w.dir > 0), rev = j.waterings.filter((w) => w.dir < 0);
+  const flow = LIVE && LIVE.flow;
+  const soilTr = [{ x, y: R.map((r) => pct(r.soil)), name: "soil moisture", line: { color: css("--s1"), width: 2 }, hovertemplate: "%{y:.0f} %" },
+    { x: fwd.map((w) => toDate(w.ts_end)), y: fwd.map(() => 100), mode: "markers", name: "watering",
+      marker: { symbol: fwd.map((w) => (w.src === "U" ? "circle" : "triangle-down")), size: 10, color: css("--s1"), line: { color: css("--panel"), width: 2 } },
+      text: fwd.map((w) => (w.src === "U" ? "watered by hand" : `${amountText(w.dur_s, flow)}, ${SRC[w.src] || w.src}`)), hovertemplate: "%{text}<extra></extra>" }];
+  if (rev.length) soilTr.push({ x: rev.map((w) => toDate(w.ts_end)), y: rev.map(() => 96), mode: "markers", name: "backward",
+    marker: { symbol: "triangle-up", size: 9, color: css("--s4") }, hovertemplate: "pumped backward<extra></extra>" });
+  const shapes = [], annotations = [];
+  const hline = (v, label, color, dash) => {
+    shapes.push({ type: "line", xref: "paper", x0: 0, x1: 1, yref: "y", y0: pct(v), y1: pct(v), line: { color, dash, width: 1 } });
+    annotations.push({ xref: "paper", x: 0, yref: "y", y: pct(v), text: label, showarrow: false, yshift: 9, xanchor: "left", font: { size: 10, color } });
+  };
+  hline(j.dry, "dry threshold", css("--danger"), "dot");
+  hline(j.wet_target, "wet target", css("--s1"), "dot");
+  stacked("histChart", [
+    { title: "moisture %", weight: 2.2, axis: { range: [0, 104] }, traces: soilTr },
+    { title: "°C", traces: [{ x, y: R.map((r) => r.temp), name: "temperature", line: { color: css("--s2"), width: 1.6 }, hovertemplate: "%{y:.1f} °C" }] },
+    { title: "humidity %", traces: [{ x, y: R.map((r) => r.hum), name: "humidity", line: { color: css("--s3"), width: 1.6 }, hovertemplate: "%{y:.0f} %" }] },
+  ], { shapes, annotations });
+}
+
+// ------------------------------------------------------------------ plant responses (score 1-5)
+const SCORE = { 1: "Poor", 2: "Struggling", 3: "OK", 4: "Good", 5: "Thriving" };
+const SCORE_TIP = { 1: "wilting, yellow or dropping leaves", 2: "some drooping or yellowing", 3: "steady, little new growth",
+  4: "healthy, some new growth", 5: "lush, lots of new growth" };
+function mountResp(box) {
+  box.innerHTML = `<div class="scores">${[1, 2, 3, 4, 5].map((n) => `<button data-s="${n}" title="${SCORE_TIP[n]}"><b>${n}</b><span>${SCORE[n]}</span></button>`).join("")}</div>
+    <input type="text" maxlength="300" placeholder="Note (optional): new leaf, yellow tips, drooping by evening…">
+    <div class="row"><button class="save">Save</button><span class="msg"></span></div><div class="last"></div>`;
+  let sel = null;
+  const btns = box.querySelectorAll(".scores button"), m = box.querySelector(".msg"), note = box.querySelector("input");
+  btns.forEach((b) => b.onclick = () => { sel = +b.dataset.s; btns.forEach((x) => x.classList.toggle("sel", x === b)); msg(m, SCORE_TIP[sel]); });
+  box.querySelector(".save").onclick = async () => {
+    if (!sel) return msg(m, "Pick a score first: 1 (poor) to 5 (thriving).", true);
+    try {
+      await api("/api/response", { score: sel, note: note.value });
+      msg(m, "Saved. The model learns from these.");
+      sel = null; note.value = ""; btns.forEach((x) => x.classList.remove("sel"));
+      await refreshLive();
+      if (TAB === "plant") refreshResponses();
+    } catch (e) { msg(m, e.message, true); }
+  };
+}
+function renderLastResponse(j) {
+  const r = j.last_response;
+  let t = "Nothing recorded yet: score it once or twice a week.";
+  if (r) {
+    const days = (j.now - r.ts) / 86400;
+    t = `Last: ${r.score} · ${SCORE[Math.round(r.score)]}, ${days < 1 ? "today" : days < 2 ? "yesterday" : Math.floor(days) + " days ago"}.`;
+    if (days >= j.reminder_days) t += " Time for a new one.";
+  }
+  document.querySelectorAll(".respbox .last").forEach((el) => { el.textContent = t; });
+}
+async function refreshResponses() {
+  const j = await api("/api/responses");
+  const tb = document.querySelector("#respTable tbody");
+  tb.innerHTML = "";
+  const rows = j.responses.slice().reverse();
+  if (!rows.length) { tb.innerHTML = `<tr><td colspan="9" class="hint">No responses yet. Score the plant above.</td></tr>`; return; }
+  for (const r of rows) {
+    const f = r.features || {}, tr = document.createElement("tr");
+    tr.innerHTML = `<td>${fmtDate(r.ts)}</td><td><b>${r.score}</b> ${SCORE[Math.round(r.score)]}</td><td></td>
+      <td class="num">${fmt(f.freq_week, 1)}</td><td class="num">${f.ml_watering != null ? fmt(f.ml_watering) : f.pump_s_watering != null ? fmt(f.pump_s_watering) + " s" : "–"}</td>
+      <td class="num">${fmt(f.temp, 1)}</td><td class="num">${fmt(f.hum)} %</td><td class="num">${fmt(f.moist)} %</td>
+      <td><button class="ghost x" title="Delete this record">Delete</button></td>`;
+    tr.children[2].textContent = r.note || "";
+    tr.querySelector("button").onclick = async () => {
+      if (!confirm(`Delete the record from ${fmtDate(r.ts)}?`)) return;
+      await fetch(`/api/response/${r.id}`, { method: "DELETE" }); refreshResponses(); refreshLive();
+    };
+    tb.appendChild(tr);
+  }
+}
+
+// ------------------------------------------------------------------ calibrate: the four-step baseline wizard
+const WZ = [
+  { kind: "water", title: "1. In water", text: `<ol><li>Fill a glass with water.</li><li>Push the sensor in <b>up to the line</b>
+    on its side, no further: the top, with the electronics, must stay dry.</li><li>Wait until the reading stops changing
+    (about 10 seconds), then click <b>Record</b>.</li></ol>` },
+  { kind: "dry_soil", title: "2. Dry soil", text: `<ol><li>Wipe the sensor dry.</li><li>Push it into <b>dry soil</b>: soil
+    from this plant that hasn't been watered for a while, as deep as it sits in the pot.</li><li>Wait until the reading
+    settles, then <b>Record</b>.</li></ol><p class="hint">The humidity and temperature are saved with it: dry soil reads a
+    little wetter in humid air.</p>` },
+  { kind: "air", title: "3. Clean and dry", text: `<ol><li>Pull the sensor out and wipe it clean and dry.</li><li>Hold it in
+    the air by the top, not touching the long part.</li><li><b>Record</b>.</li></ol>` },
+  { kind: "wet_soil", title: "4. Watered soil", text: `<ol><li>Put the sensor back in the pot, where it lives.</li><li>Water the
+    plant: below, or by hand.</li><li>Wait about a minute for the water to soak down to the sensor, then <b>Record</b>.</li></ol>
+    <p class="hint">Record this after other waterings too: with the temperature and humidity it's one of the model's predictors.</p>`, water: true },
+];
+let wz = 0, BASE = null, wzTimer = null, wzBusy = false;
+function renderWizard() {
+  const step = WZ[wz];
+  document.querySelectorAll("#wzSteps button").forEach((b, i) => {
+    b.classList.toggle("cur", i === wz);
+    b.classList.toggle("done", !!(BASE && BASE.latest[WZ[i].kind]));
+  });
+  $("wzTitle").textContent = step.title;
+  $("wzText").innerHTML = step.text;
+  $("wzWater").hidden = !step.water;
+  if (step.water && !$("wzMl").value) $("wzMl").value = (LIVE && LIVE.plan.water_ml) || 100;
+  $("wzBack").disabled = wz === 0;
+  $("wzNext").textContent = wz === WZ.length - 1 ? "Done" : "Next →";
+  const last = BASE && BASE.latest[step.kind];
+  if (!wzBusy && !wzTimer) msg($("wzResult"), last ? `Recorded ${fmtDate(last.ts)}: ${fmt(last.value)}${last.hum != null ? ` at ${fmt(last.hum)} % humidity` : ""}. Record again to replace it.` : "");
+  if (LIVE) wizardLive(LIVE);
+}
+function wizardLive(j) {
+  const s = j.status;
+  if (!s) { $("wzNow").textContent = "–"; $("wzNowSub").textContent = "not connected"; $("wzEnv").textContent = ""; return; }
+  $("wzNow").textContent = fmt(s.soil);
+  $("wzNowSub").textContent = `${fmt(soilPct(s.soil, j.calib))} % moisture with the current calibration`;
+  $("wzEnv").textContent = `${fmt(s.temp, 1)} °C · ${fmt(s.hum)} % humidity`;
+}
+async function wzRecord() {
+  const step = WZ[wz], b = $("wzRecord");
+  clearInterval(wzTimer); wzTimer = null; b.classList.remove("ready");
+  wzBusy = true; b.disabled = true;
+  let left = 10;
+  b.textContent = `Recording… ${left}`;
+  const t = setInterval(() => { left = Math.max(0, left - 1); b.textContent = `Recording… ${left}`; }, 1000);
+  try {
+    const r = await api("/api/baseline", { kind: step.kind, seconds: 10 });
+    msg($("wzResult"), `Saved: ${fmt(r.value)} (±${fmt(r.sd)} over ${r.n} readings)${r.hum != null ? `, at ${fmt(r.temp, 1)} °C and ${fmt(r.hum)} % humidity` : ""}.` +
+      (wz < WZ.length - 1 ? " Click Next." : " All four done."));
+    await refreshBaselines();
+    await refreshLive();
+  } catch (e) { msg($("wzResult"), e.message, true); }
+  finally { clearInterval(t); wzBusy = false; b.disabled = false; b.textContent = "Record (10 s)"; renderWizardSteps(); }
+}
+function renderWizardSteps() {
+  document.querySelectorAll("#wzSteps button").forEach((b, i) => b.classList.toggle("done", !!(BASE && BASE.latest[WZ[i].kind])));
+}
+function wzSoakCountdown(what) {
+  const b = $("wzRecord"), end = Date.now() + 60000;
+  clearInterval(wzTimer);
+  msg($("wzWaterMsg"), `${what} Let it soak in: Record is ready in a minute.`);
+  const tick = () => {
+    const left = Math.ceil((end - Date.now()) / 1000);
+    if (left > 0) { b.textContent = `Record in 0:${String(left).padStart(2, "0")} (or now)`; return; }
+    clearInterval(wzTimer); wzTimer = null;
+    b.textContent = "Record now"; b.classList.add("ready");
+    msg($("wzWaterMsg"), "A minute is up: click Record now.");
+    if (window.Notification && Notification.permission === "granted") new Notification("Ready for the watered-soil reading", { body: "The water has had a minute to soak in." });
+  };
+  tick(); wzTimer = setInterval(tick, 500);
+}
+async function wzPump() {
+  const ml = +$("wzMl").value;
+  if (!(ml > 0)) return msg($("wzWaterMsg"), "Type how much to water.", true);
+  try { const r = await api("/api/pump/volume", { ml }); wzSoakCountdown(`Watering ${ml} mL (${fmt(r.secs)} s).`); }
+  catch (e) { msg($("wzWaterMsg"), e.message, true); }
+}
+async function wzHand() {
+  const ml = +$("wzMl").value || null;
+  try { await api("/api/watered", { ml }); wzSoakCountdown("Hand watering logged."); }
+  catch (e) { msg($("wzWaterMsg"), e.message, true); }
+}
+const BASE_NAMES = { water: "In water", dry_soil: "Dry soil", air: "Clean and dry", wet_soil: "Watered soil" };
+async function refreshBaselines() {
+  BASE = await api("/api/baselines");
+  const c = (LIVE && LIVE.calib) || { air: 640, water: 0 };
+  const show = (kind, el) => {
+    const r = BASE.latest[kind];
+    $(el).textContent = r ? fmt(r.value) : "–";
+    const env = r && r.hum != null ? ` · ${fmt(r.hum)} % hum.` : "";
+    $(el + "Sub").textContent = r ? (kind === "water" || kind === "air" ? fmtDate(r.ts) : `${fmt(soilPct(r.value, c))} % moisture${env}`) : "not recorded";
+  };
+  show("water", "bWater"); show("dry_soil", "bDry"); show("air", "bAir"); show("wet_soil", "bWet");
+  const sg = BASE.suggest_dry, ctrl = LIVE && LIVE.controller;
+  $("suggestRow").hidden = !(sg && ctrl && Math.abs(sg - ctrl.dry) >= 5);
+  if (sg && ctrl) $("suggestText").textContent = `From your baselines, water when the reading passes ${sg} ("Dry at" is now ${ctrl.dry}).`;
+  const tb = document.querySelector("#baseTable tbody");
+  tb.innerHTML = BASE.history.length ? "" : `<tr><td colspan="6" class="hint">Nothing recorded yet.</td></tr>`;
+  for (const r of BASE.history.slice().reverse()) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${fmtDate(r.ts)}</td><td>${BASE_NAMES[r.kind] || r.kind}</td><td class="num">${fmt(r.value)}</td>
+      <td class="num">${r.kind === "water" || r.kind === "air" ? "" : fmt(soilPct(r.value, c)) + " %"}</td><td class="num">${fmt(r.temp, 1)}</td><td class="num">${r.hum != null ? fmt(r.hum) + " %" : "–"}</td>`;
+    tb.appendChild(tr);
+  }
+  renderWizardSteps();
+}
+function fillCal() {
+  if (!LIVE) return;
+  const c = LIVE.calib;
+  $("sAir").value = c.air; $("sWater").value = c.water; $("sWet").value = c.wet_target; $("sDrySoil").value = c.dry_soil; $("sWetSoil").value = c.wet_soil;
+}
+async function saveCal() {
+  try {
+    await api("/api/settings", { air: +$("sAir").value, water: +$("sWater").value, wet_target: +$("sWet").value,
+      dry_soil: +$("sDrySoil").value || 0, wet_soil: +$("sWetSoil").value || 0 });
+    msg($("calMsg"), "Saved."); refreshLive();
+  } catch (e) { msg($("calMsg"), e.message, true); }
+}
+
+// ------------------------------------------------------------------ pump: hold forward / backward
+let holding = null, holdTimer = null, holdT0 = 0, holdShow = null;
+async function holdTick() {
+  try { await api("/api/pump/hold", { dir: holding.dir }); }
+  catch (e) { msg($("pumpMsg"), e.message, true); stopHold(); }
+}
+function startHold(btn) {
+  if (holding) return;
+  holding = { dir: +btn.dataset.dir, btn };
+  holdT0 = Date.now();
+  btn.classList.add("on");
+  btn.querySelector("span").textContent = "Pumping… let go to stop";
+  $("holdResult").hidden = true;
+  holdTick();
+  holdTimer = setInterval(holdTick, 250);
+  const flow = LIVE && LIVE.flow;
+  holdShow = setInterval(() => {
+    const s = (Date.now() - holdT0) / 1000;
+    $("holdLive").textContent = `${holding.dir < 0 ? "Backward" : "Forward"} ${s.toFixed(1)} s` + (flow ? ` (about ${fmt(s * flow.ml_per_s)} mL)` : "");
+  }, 100);
+}
+async function stopHold() {
+  if (!holding) return;
+  const h = holding, t0 = holdT0, secs = (Date.now() - holdT0) / 1000;
+  holding = null;
+  clearInterval(holdTimer); clearInterval(holdShow);
+  h.btn.classList.remove("on");
+  h.btn.querySelector("span").textContent = h.dir < 0 ? "Hold: backward" : "Hold: forward";
+  try { await api("/api/pump/stop", {}); } catch (e) { msg($("pumpMsg"), e.message, true); }
+  $("holdLive").textContent = `${h.dir < 0 ? "Backward" : "Forward"}: ${secs.toFixed(1)} s`;
+  if (h.dir > 0 && secs >= 1.5) {
+    let best = secs;                                   // the board's own timing is better: wait for it to be logged
+    for (let i = 0; i < 5; i++) {
+      await new Promise((r) => setTimeout(r, 900));
+      const j = await api("/api/live").catch(() => null);
+      const w = j && j.last_watering;
+      if (w && w.src === "H" && w.dir > 0 && w.ts_end >= t0 / 1000 - 5 && !j.sim) { best = w.dur_s; break; }
+    }
+    $("hrSecs").textContent = best.toFixed(1);
+    $("hrSecs").dataset.secs = best;
+    $("hrMl").value = "";
+    $("holdResult").hidden = false;
+  }
+}
+function setupPump() {
+  for (const b of [$("holdF"), $("holdB")]) {
+    b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); startHold(b); });
+    for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, stopHold);
+    b.addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); startHold(b); } });
+    b.addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") stopHold(); });
+    b.addEventListener("blur", stopHold);
+  }
+  window.addEventListener("blur", stopHold);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) stopHold(); });
+  $("hrSave").onclick = async () => {
+    const ml = +$("hrMl").value, secs = +$("hrSecs").dataset.secs;
+    if (!(ml > 0)) return msg($("pumpMsg"), "Type how many mL came out.", true);
+    try { await api("/api/flow/add", { secs, ml, jug_run: true }); $("holdResult").hidden = true; msg($("pumpMsg"), "Saved as a calibration."); refreshFlow(); refreshLive(); }
+    catch (e) { msg($("pumpMsg"), e.message, true); }
+  };
+  $("hrClose").onclick = () => { $("holdResult").hidden = true; };
+  $("run").onclick = async () => {
+    const d = +$("runDir").value;
+    try { await api("/api/pump/run", { seconds: +$("runSecs").value, dir: d }); msg($("pumpMsg"), `Running ${$("runSecs").value} s ${d < 0 ? "backward" : "forward"}…`); }
+    catch (e) { msg($("pumpMsg"), e.message, true); }
+  };
+  $("volRun").onclick = async () => {
+    try { const r = await api("/api/pump/volume", { ml: +$("volMl").value }); msg($("pumpMsg"), `Pumping ${$("volMl").value} mL (${fmt(r.secs)} s)…`); }
+    catch (e) { msg($("pumpMsg"), e.message, true); }
+  };
+  $("volMl").oninput = volHint;
+  $("stop").onclick = async () => { try { await api("/api/pump/stop", {}); msg($("pumpMsg"), "Stopped."); } catch (e) { msg($("pumpMsg"), e.message, true); } };
+  $("reset").onclick = async () => { try { await api("/api/reset", {}); msg($("pumpMsg"), "Cleared. Automatic watering will try again."); } catch (e) { msg($("pumpMsg"), e.message, true); } };
+}
+function volHint() {
+  const flow = LIVE && LIVE.flow, ml = +$("volMl").value;
+  $("volRun").disabled = !flow;
+  $("volHint").textContent = !flow ? "calibrate the pump first (right)" : ml > 0 ? `about ${dur(ml / flow.ml_per_s / 3600)} at ${fmt(flow.ml_per_min)} mL/min` : "";
+}
+
+// ------------------------------------------------------------------ pump: flow calibration
+let fcT0 = null, fcTick = null;
+async function refreshFlow() {
+  const j = await api("/api/flow");
+  const f = j.flow, box = $("fcRate");
+  if (!f) box.innerHTML = "Not calibrated yet.";
+  else {
+    let h = `<b>${fmt(f.ml_per_min)} mL/min</b> (${fmt(f.ml_per_s, 2)} mL/s), from ${f.n} run${f.n === 1 ? "" : "s"}`;
+    if (f.spread_pct != null && f.spread_pct > 15) h += `<br><span class="bad">These runs disagree by up to ${fmt(f.spread_pct)} %: delete any that look wrong.</span>`;
+    if (f.speed && f.speed !== j.speed) h += `<br><span class="bad">Made at pump speed ${f.speed}; the speed is now ${j.speed}, so redo it.</span>`;
+    box.innerHTML = h;
+  }
+  const tb = document.querySelector("#fcTable tbody");
+  tb.innerHTML = j.points.length ? "" : `<tr><td colspan="6" class="hint">No runs yet.</td></tr>`;
+  for (const p of j.points.slice().reverse()) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${fmtDate(p.ts)}</td><td class="num">${fmt(p.secs, 1)} s</td><td class="num">${fmt(p.ml)} mL</td>
+      <td class="num">${fmt(p.ml / p.secs * 60)} mL/min</td><td class="num">${p.speed ?? "–"}</td><td><button class="ghost x">Delete</button></td>`;
+    tr.querySelector("button").onclick = async () => { await fetch(`/api/flow/${p.id}`, { method: "DELETE" }); refreshFlow(); refreshLive(); };
+    tb.appendChild(tr);
+  }
+  volHint();
+}
+function fcButtons(running) {
+  $("fcStart").disabled = running; $("fcReached").disabled = !running; $("fcStop").disabled = !running;
+}
+async function fcStart() {
+  try {
+    await api("/api/flow/start", {});
+    fcT0 = Date.now(); fcButtons(true); $("fcManual").hidden = true;
+    msg($("fcMsg"), `Pumping… click “Reached ${$("fcTarget").value} mL” when the water gets to the mark.`);
+    fcTick = setInterval(() => { $("fcTimer").textContent = ((Date.now() - fcT0) / 1000).toFixed(1) + " s"; }, 100);
+  } catch (e) { msg($("fcMsg"), e.message, true); }
+}
+async function fcEnd(ml) {
+  clearInterval(fcTick); fcButtons(false);
+  try {
+    const r = await api("/api/flow/stop", ml ? { ml } : {});
+    $("fcTimer").textContent = fmt(r.secs, 1) + " s";
+    if (ml) { msg($("fcMsg"), `Saved: ${ml} mL in ${fmt(r.secs, 1)} s.`); refreshFlow(); refreshLive(); }
+    else { $("fcSecs").textContent = fmt(r.secs, 1); $("fcSecs").dataset.secs = r.secs; $("fcMl").value = ""; $("fcManual").hidden = false; msg($("fcMsg"), "Stopped. How much is in the jug?"); }
+  } catch (e) { msg($("fcMsg"), e.message, true); }
+}
+
+// ------------------------------------------------------------------ plant: planter, watering plan, controller
+let PLANT = null;
+async function loadPlant() {
+  const j = await api("/api/settings"), s = j.settings;
+  PLANT = s;
+  $("pName").value = s.plant.name; $("pDiam").value = s.plant.diameter_cm || ""; $("pHeight").value = s.plant.height_cm || "";
+  $("pSoil").value = s.plant.soil_l || ""; $("pSoil").dataset.typed = "";
+  calcVol();
+  document.querySelectorAll("input[name=pmode]").forEach((r) => { r.checked = r.value === s.plan.mode; });
+  $("planMl").value = s.plan.water_ml || ""; $("planEvery").value = s.plan.every_days;
+  fillCtrl(s.controller);
+  planUi();
+  if (LIVE) renderPlanNext(LIVE);
+}
+function cylL() {
+  const d = +$("pDiam").value, h = +$("pHeight").value;
+  return d > 0 && h > 0 ? Math.PI * (d / 2) ** 2 * h / 1000 : 0;
+}
+function calcVol() {
+  const v = cylL();
+  $("pVol").textContent = v ? `${v.toFixed(2)} L` : ($("pSoil").value ? `${(+$("pSoil").value).toFixed(2)} L` : "–");
+  if (v && !$("pSoil").dataset.typed) $("pSoil").value = v.toFixed(2);
+  planUi();
+}
+function soilL() { return +$("pSoil").value || cylL() || 0; }
+function defaultPlan(soil) {
+  if (!soil) return null;
+  return { water_ml: Math.max(20, Math.round(0.2 * soil * 1000 / 10) * 10), every_days: 7 };
+}
+function planUi() {
+  const mode = (document.querySelector("input[name=pmode]:checked") || {}).value;
+  $("planEveryL").hidden = !(mode === "schedule" || mode === "both");
+  const caps = LIVE && LIVE.caps;
+  document.querySelectorAll("input[name=pmode]").forEach((r) => {
+    const noSched = caps && !caps.schedule && (r.value === "schedule" || r.value === "both");
+    r.disabled = !!noSched;
+    r.parentElement.title = noSched ? "Update the plant waterer's program (Setup tab) to water on a schedule" : "";
+  });
+  const flow = LIVE && LIVE.flow, ml = +$("planMl").value;
+  if (!flow) $("planSecs").innerHTML = "The pump isn't calibrated yet, so it runs for the <b>pump time</b> under More watering settings. Calibrate it on the Pump tab to water by the mL.";
+  else if (ml > 0) {
+    const secs = ml / flow.ml_per_s, max = (caps && caps.run_max_s) || 900;
+    $("planSecs").innerHTML = `= ${dur(secs / 3600)} of pumping at ${fmt(flow.ml_per_min)} mL/min.` + (secs > max ? ` <span class="bad">That's longer than this board's ${fmt(max / 60)}-minute limit.</span>` : "");
+  } else $("planSecs").textContent = "";
+  const d = defaultPlan(soilL()), box = $("planDefault");
+  if (d) {
+    box.innerHTML = `<span>Starting point for this pot: <b>${d.water_ml} mL once a week</b> (about 20 % of its ${soilL().toFixed(1)} L of soil). Adjust from how the plant does.</span><button class="ghost" id="useDefault">Use it</button>`;
+    $("useDefault").onclick = () => { $("planMl").value = d.water_ml; $("planEvery").value = d.every_days; planUi(); msg($("planMsg"), "Filled in: click Save plan."); };
+  } else box.innerHTML = `<span>Enter the planter size to get a starting point for the volume.</span>`;
+}
+function renderPlanNext(j) {
+  const s = j.status, p = j.plan;
+  if (!s || p.mode === "off") { $("planNext").textContent = ""; return; }
+  const nx = nextWatering(j);
+  $("planNext").textContent = `Now: ${planText(p, j.controller, j.flow)}. Next watering ${nx.text}${nx.sub ? ` (${nx.sub})` : ""}.`;
+}
+async function savePlant() {
+  const body = { name: $("pName").value, diameter_cm: +$("pDiam").value || 0, height_cm: +$("pHeight").value || 0 };
+  if ($("pSoil").dataset.typed || !cylL()) body.soil_l = +$("pSoil").value || 0;
+  try { const j = await api("/api/plant", body); $("pSoil").value = j.plant.soil_l || ""; $("pSoil").dataset.typed = ""; calcVol(); msg($("plantMsg"), `Saved: ${fmt(j.plant.soil_l, 2)} L of soil.`); }
+  catch (e) { msg($("plantMsg"), e.message, true); }
+}
+async function savePlan() {
+  const mode = (document.querySelector("input[name=pmode]:checked") || {}).value || "sensor";
+  try {
+    const j = await api("/api/plan", { mode, water_ml: +$("planMl").value || 0, every_days: +$("planEvery").value || 7 });
+    fillCtrl(j.controller);
+    msg($("planMsg"), "Saved and sent to the plant waterer.");
+    refreshLive();
+  } catch (e) { msg($("planMsg"), e.message, true); }
+}
+function fillCtrl(c) {
+  $("cDry").value = c.dry; $("cHold").value = c.hold_min; $("cPump").value = c.pump_s; $("cSoak").value = c.soak_min;
+  $("cTemp").value = c.max_temp; $("cTries").value = c.max_tries;
+}
+async function saveCtrl() {
+  const controller = { dry: +$("cDry").value, hold_min: +$("cHold").value, pump_s: +$("cPump").value, soak_min: +$("cSoak").value,
+    max_temp: +$("cTemp").value, max_tries: +$("cTries").value };
+  try { const j = await api("/api/settings", { controller }); fillCtrl(j.settings.controller); msg($("ctrlMsg"), "Saved; sent to the plant waterer."); }
+  catch (e) { msg($("ctrlMsg"), e.message, true); }
+}
+
+// ------------------------------------------------------------------ model: plant health
+let HEALTH = null;
+const dark = () => window.matchMedia("(prefers-color-scheme: dark)").matches;
+// health score 1-5: one hue, light -> dark (validated as an ordinal ramp on the page's light and dark panels)
+const RAMP = () => (dark() ? ["#1757ac", "#257de0", "#519ced", "#84b9f3", "#b6d5f8"] : ["#84b9f3", "#519ced", "#257de0", "#1b64be", "#0f4a96"]);
+const rampScale = () => RAMP().map((c, i) => [i / 4, c]);
+const HELPS = () => (dark() ? "#338ced" : "#257de0"), HURTS = () => (dark() ? "#eb6263" : "#ec4647");
+const PUNIT = { freq_week: "/week", ml_watering: " mL", ml_l_week: " mL/L/wk", soil_l: " L", temp: " °C", hum: " %", moist: " %", wet_moist: " %", doy: "" };
+const PDIG = { freq_week: 1, ml_watering: 0, ml_l_week: 0, soil_l: 2, temp: 1, hum: 0, moist: 0, wet_moist: 0, doy: 0 };
+const pval = (k, v) => (v == null ? "–" : k === "doy" ? new Date(2025, 0, Math.round(v)).toLocaleDateString([], { month: "short", day: "numeric" }) : fmt(v, PDIG[k]) + PUNIT[k]);
+
+function hFeatures(base, over) {                     // predictor values, keeping water per litre consistent
+  const f = Object.assign({}, base, over || {});
+  const soil = f.soil_l || (HEALTH && HEALTH.plant.soil_l);
+  if (soil && f.freq_week != null && f.ml_watering != null && over && ("freq_week" in over || "ml_watering" in over)) f.ml_l_week = f.freq_week * f.ml_watering / soil;
+  return f;
+}
+function hZ(m, f) {
+  return m.cols.map((c, j) => {
+    let v;
+    if (c === "season_sin" || c === "season_cos") { const a = 2 * Math.PI * (f.doy || 1) / 365.25; v = c === "season_sin" ? Math.sin(a) : Math.cos(a); }
+    else v = f[c] == null ? m.fill[j] : f[c];
+    return (v - m.mu[j]) / m.sd[j];
+  });
+}
+function hPredict(m, f) { const z = hZ(m, f); return m.b0 + z.reduce((a, v, j) => a + v * m.w[j], 0); }
+function hBand(m, f) {
+  const z = hZ(m, f), ps = m.boot.map((w) => m.b0 + z.reduce((a, v, j) => a + v * w[j], 0)).sort((a, b) => a - b);
+  const q = (p) => ps[Math.min(ps.length - 1, Math.max(0, Math.round(p * (ps.length - 1))))];
+  return [q(0.1), q(0.9)];
+}
+function hRange(k) {
+  const vals = HEALTH.rows.map((r) => r[k]).filter((v) => v != null);
+  if (!vals.length) return null;
+  const lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * 0.1 || Math.abs(hi) * 0.1 || 1;
+  return [Math.max(0, lo - pad), hi + pad];
+}
+async function refreshHealth() {
+  if (TAB !== "model") return;
+  HEALTH = await api("/api/health");
+  const H = HEALTH, m = H.model;
+  document.querySelectorAll("#hLook, .hLook2").forEach((el) => { el.textContent = (H.now && H.now.span_days) ? Math.round(H.now.span_days) : 14; });
+  $("hSummary").textContent = m.ok
+    ? `${m.n} records · fit: ${m.strength} (on records it hadn't seen it explains ${fmt(Math.max(0, m.loo_r2) * 100)} % of the ups and downs)`
+    : m.message;
+  // recommendations
+  const box = $("hRecs");
+  box.innerHTML = "";
+  const kinds = { todo: "To do", model: "From your data", rule: "Rule of thumb" };
+  for (const r of H.recs) {
+    const d = document.createElement("div");
+    d.className = "rec " + r.kind;
+    d.innerHTML = `<span class="kind">${kinds[r.kind] || r.kind}</span><b></b><p></p>`;
+    d.querySelector("b").textContent = r.title;
+    d.querySelector("p").textContent = r.text;
+    if (r.action) {
+      const b = document.createElement("button");
+      b.textContent = "Use this plan";
+      b.onclick = async () => {
+        const plan = Object.assign({}, H.plan);
+        if (r.action.water_ml) plan.water_ml = r.action.water_ml;
+        if (r.action.every_days) { plan.every_days = r.action.every_days; if (plan.mode === "sensor" || plan.mode === "off") plan.mode = "both"; }
+        if (!confirm(`Set the watering plan to: ${planText(plan, LIVE.controller, LIVE.flow)}?` + (plan.mode !== H.plan.mode ? "\n\nThis turns on the schedule, with the soil sensor still watering early if it gets dry." : ""))) return;
+        try { await api("/api/plan", plan); refreshLive(); refreshHealth(); } catch (e) { alert(e.message); }
+      };
+      d.appendChild(b);
+    } else if (r.tab) {
+      const b = document.createElement("button");
+      b.className = "ghost"; b.textContent = "Go there"; b.onclick = () => showTab(r.tab);
+      d.appendChild(b);
+    }
+    box.appendChild(d);
+  }
+  // predictors table
+  const eff = {}; (m.effects || []).forEach((e) => { eff[e.key] = e; });
+  const tb = document.querySelector("#hPred tbody");
+  tb.innerHTML = "";
+  for (const p of H.predictors) {
+    const e = eff[p.key], tr = document.createElement("tr");
+    let effect = `<span class="hint">${!m.ok ? "needs " + m.need + " records" : p.key === "doy" ? "needs 3 months of records" : "hasn't varied enough yet"}</span>`, range = "", corr = "";
+    if (e && e.season) {
+      effect = `up to ±${fmt(e.per_sd, 2)} through the year, best around ${pval("doy", e.best_doy)}`;
+      range = `±${fmt(e.lo, 2)} to ±${fmt(e.hi, 2)}`;
+    } else if (e) {
+      const dir = e.per_step >= 0 ? "up" : "down";
+      const step = `${e.step}${PUNIT[p.key]}`;
+      effect = `<span class="eff"><i class="${dir}">${dir === "up" ? "helps" : "hurts"}</i> ${e.per_step >= 0 ? "+" : "−"}${fmt(Math.abs(e.per_step), 2)} per +${step.trim()}</span>`;
+      const k = e.step / e.sd;
+      range = `${fmt(e.lo * k, 2)} to ${fmt(e.hi * k, 2)}`;
+      corr = e.corr == null ? "" : fmt(e.corr, 2);
+    }
+    tr.innerHTML = `<td>${p.label}</td><td class="num">${pval(p.key, H.now[p.key])}</td><td>${effect}</td><td class="num">${range}</td><td class="num">${corr}</td><td>${p.actionable ? "yes" : ""}</td>`;
+    tb.appendChild(tr);
+  }
+  // selectors
+  const avail = H.predictors.filter((p) => p.key !== "doy" && H.rows.some((r) => r[p.key] != null));
+  const fillSel = (id, def) => {
+    const sel = $(id), keep = sel.value;
+    sel.innerHTML = avail.map((p) => `<option value="${p.key}">${p.label}</option>`).join("") + (id === "hwX" ? `<option value="doy">Time of year</option>` : "");
+    sel.value = [...sel.options].some((o) => o.value === keep) ? keep : def;
+  };
+  fillSel("hmX", "freq_week"); fillSel("hmY", "ml_watering"); fillSel("hwX", "ml_watering");
+  if (!$("hmY").value && avail[1]) $("hmY").value = avail[1].key;
+  const pick = $("splomPick");
+  if (!pick.dataset.done || pick.dataset.keys !== avail.map((p) => p.key).join()) {
+    const def = ["freq_week", "ml_watering", "temp", "hum"];
+    pick.innerHTML = avail.map((p) => `<label class="check"><input type="checkbox" value="${p.key}" ${def.includes(p.key) ? "checked" : ""}> ${p.label}</label>`).join("");
+    pick.dataset.done = "1"; pick.dataset.keys = avail.map((p) => p.key).join();
+    pick.querySelectorAll("input").forEach((i) => i.onchange = () => {
+      const on = pick.querySelectorAll("input:checked");
+      if (on.length > 4) { i.checked = false; return; }
+      hSplom();
+    });
+  }
+  hTime(); hEffects(); hMap(); hWhat(); hSplom(); hPar(); hTable();
+}
+const hLabel = (k) => (HEALTH.predictors.find((p) => p.key === k) || { label: k === "doy" ? "Time of year" : k }).label;
+function hScoreMarker(rows, extra) {
+  return Object.assign({ color: rows.map((r) => r.score), colorscale: rampScale(), cmin: 1, cmax: 5, size: 11,
+    line: { color: css("--panel"), width: 2 }, colorbar: { title: { text: "health" }, thickness: 10, tickvals: [1, 2, 3, 4, 5] } }, extra || {});
+}
+function hText(rows) { return rows.map((r) => `${fmtDate(r.ts)}: ${r.score} ${SCORE[Math.round(r.score)]}`); }
+
+function hTime() {
+  const H = HEALTH, R = H.rows;
+  if (!R.length) return empty("hTime", "No responses yet: score the plant on the Plant tab.");
+  const unit = H.water_unit === "mL" ? "mL" : "s";
+  stacked("hTime", [
+    { title: "health (1–5)", weight: 1.4, axis: { range: [0.6, 5.4], tickvals: [1, 2, 3, 4, 5] },
+      traces: [{ x: R.map((r) => toDate(r.ts)), y: R.map((r) => r.score), mode: "lines+markers", line: { color: css("--soft"), width: 1.5 },
+        marker: hScoreMarker(R, { showscale: false }), text: hText(R), hovertemplate: "%{text}<extra></extra>" }] },
+    { title: `water per day (${unit})`, traces: [{ type: "bar", x: H.water_days.map((d) => d.day), y: H.water_days.map((d) => d.amount),
+      marker: { color: css("--s1") }, hovertemplate: `%{x}: %{y:.0f} ${unit}<extra></extra>` }] },
+  ], { hovermode: "closest", bargap: 0.25 });
+}
+function hEffects() {
+  const m = HEALTH.model;
+  if (!m.ok) return empty("hEffects", m.message);
+  const E = m.effects.slice().reverse();
+  const tr = (want, name, color) => {
+    const e = E.filter((x) => (x.season ? want === "season" : (want === "up" ? x.per_sd >= 0 : x.per_sd < 0) && want !== "season"));
+    return { type: "scatter", mode: "markers", name, y: e.map((x) => x.label), x: e.map((x) => x.per_sd),
+      error_x: { type: "data", symmetric: false, array: e.map((x) => Math.max(0, x.hi - x.per_sd)), arrayminus: e.map((x) => Math.max(0, x.per_sd - x.lo)), color, thickness: 2, width: 0 },
+      marker: { color, size: 11, line: { color: css("--panel"), width: 2 } },
+      hovertemplate: e.map((x) => `${x.label}: ${x.season ? "±" : x.per_sd >= 0 ? "+" : ""}%{x:.2f} for a typical change<br>80 % range ${fmt(x.lo, 2)} to ${fmt(x.hi, 2)}<extra>${name}</extra>`) };
+  };
+  plot("hEffects", [tr("up", "helps", HELPS()), tr("down", "hurts", HURTS()), tr("season", "varies through the year", css("--soft"))].filter((t) => t.y.length),
+    { margin: { l: 210, r: 20, t: 10, b: 70 }, showlegend: true, legend: { orientation: "h", y: -0.2 },
+      xaxis: { title: "change in health score for a typical change (1 SD)", gridcolor: css("--grid"), zeroline: true, zerolinecolor: css("--soft"), zerolinewidth: 1 },
+      yaxis: { automargin: true } });
+}
+function hMap() {
+  const H = HEALTH, m = H.model, kx = $("hmX").value, ky = $("hmY").value;
+  if (!kx || !ky) return empty("hMap", "Needs two predictors with data.");
+  const R = H.rows.filter((r) => r[kx] != null && r[ky] != null);
+  if (!R.length) return empty("hMap", "No records with both of these yet.");
+  const data = [];
+  if (m.ok && m.cols.includes(kx) && m.cols.includes(ky) && kx !== ky) {
+    const rx = hRange(kx), ry = hRange(ky), N = 30;
+    const xs = Array.from({ length: N }, (_, i) => rx[0] + (rx[1] - rx[0]) * i / (N - 1));
+    const ys = Array.from({ length: N }, (_, i) => ry[0] + (ry[1] - ry[0]) * i / (N - 1));
+    const z = ys.map((y) => xs.map((x) => Math.max(1, Math.min(5, hPredict(m, hFeatures(H.now, { [kx]: x, [ky]: y }))))));
+    data.push({ type: "heatmap", x: xs, y: ys, z, zmin: 1, zmax: 5, colorscale: rampScale(), opacity: 0.55, showscale: false, zsmooth: "best",
+      hovertemplate: `${hLabel(kx)} %{x:.1f}<br>${hLabel(ky)} %{y:.1f}<br>predicted health %{z:.1f}<extra></extra>` });
+  }
+  data.push({ type: "scatter", mode: "markers", x: R.map((r) => r[kx]), y: R.map((r) => r[ky]), marker: hScoreMarker(R),
+    text: R.map((r) => `${fmtDate(r.ts)}: ${r.score} ${SCORE[Math.round(r.score)]}${r.note ? " · " + r.note : ""}`), hovertemplate: "%{text}<extra></extra>" });
+  plot("hMap", data, { margin: { l: 60, r: 20, t: 10, b: 50 }, showlegend: false,
+    xaxis: { title: hLabel(kx), gridcolor: css("--grid") }, yaxis: { title: hLabel(ky), gridcolor: css("--grid") } });
+}
+function hWhat() {
+  const H = HEALTH, m = H.model, k = $("hwX").value;
+  if (!m.ok) return empty("hWhat", m.message);
+  if (k === "doy" && !m.cols.includes("season_sin")) return empty("hWhat", "Time of year needs records spanning 3 months.");
+  if (k !== "doy" && !m.cols.includes(k)) return empty("hWhat", `${hLabel(k)} hasn't varied enough to estimate yet.`);
+  const r = k === "doy" ? [1, 365] : hRange(k), N = 40;
+  const xs = Array.from({ length: N }, (_, i) => r[0] + (r[1] - r[0]) * i / (N - 1));
+  const c15 = (v) => Math.max(1, Math.min(5, v));
+  const ys = xs.map((x) => c15(hPredict(m, hFeatures(H.now, { [k]: x }))));
+  const bands = xs.map((x) => hBand(m, hFeatures(H.now, { [k]: x })).map(c15));
+  const R = H.rows.filter((row) => row[k] != null);
+  plot("hWhat", [
+    { x: xs.concat(xs.slice().reverse()), y: bands.map((b) => b[1]).concat(bands.map((b) => b[0]).reverse()), fill: "toself", fillcolor: css("--tint"),
+      line: { width: 0 }, hoverinfo: "skip", name: "80 % range" },
+    { x: xs, y: ys, mode: "lines", line: { color: css("--s1"), width: 2 }, name: "predicted", hovertemplate: `${hLabel(k)} %{x:.1f}: predicted %{y:.2f}<extra></extra>` },
+    { x: R.map((row) => row[k]), y: R.map((row) => row.score), mode: "markers", marker: hScoreMarker(R, { showscale: false, size: 9 }), text: hText(R), hovertemplate: "%{text}<extra></extra>", name: "your records" },
+  ], { margin: { l: 56, r: 20, t: 30, b: 50 }, showlegend: false,
+    title: { text: `What if only ${hLabel(k).toLowerCase()} changed`, font: { size: 13 } },
+    xaxis: { title: k === "doy" ? "day of year" : hLabel(k), gridcolor: css("--grid") }, yaxis: { title: "health (1–5)", range: [0.6, 5.4], gridcolor: css("--grid") } });
+}
+function hSplom() {
+  const H = HEALTH, keys = [...document.querySelectorAll("#splomPick input:checked")].map((i) => i.value);
+  const R = H.rows;
+  if (R.length < 2 || keys.length < 2) return empty("hSplom", R.length < 2 ? "Needs at least two records." : "Pick at least two predictors.");
+  const layout = { margin: { l: 70, r: 20, t: 10, b: 60 }, showlegend: false, dragmode: "select", hovermode: "closest" };
+  keys.forEach((k, i) => {
+    const ax = i === 0 ? "" : String(i + 1);
+    layout["xaxis" + ax] = { gridcolor: css("--grid"), zeroline: false, title: { text: hLabel(k), font: { size: 11 } } };
+    layout["yaxis" + ax] = { gridcolor: css("--grid"), zeroline: false, title: { text: hLabel(k), font: { size: 11 } } };
+  });
+  plot("hSplom", [{ type: "splom", dimensions: keys.map((k) => ({ label: hLabel(k), values: R.map((r) => r[k]) })),
+    showupperhalf: false, diagonal: { visible: false }, text: hText(R),
+    marker: hScoreMarker(R, { size: 9, line: { color: css("--panel"), width: 1 } }), hovertemplate: "%{text}<br>%{xaxis.title.text}: %{x:.1f}<br>%{yaxis.title.text}: %{y:.1f}<extra></extra>" }], layout);
+}
+function hPar() {
+  const H = HEALTH, R = H.rows;
+  if (R.length < 2) return empty("hPar", "Needs at least two records.");
+  const keys = H.predictors.filter((p) => p.key !== "doy" && R.every((r) => r[p.key] != null) &&
+    Math.max(...R.map((r) => r[p.key])) > Math.min(...R.map((r) => r[p.key]))).map((p) => p.key);   // a constant axis only pinches the lines
+  const dims = keys.map((k) => ({ label: hLabel(k), values: R.map((r) => r[k]) }));
+  dims.push({ label: "Health", values: R.map((r) => r.score), range: [1, 5], tickvals: [1, 2, 3, 4, 5] });
+  plot("hPar", [{ type: "parcoords", dimensions: dims, line: { color: R.map((r) => r.score), colorscale: rampScale(), cmin: 1, cmax: 5, showscale: false },
+    labelfont: { size: 11 }, tickfont: { size: 10 }, rangefont: { size: 9 } }], { margin: { l: 70, r: 70, t: 40, b: 20 } });
+}
+function hTable() {
+  const H = HEALTH, keys = H.predictors.map((p) => p.key);
+  document.querySelector("#hData thead").innerHTML = `<tr><th>When</th><th>Score</th>${H.predictors.map((p) => `<th class="num">${p.label}</th>`).join("")}</tr>`;
+  const tb = document.querySelector("#hData tbody");
+  tb.innerHTML = H.rows.length ? "" : `<tr><td colspan="${keys.length + 2}" class="hint">No records yet.</td></tr>`;
+  for (const r of H.rows.slice().reverse()) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${fmtDate(r.ts)}</td><td>${r.score}</td>${keys.map((k) => `<td class="num">${pval(k, r[k])}</td>`).join("")}`;
+    tb.appendChild(tr);
+  }
+}
+function refreshDry() { refreshModel(); refreshCorr(); refreshAdjustments(); }
+
+// ------------------------------------------------------------------ setup: Wi-Fi, notifications, background, connection, data
+async function loadSetup() {
+  const j = await api("/api/settings"), s = j.settings;
+  $("sHost").value = s.device_host; $("sKey").value = s.api_key; $("sAutoFind").checked = s.auto_find;
+  $("sNotify").checked = s.desktop_notify; $("sRemind").value = s.response_reminder_days; $("sOffline").value = s.offline_alert_min;
+  $("sCheck").value = s.check_min; $("sDrop").value = s.min_drop;
+  $("sKeep").value = s.retention_days; $("sLook").value = s.lookback_days; $("sRefit").value = s.refit_hours; $("sEval").value = s.eval_days;
+  $("sAutoApply").checked = s.auto_apply;
+  $("simBox").hidden = !j.sim;
+  renderFirmware();
+  if (LIVE) renderWifiBox(LIVE);
+  for (const id of ["connMsg", "notifyMsg", "dataMsg", "scanMsg", "fwMsg", "bgMsg"]) msg($(id), "");
+  api("/api/wifi/networks").then((n) => {
+    $("wcList").innerHTML = n.networks.map((x) => `<option value="${x.ssid.replace(/"/g, "&quot;")}">${x.band === "5" ? "5 GHz: won't work" : "2.4 GHz"}</option>`).join("");
+  }).catch(() => {});
+  refreshBackground();
+}
+function renderWifiBox(j) {
+  const s = j.status;
+  $("wifiNow").innerHTML = j.connected && s && s.wifi
+    ? `It's on <b></b>${s.rssi != null ? ` (signal ${s.rssi} dBm)` : ""}.` : j.setup_ap ? "It's waiting for Wi-Fi (setup mode): use the box above." : "Not connected right now.";
+  const b = $("wifiNow").querySelector("b"); if (b) b.textContent = s.wifi;
+  const n = j.wifi_note;
+  $("wcNote").hidden = !n;
+  if (n) { $("wcNote").textContent = n.text; $("wcNote").className = "note" + (n.ok === false ? " bad" : ""); }
+  if (j.caps && !j.caps.wifi_change) {
+    $("wcSend").disabled = !j.setup_ap;
+    $("wcMsg").textContent = j.setup_ap ? "" : "This needs the newer plant waterer program: update it below first.";
+  } else $("wcSend").disabled = false;
+}
+async function wifiChange() {
+  const ssid = $("wcSsid").value.trim(), password = $("wcPass").value;
+  if (!ssid) return msg($("wcMsg"), "Type the Wi-Fi name.", true);
+  if (/[\s_-]5\s*g(hz)?$/i.test(ssid) && !confirm(`"${ssid}" looks like a 5 GHz network, which the plant waterer can't use. Send it anyway?`)) return;
+  $("wcSend").disabled = true;
+  msg($("wcMsg"), "Sending…");
+  try { await api("/api/wifi/change", { ssid, password }); $("wcPass").value = ""; msg($("wcMsg"), ""); refreshLive(); }
+  catch (e) { msg($("wcMsg"), e.message, true); }
+  finally { $("wcSend").disabled = false; }
+}
+async function saveSome(body, el) {
+  try { await api("/api/settings", body); msg(el, "Saved."); refreshLive(); } catch (e) { msg(el, e.message, true); }
+}
+async function refreshBackground() {
+  let st;
+  try { st = await api("/api/background"); } catch (e) { $("bgState").textContent = e.message; return; }
+  $("bgOn").checked = st.on;
+  $("bgOn").disabled = !st.supported || (LIVE && LIVE.sim);
+  let t;
+  if (LIVE && LIVE.sim) t = "Not available in simulator mode.";
+  else if (!st.supported) t = "This computer has no way to run it in the background (it needs systemd on Linux, or a Mac).";
+  else if (!st.on) t = "Off: the app runs only while its window (terminal) is open.";
+  else if (st.this_is_background) t = "On: this is the background copy. It starts by itself when you log in.";
+  else t = "On. The background copy takes over as soon as this copy stops: close the terminal window, or click the button.";
+  $("bgState").textContent = t;
+  $("bgHand").hidden = !(st.on && !st.this_is_background);
+}
+async function setBackground() {
+  const on = $("bgOn").checked;
+  if (!on && LIVE && LIVE.background_proc &&
+      !confirm("Turn off the background app?\n\nThis copy stops now. To open the app again later, run it from its folder (bash run.sh, or Plant Waterer.command on a Mac).")) {
+    $("bgOn").checked = true; return;
+  }
+  msg($("bgMsg"), on ? "Setting it up…" : "Turning it off…");
+  try { await api("/api/background", { on }); msg($("bgMsg"), on ? "Done: it now starts when you log in." : "Done: it no longer runs in the background."); }
+  catch (e) { msg($("bgMsg"), e.message, true); }
+  refreshBackground();
+}
+async function handOver() {
+  try { await api("/api/background/handover", {}); msg($("bgMsg"), "Handing over: this page reconnects in a few seconds, and you can close the terminal."); }
+  catch (e) { msg($("bgMsg"), e.message, true); }
+}
+
+
 // ------------------------------------------------------------------ start
-function refreshAll() { refreshLive(); refreshHistory(); refreshCorr(); refreshModel(); refreshAdjustments(); }
+function refreshAll() { refreshLive().then(() => onTab(TAB)); }
 
 function wire() {
-  setupPump();
-  $("saveCtrl").onclick = saveCtrl;
-  $("fApply").onclick = applyFeedback;
-  $("openSettings").onclick = openSettings;
-  $("saveSettings").onclick = saveSettings;
-  $("scan").onclick = scanNet;
-  $("setupFind").onclick = setupFind;
-  $("wSend").onclick = sendWifi;
-  $("setupAuto").onclick = setupAuto;
-  $("fwUpdate").onclick = updateFirmware;
-  $("wCancel").onclick = setupCancel;
-  $("wNet").onchange = () => { $("wOtherL").hidden = $("wNet").value !== ""; };
-  $("wShow").onchange = () => { $("wPass").type = $("wShow").checked ? "text" : "password"; };
-  $("recDry").onclick = () => record("dry_soil");
-  $("recWet").onclick = () => { stopCountdown(); record("wet_soil"); };
-  $("handWater").onclick = handWatered;
+  for (const b of document.querySelectorAll(".tabs button")) b.onclick = () => showTab(b.dataset.tab);
+  document.addEventListener("click", (e) => { const g = e.target.closest("[data-go]"); if (g) showTab(g.dataset.go); });
+  window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
+  document.querySelectorAll(".respbox").forEach(mountResp);
+  // home
+  $("homeWater").onclick = async () => {
+    const p = LIVE && LIVE.plan, f = LIVE && LIVE.flow;
+    try {
+      if (p && p.water_ml && f) { const r = await api("/api/pump/volume", { ml: p.water_ml }); msg($("homeMsg"), `Watering ${p.water_ml} mL (${fmt(r.secs)} s)…`); }
+      else { await api("/api/pump/run", { seconds: LIVE.controller.pump_s, dir: 1 }); msg($("homeMsg"), `Watering for ${LIVE.controller.pump_s} s…`); }
+    } catch (e) { msg($("homeMsg"), e.message, true); }
+  };
+  for (const b of document.querySelectorAll("#range button")) b.onclick = () => {
+    document.querySelectorAll("#range button").forEach((x) => x.classList.toggle("on", x === b)); histHours = +b.dataset.h; refreshHistory(); };
+  // calibrate
+  document.querySelectorAll("#wzSteps button").forEach((b) => b.onclick = () => { wz = +b.dataset.step; clearInterval(wzTimer); wzTimer = null; $("wzRecord").textContent = "Record (10 s)"; $("wzRecord").classList.remove("ready"); renderWizard(); });
+  $("wzBack").onclick = () => { if (wz > 0) { wz--; renderWizard(); } };
+  $("wzNext").onclick = () => { if (wz < WZ.length - 1) { wz++; renderWizard(); } else { msg($("wzResult"), "Calibration done. You can redo any step at any time."); } };
+  $("wzRecord").onclick = wzRecord;
+  $("wzPump").onclick = wzPump;
+  $("wzHand").onclick = wzHand;
+  $("saveCal").onclick = saveCal;
   $("useSuggest").onclick = async () => {
-    const v = LIVE && LIVE.calib.suggest_dry; if (!v) return;
-    try { const j = await api("/api/settings", { controller: { dry: v } }); fillCtrl(j.settings.controller); msg($("baseMsg"), `"Dry at" set to ${v}.`); refreshLive(); }
-    catch (e) { msg($("baseMsg"), e.message, true); }
+    const v = BASE && BASE.suggest_dry; if (!v) return;
+    try { await api("/api/settings", { controller: { dry: v } }); msg($("calMsg"), `"Dry at" set to ${v}.`); await refreshLive(); refreshBaselines(); }
+    catch (e) { msg($("calMsg"), e.message, true); }
   };
   $("stToggle").onclick = stToggle;
   $("stClear").onclick = () => { $("stBody").innerHTML = ""; stRows.length = 0; };
@@ -693,35 +1321,86 @@ function wire() {
     const text = ["time\tsoil_raw\tsoil_avg\tmoisture\ttemp_C\thumidity\tstate\trssi", ...stRows].join("\n");
     try { await navigator.clipboard.writeText(text); $("stCopy").textContent = "Copied"; setTimeout(() => { $("stCopy").textContent = "Copy"; }, 1500); } catch (e) { /* clipboard blocked */ }
   };
-  $("wifiForget").onclick = async () => {
-    if (!confirm("Wipe the Wi-Fi saved on the plant waterer?\n\nIt restarts with the blue light blinking. Then click \"Set up its Wi-Fi\" at the top of this page (or join \"Plant-Waterer-Setup\" on a phone) and pick a network.")) return;
-    try { await api("/api/wifi/forget", {}); msg($("sMsg"), "Done. The plant waterer is restarting into setup mode (blue light blinks)."); }
-    catch (e) { msg($("sMsg"), e.message, true); }
+  // pump
+  setupPump();
+  $("fcTarget").oninput = () => { const t = `Reached ${$("fcTarget").value || "?"} mL`; $("fcReached").textContent = t; $("fcReachedLbl").textContent = t; };
+  $("fcStart").onclick = fcStart;
+  $("fcReached").onclick = () => fcEnd(+$("fcTarget").value);
+  $("fcStop").onclick = () => fcEnd(null);
+  $("fcSaveManual").onclick = async () => {
+    const ml = +$("fcMl").value, secs = +$("fcSecs").dataset.secs;
+    if (!(ml > 0)) return msg($("fcMsg"), "Type how many mL are in the jug.", true);
+    try { await api("/api/flow/add", { secs, ml }); $("fcManual").hidden = true; msg($("fcMsg"), `Saved: ${ml} mL in ${fmt(secs, 1)} s.`); refreshFlow(); refreshLive(); }
+    catch (e) { msg($("fcMsg"), e.message, true); }
   };
-  $("browserNotify").onclick = async () => {
-    if (!window.Notification) return msg($("sMsg"), "This browser has no notifications.", true);
-    const p = await Notification.requestPermission();
-    msg($("sMsg"), p === "granted" ? "Browser notifications on." : "Browser notifications are blocked.", p !== "granted");
+  $("saveSpeed").onclick = async () => {
+    try { await api("/api/settings", { controller: { speed: +$("cSpeed").value } }); msg($("speedMsg"), "Saved."); refreshFlow(); }
+    catch (e) { msg($("speedMsg"), e.message, true); }
   };
-  $("simEmpty").onchange = async (e) => { await api("/api/sim/empty", { on: e.target.checked }); };
+  // plant
+  for (const id of ["pDiam", "pHeight"]) $(id).oninput = () => { $("pSoil").dataset.typed = ""; calcVol(); };
+  $("pSoil").oninput = () => { $("pSoil").dataset.typed = "1"; $("pVol").textContent = $("pSoil").value ? `${(+$("pSoil").value).toFixed(2)} L` : "–"; planUi(); };
+  $("savePlant").onclick = savePlant;
+  document.querySelectorAll("input[name=pmode]").forEach((r) => r.onchange = planUi);
+  $("planMl").oninput = planUi;
+  $("savePlan").onclick = savePlan;
+  $("saveCtrl").onclick = saveCtrl;
+  $("handWater").onclick = async () => {
+    const ml = +$("handMl").value || null;
+    try { await api("/api/watered", { ml }); $("handMl").value = ""; msg($("handMsg"), "Logged."); refreshLive(); }
+    catch (e) { msg($("handMsg"), e.message, true); }
+  };
+  // model
+  for (const id of ["hmX", "hmY"]) $(id).onchange = hMap;
+  $("hwX").onchange = hWhat;
+  $("dryDetails").ontoggle = () => { if ($("dryDetails").open) refreshDry(); };
+  $("fApply").onclick = applyFeedback;
   $("refit").onclick = async () => { $("refit").disabled = true; try { await api("/api/model/refit", {}); await refreshModel(); } finally { $("refit").disabled = false; } };
   $("applyRec").onclick = async () => {
-    try { const j = await api("/api/model/apply", {}); fillCtrl(j.controller); refreshAdjustments(); refreshModel();
-      msg($("ctrlMsg"), j.applied.length ? "Recommendation applied." : "Already matches the recommendation."); }
-    catch (e) { msg($("ctrlMsg"), e.message, true); }
+    try { const j = await api("/api/model/apply", {}); refreshAdjustments(); refreshModel();
+      msg($("fMsg"), j.applied.length ? "Suggestion applied." : "Already matches the suggestion."); }
+    catch (e) { msg($("fMsg"), e.message, true); }
   };
-  for (const b of document.querySelectorAll("#range button")) b.onclick = () => {
-    document.querySelectorAll("#range button").forEach((x) => x.classList.toggle("on", x === b)); histHours = +b.dataset.h; refreshHistory(); };
   for (const b of document.querySelectorAll("#corrRange button")) b.onclick = () => {
     document.querySelectorAll("#corrRange button").forEach((x) => x.classList.toggle("on", x === b)); corrDays = +b.dataset.d; refreshCorr(); };
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", refreshAll);
+  // setup
+  $("setupFind").onclick = setupFind;
+  $("wSend").onclick = sendWifi;
+  $("setupAuto").onclick = setupAuto;
+  $("wCancel").onclick = setupCancel;
+  $("wNet").onchange = () => { $("wOtherL").hidden = $("wNet").value !== ""; };
+  $("wShow").onchange = () => { $("wPass").type = $("wShow").checked ? "text" : "password"; };
+  $("wcShow").onchange = () => { $("wcPass").type = $("wcShow").checked ? "text" : "password"; };
+  $("wcSend").onclick = wifiChange;
+  $("scan").onclick = scanNet;
+  $("fwUpdate").onclick = updateFirmware;
+  $("saveConn").onclick = () => saveSome({ device_host: $("sHost").value.trim(), api_key: $("sKey").value, auto_find: $("sAutoFind").checked }, $("connMsg"));
+  $("saveNotify").onclick = () => saveSome({ desktop_notify: $("sNotify").checked, response_reminder_days: +$("sRemind").value,
+    offline_alert_min: +$("sOffline").value, check_min: +$("sCheck").value, min_drop: +$("sDrop").value }, $("notifyMsg"));
+  $("sNotify").onchange = () => saveSome({ desktop_notify: $("sNotify").checked }, $("notifyMsg"));
+  $("saveData").onclick = () => saveSome({ retention_days: +$("sKeep").value, lookback_days: +$("sLook").value, refit_hours: +$("sRefit").value,
+    eval_days: +$("sEval").value, auto_apply: $("sAutoApply").checked }, $("dataMsg"));
+  $("bgOn").onchange = setBackground;
+  $("bgHand").onclick = handOver;
+  $("wifiForget").onclick = async () => {
+    if (!confirm("Wipe the Wi-Fi saved on the plant waterer?\n\nIt restarts with the blue light blinking. Then click \"Set up its Wi-Fi\" on this tab (or join \"Plant-Waterer-Setup\" on a phone) and pick a network.")) return;
+    try { await api("/api/wifi/forget", {}); msg($("wcMsg"), "Done. The plant waterer is restarting into setup mode (blue light blinks)."); }
+    catch (e) { msg($("wcMsg"), e.message, true); }
+  };
+  $("browserNotify").onclick = async () => {
+    if (!window.Notification) return msg($("notifyMsg"), "This browser has no notifications.", true);
+    const p = await Notification.requestPermission();
+    msg($("notifyMsg"), p === "granted" ? "Browser notifications on." : "Browser notifications are blocked.", p !== "granted");
+  };
+  $("simEmpty").onchange = async (e) => { await api("/api/sim/empty", { on: e.target.checked }); };
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => onTab(TAB));
 }
 
 wire();
-refreshAll();
+showTab(location.hash.slice(1) || "home");
+refreshLive();
 setTimeout(() => { booted = true; }, 4000);   // don't pop up old alerts on page load
 setInterval(refreshLive, 2000);
-setInterval(refreshHistory, 30000);
-setInterval(refreshAdjustments, 30000);
-setInterval(refreshCorr, 60000);
-setInterval(refreshModel, 60000);
+setInterval(() => { if (TAB === "home") refreshHistory(); }, 30000);
+setInterval(() => { if (TAB === "model") refreshHealth(); }, 60000);
+setInterval(() => { if (TAB === "model" && $("dryDetails").open) refreshDry(); }, 60000);

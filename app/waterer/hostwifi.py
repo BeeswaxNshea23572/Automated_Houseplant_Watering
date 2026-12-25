@@ -194,3 +194,28 @@ def leave_setup(prev):
     if b == "mac":
         return _mac_leave(prev)
     return False
+
+
+def visible_networks():
+    """Wi-Fi networks this computer can see, strongest first: [{"ssid", "band", "signal"}]. Linux only
+    (macOS has no supported command for this any more); elsewhere an empty list."""
+    if platform.system() != "Linux" or not shutil.which("nmcli"):
+        return []
+    code, out = _run(["nmcli", "-t", "-f", "SSID,FREQ,SIGNAL", "device", "wifi", "list"], timeout=20)
+    if code:
+        return []
+    best = {}
+    for line in out.splitlines():
+        f = _nm_fields(line)
+        if len(f) < 3 or not f[0] or f[0] == SETUP_SSID:
+            continue
+        try:
+            mhz = int(f[1].split()[0])
+            sig = int(f[2])
+        except (ValueError, IndexError):
+            continue
+        band = "2.4" if mhz < 3000 else "5"
+        key = (f[0], band)
+        if key not in best or sig > best[key]["signal"]:
+            best[key] = {"ssid": f[0], "band": band, "signal": sig}
+    return sorted(best.values(), key=lambda n: -n["signal"])

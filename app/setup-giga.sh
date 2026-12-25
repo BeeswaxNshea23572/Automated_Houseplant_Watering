@@ -179,7 +179,7 @@ if [ "$UPLOAD" = 1 ] && [ "$OTA" = 1 ]; then
           "http://$IP/update?k=$KEY&md5=$MD5" || true)"
   case "$CODE" in
     200) echo "Sent." ;;
-    403) die "the ESP32 refused the key. Use the key in the app's Settings (or in $SECRETS)." ;;
+    403) die "the ESP32 refused the key. Use the key in the app's Setup tab, under Connection (or in $SECRETS)." ;;
     404)                                      # a board running a program from before /update: the older way
       warn "The program on the ESP32 is older; using the older upload method, which needs the board to connect back to this computer."
       ESPOTA="$(find "$(arduino_data)/packages/esp32/hardware/esp32" -name espota.py 2>/dev/null | sort -V | tail -1)"
@@ -244,7 +244,7 @@ if [ "$UPLOAD" = 1 ] && [ "$OTA" = 0 ]; then
     gift_note
     echo
     echo "If the $BNAME had Wi-Fi saved from its setup page, wipe it first: start the app, then"
-    echo "Settings -> \"Move the board to a different Wi-Fi\". (The script did this for you if the app was running.)"
+    echo "Setup tab -> \"Wipe the plant waterer's Wi-Fi\". (The script did this for you if the app was running.)"
     exit 0
   fi
 

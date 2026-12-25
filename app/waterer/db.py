@@ -38,6 +38,27 @@ CREATE TABLE IF NOT EXISTS alerts (
 CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY, value TEXT NOT NULL
 );
+
+-- how the plant looks (1-5), with the predictors for the days before it (kept when old readings are deleted)
+CREATE TABLE IF NOT EXISTS responses (
+    id INTEGER PRIMARY KEY, ts REAL NOT NULL, score REAL NOT NULL, note TEXT, features_json TEXT
+);
+
+-- pump flow calibration: this many seconds of pumping moved this many mL
+CREATE TABLE IF NOT EXISTS flow_cal (
+    id INTEGER PRIMARY KEY, ts REAL NOT NULL, secs REAL NOT NULL, ml REAL NOT NULL, speed INTEGER, dir INTEGER NOT NULL DEFAULT 1
+);
+
+-- soil sensor baselines: water, dry_soil, air, wet_soil (with the temperature and humidity at the time)
+CREATE TABLE IF NOT EXISTS baselines (
+    id INTEGER PRIMARY KEY, ts REAL NOT NULL, kind TEXT NOT NULL, value REAL NOT NULL, sd REAL, n INTEGER,
+    temp REAL, hum REAL, note TEXT
+);
+
+-- volume of hand waterings, when you typed it (keyed like waterings)
+CREATE TABLE IF NOT EXISTS hand_ml (
+    ts REAL PRIMARY KEY, ml REAL NOT NULL
+);
 """
 
 
@@ -128,6 +149,34 @@ class DB:
             out.append({"ts": r["ts"], "r2": d.get("r2"), "n": d.get("n"),
                         "coef": d.get("coef_per_unit"), "per_s": (m.get("response") or {}).get("per_s")})
         return out
+
+    # -- plant responses
+    def add_response(self, ts, score, note, features):
+        return self.x("INSERT INTO responses(ts, score, note, features_json) VALUES(?,?,?,?)",
+                      (ts, score, note, json.dumps(features)))
+
+    def responses(self):
+        rows = self.q("SELECT * FROM responses ORDER BY ts")
+        for r in rows:
+            r["features"] = json.loads(r.pop("features_json") or "{}")
+        return rows
+
+    # -- pump flow calibration
+    def add_flow(self, ts, secs, ml, speed, direction=1):
+        return self.x("INSERT INTO flow_cal(ts, secs, ml, speed, dir) VALUES(?,?,?,?,?)", (ts, secs, ml, speed, direction))
+
+    def flows(self):
+        return self.q("SELECT * FROM flow_cal ORDER BY ts")
+
+    # -- baselines
+    def add_baseline(self, ts, kind, value, sd, n, temp, hum, note=""):
+        return self.x("INSERT INTO baselines(ts, kind, value, sd, n, temp, hum, note) VALUES(?,?,?,?,?,?,?,?)",
+                      (ts, kind, value, sd, n, temp, hum, note))
+
+    def baselines(self, kind=None):
+        if kind:
+            return self.q("SELECT * FROM baselines WHERE kind=? ORDER BY ts", (kind,))
+        return self.q("SELECT * FROM baselines ORDER BY ts")
 
     # -- alerts
     def add_alert(self, ts, kind, title, message, ref=None):

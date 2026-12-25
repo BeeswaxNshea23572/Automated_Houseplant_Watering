@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the ESP32 program that ships with the app (app/firmware/), for Settings -> "Update the plant waterer".
+# Build the ESP32 program that ships with the app (app/firmware/), for Setup -> "Update the plant waterer".
 # No Wi-Fi details inside: every board keeps the Wi-Fi it saved. Run this after changing the ESP32 sketch.
 #   bash tools/build_firmware.sh
 set -euo pipefail

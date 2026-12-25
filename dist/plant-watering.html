@@ -1830,7 +1830,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <li>The blue LED <b>blinks slowly</b>. On your phone join <b>Plant-Waterer-Setup</b> (password <b>plantsetup</b>). The setup page opens by itself, or go to <b>192.168.4.1</b>.</li>
 <li>Pick your <b>2.4 GHz</b> Wi-Fi (not the one ending in 5G), type the password, press <b>Save and connect</b>.</li>
 <li>Start the app (<span class="tt">./run.sh</span>). It finds the board as <b>plantwaterer.local</b>.</li>
-<li>Re-calibrate: run the <b>Sensor test</b>, note the soil reading in air and in a glass of water, type them in Settings, then record the dry and wet baselines.</li>
+<li>Re-calibrate: run the <b>Sensor test</b>, then follow the app’s <b>Calibrate</b> tab: in water, dry soil, clean and dry, watered soil.</li>
 </ol>
 </div>
 <div class="stack" style="width:620px">
@@ -1844,7 +1844,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <p class="note">Readings are scaled to 0–1023 like the GIGA’s, so the app’s settings fit both. The numbers still differ a little between boards, which is why you calibrate again.</p>
 </div>
 </div>
-<aside>The Wi-Fi details are saved on the ESP32 and survive power cuts and new uploads. If it can’t join for about a minute (wrong password, new router), it goes back to setup mode by itself. The app’s Settings button “Move the board to a different Wi-Fi” does the same on purpose (it works for the ESP32 too).</aside>
+<aside>The Wi-Fi details are saved on the ESP32 and survive power cuts and new uploads. If it can’t join for about a minute (wrong password, new router), it goes back to setup mode by itself. To change network on purpose, use the app’s Setup tab → Plant waterer’s Wi-Fi.</aside>
 </section>
 <section id="fixes">
 <div class="prog"></div><div class="progbar" style="width:1624px"></div>
