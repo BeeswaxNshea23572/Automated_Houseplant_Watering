@@ -337,3 +337,8 @@ ol.todo li.done::before { content: "✓"; background: var(--leaf); color: var(--
 ol.todo li.done > b { color: var(--soft); }
 ul.todo li::before { content: ""; position: absolute; left: 7px; top: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 .linkbtn { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; font: inherit; cursor: pointer; min-height: 0; }
+.ptypes td .sub { display: block; font-size: .8rem; color: var(--soft); }
+.ptypes td { vertical-align: top; }
+#planDefault { display: block; }
+.ptypes td.num, .ptypes th.num, .ptypes button { white-space: nowrap; }
+.ptypes button { padding: 6px 10px; }

@@ -50,6 +50,23 @@ def cylinder_litres(diameter_cm, height_cm):
     return math.pi * (d / 2) ** 2 * h / 1000.0
 
 
+# Starting points by kind of plant: share of the soil volume per watering, and how often. Rules of thumb for a pot
+# with a drainage hole; adjust from how the plant does (the scores).
+PLANT_TYPES = [
+    {"key": "succulent", "name": "Succulents and cacti", "share": 0.15, "every_days": 14, "tip": "let the soil dry out completely between waterings"},
+    {"key": "tough", "name": "Snake plant, ZZ plant", "share": 0.15, "every_days": 10, "tip": "let the top half of the soil dry out"},
+    {"key": "foliage", "name": "Most leafy houseplants (pothos, philodendron, monstera, spider plant)", "share": 0.20, "every_days": 7, "tip": "let the top few cm dry out"},
+    {"key": "moist", "name": "Moisture lovers (ferns, peace lily, calathea)", "share": 0.10, "every_days": 3, "tip": "keep it evenly moist, never soggy"},
+    {"key": "herb", "name": "Herbs (basil, mint, parsley)", "share": 0.12, "every_days": 3, "tip": "moist but not wet; more often in summer"},
+]
+
+
+def plant_type_plans(soil_l):
+    if not soil_l or soil_l <= 0:
+        return []
+    return [dict(t, water_ml=max(10, int(round(t["share"] * soil_l * 1000 / 10.0)) * 10)) for t in PLANT_TYPES]
+
+
 def default_plan(soil_l):
     """A starting point, not a rule: about a fifth of the soil volume, once a week."""
     if not soil_l or soil_l <= 0:

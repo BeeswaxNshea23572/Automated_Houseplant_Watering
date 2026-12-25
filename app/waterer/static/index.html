@@ -76,9 +76,10 @@
     <div class="cols">
       <section class="card">
         <h2>Water by hand</h2>
-        <p class="do">Need water now? Click <b>Water now</b>: it gives the plan's amount once.</p>
-        <p class="why"><b>Why:</b> for a hot day or a thirsty plant, without changing the plan.</p>
-        <div class="row"><button id="homeWater">Water now</button><span id="homeMsg" class="msg"></span></div>
+        <p class="do">Need water now? Type how much and click <b>Water now</b>: it waters once.</p>
+        <p class="why"><b>Why:</b> for a hot day or a thirsty plant, without changing the plan. Amounts in mL need the pump calibrated (3 Pump).</p>
+        <div class="row"><label class="inline"><input id="nowMl" type="number" min="5" max="5000" step="10" placeholder="e.g. 200"> mL</label>
+          <button id="homeWater">Water now</button><span id="homeMsg" class="msg"></span></div>
         <p class="do mt">Watered it yourself with a jug? Log it, with the amount if you know it.</p>
         <p class="why"><b>Why:</b> so the app doesn't mistake the wetter soil for the weather, and counts that water in the model.</p>
         <div class="row"><label class="inline"><input id="handMl" type="number" min="0" step="10" placeholder="e.g. 250"> mL</label>
@@ -432,16 +433,16 @@
 
       <section class="card" id="planCard">
         <h2>Watering plan</h2>
-        <p class="do">Choose when to water and how much, then click Save plan. Not sure? Click <b>Use it</b> on the starting point.</p>
-        <p class="why"><b>Why:</b> the plant waterer follows this by itself, even with the app closed.</p>
+        <p class="do">It starts <b>Off</b>: it waters only when you tell it. To water by itself, pick when and how much, then click Save plan. Not sure how much? Click <b>Use it</b> on your kind of plant, below.</p>
+        <p class="why"><b>Why:</b> the plant waterer follows this by itself, even with the app closed, so it should only start once you've chosen.</p>
         <div class="dir" role="radiogroup" aria-label="When to water">
-          <label><input type="radio" name="pmode" value="sensor"> When the soil sensor says it's dry</label>
+          <label><input type="radio" name="pmode" value="off"> Off: only when I tell it (the default)</label>
           <label><input type="radio" name="pmode" value="schedule"> On a schedule: every few days</label>
+          <label><input type="radio" name="pmode" value="sensor"> When the soil sensor says it's dry</label>
           <label><input type="radio" name="pmode" value="both"> Both: on a schedule, or sooner if the soil gets dry</label>
-          <label><input type="radio" name="pmode" value="off"> Off: only when I water</label>
         </div>
         <div class="grid2 mt">
-          <label>Water per watering (mL) <input id="planMl" type="number" min="0" max="20000" step="10" placeholder="e.g. 200"></label>
+          <label>Water per watering (mL) <input id="planMl" type="number" min="0" max="20000" step="10" value="0"></label>
           <label id="planEveryL">Every (days) <input id="planEvery" type="number" min="0.25" max="30" step="0.25"></label>
         </div>
         <p id="planSecs" class="hint"></p>

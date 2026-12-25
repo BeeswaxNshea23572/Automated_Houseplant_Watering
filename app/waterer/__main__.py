@@ -56,7 +56,9 @@ def backfill(db, days, seed=1):
     db.add_flow(t0, 30.0, 45.0, 255)
     db.add_flow(t0, 60.0, 92.0, 255)
     db.set_setting("settings", {"plant": {"name": "Simulated pothos", "diameter_cm": 14.0, "height_cm": 13.0,
-                                          "soil_l": 2.0}})
+                                          "soil_l": 2.0},
+                                "plan": {"mode": "sensor", "water_ml": 0, "every_days": 7.0},     # the demo waters by itself
+                                "controller": {"auto": True, "sensor": True}})
     flow = H.flow_fit(db.flows())
     ts = t0 + 4 * 86400
     while ts < end - 3600:

@@ -50,11 +50,11 @@ DEFAULTS = {
     "response_reminder_days": 14,  # remind you to score how the plant looks (at least every 2 weeks)
     "lookback_days": 14,       # the predictors for a response cover this many days before it
     "controller": {"dry": 640, "hold_min": 0.0, "pump_s": 30.0, "soak_min": 5.0, "speed": 255,
-                   "max_temp": 35.0, "max_tries": 3, "auto": True, "every_min": 0, "sensor": True},
+                   "max_temp": 35.0, "max_tries": 3, "auto": False, "every_min": 0, "sensor": False},   # = plan Off
     # the planter: inside diameter and soil depth (cm) give the soil volume (L), or type the volume
     "plant": {"name": "", "diameter_cm": 0.0, "height_cm": 0.0, "soil_l": 0.0},
     # the watering plan: when ("sensor", "schedule", "both", "off"), how much (mL) and how often (days)
-    "plan": {"mode": "sensor", "water_ml": 0, "every_days": 7.0},
+    "plan": {"mode": "off", "water_ml": 0, "every_days": 7.0},   # off: it waters only when you tell it
 }
 NESTED = ("controller", "plant", "plan")
 
@@ -167,6 +167,19 @@ class Service:
         self.port = 8765
         self.flow_run = None       # a flow calibration run in progress: {"ts", "speed"}
         self.health_cache = None
+        self._plan_off_by_default()
+
+    def _plan_off_by_default(self):
+        """Once: a plan nobody set (the old default, sensor with no amount) becomes Off, the new default."""
+        if self.sim or self.db.get_setting("plan_default_off", None):
+            return
+        stored = self.db.get_setting("settings", {}) or {}
+        plan = stored.get("plan") or {}
+        if plan.get("mode", "sensor") == "sensor" and not plan.get("water_ml"):
+            self.save_settings({"plan": {"mode": "off"}})
+            self.save_settings({"controller": self.plan_to_controller()})   # and tell the board: automatic watering off
+            log.info("watering plan set to Off (the new default): it waters only when you tell it")
+        self.db.set_setting("plan_default_off", 1)
 
     # ------------------------------------------------------------------ settings
     @property
@@ -285,7 +298,11 @@ class Service:
             return
         try:
             async with self.lock:
-                st = await self.device.status()
+                try:
+                    st = await self.device.status()
+                except DeviceError:
+                    await asyncio.sleep(0.5)            # one quick retry: a single slow answer isn't a lost connection
+                    st = await self.device.status()
         except DeviceError as e:
             self._offline(str(e), now)
             if time.time() - (self.fail_since or time.time()) > 15:

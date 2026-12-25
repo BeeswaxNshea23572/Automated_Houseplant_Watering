@@ -78,7 +78,7 @@ struct Config {
   int           speed    = 255;      // 0-255
   float         maxTemp  = 35.0;     // no automatic watering above this (deg C)
   int           maxTries = 3;        // waterings in a row before giving up
-  bool          autoOn   = true;     // automatic watering on/off (master switch)
+  bool          autoOn   = false;    // automatic watering on/off (master switch): off until the app's plan turns it on
   // added in 1.5 (kept after the older fields, so settings saved by 1.4 still load)
   unsigned long everyMin = 0;        // water every this many minutes (0 = no schedule)
   bool          sensorOn = true;     // water when the soil sensor says dry
@@ -381,6 +381,7 @@ String jsonEsc(const String& in) {
 // ---------------------------------------------------------------- Wi-Fi
 void startWifi() {
   WiFi.mode(WIFI_STA);
+  WiFi.setSleep(false);                   // no Wi-Fi power saving: it runs on the adapter, and answers the app promptly
   WiFi.setHostname(HOSTNAME);
   WiFi.setAutoReconnect(true);
   Serial.print("Connecting to Wi-Fi ");

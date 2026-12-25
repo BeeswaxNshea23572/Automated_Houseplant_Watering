@@ -194,13 +194,11 @@ function renderStatus(j) {
   // 4. things worth knowing, not problems
   if (!stale && j.controller && !j.controller.auto && j.plan.mode !== "off") items.push(sxItem("info", "Automatic watering is off",
     "Turn it on: choose a plan under Watering plan, below, and click Save plan.", "It waters only when you press a button until then.", [["Go to the plan", goPlan, true]]));
-  if (!stale && j.plan && j.plan.mode === "off") items.push(sxItem("info", "The watering plan is Off",
-    "Nothing to do if you meant it. To water by itself again, pick a plan under Watering plan, below.", "It waters only when you press a button.", [["Go to the plan", goPlan, true]]));
   if (!stale && j.caps && !j.caps.schedule && j.fw_update) items.push(sxItem("info", "A newer plant waterer program is ready",
     "Click Update on the Setup tab (about a minute, over Wi-Fi).", "It adds schedules and Wi-Fi changes from the app.", [["Open Setup", () => showTab("setup"), true]]));
   if (!items.length) items.push(sxItem("good", "All good",
     s && s.state === "soak" ? "Nothing to do: it just watered and is letting it soak in." : "Nothing to do.",
-    `Its blue light should be ${LIGHT.off}. It waters by itself following your plan.`));
+    `Its blue light should be ${LIGHT.off}. ` + (j.plan && j.plan.mode === "off" ? "The watering plan is Off, so it waters only when you tell it." : "It waters by itself following your plan.")));
   const key = items.map((it) => it.querySelector("b").textContent).join("|");
   if (key !== lastStatusKey && lastStatusKey !== null && Date.now() - lastMsgAt > 3000) msg($("reconnectMsg"), "");
   lastStatusKey = key;
@@ -817,7 +815,7 @@ async function loadPlant() {
   $("pSoil").value = s.plant.soil_l || ""; $("pSoil").dataset.typed = "";
   calcVol();
   document.querySelectorAll("input[name=pmode]").forEach((r) => { r.checked = r.value === s.plan.mode; });
-  $("planMl").value = s.plan.water_ml || ""; $("planEvery").value = s.plan.every_days;
+  $("planMl").value = s.plan.water_ml || 0; $("planEvery").value = s.plan.every_days;
   fillCtrl(s.controller);
   planUi();
   if (LIVE) renderPlanNext(LIVE);
@@ -833,6 +831,13 @@ function calcVol() {
   planUi();
 }
 function soilL() { return +$("pSoil").value || cylL() || 0; }
+const PLANT_TYPES = [   // same as health.py PLANT_TYPES: share of the soil volume per watering, and how often
+  { name: "Succulents and cacti", share: 0.15, every_days: 14, tip: "let the soil dry out completely between waterings" },
+  { name: "Snake plant, ZZ plant", share: 0.15, every_days: 10, tip: "let the top half of the soil dry out" },
+  { name: "Most leafy houseplants (pothos, philodendron, monstera, spider plant)", share: 0.20, every_days: 7, tip: "let the top few cm dry out" },
+  { name: "Moisture lovers (ferns, peace lily, calathea)", share: 0.10, every_days: 3, tip: "keep it evenly moist, never soggy" },
+  { name: "Herbs (basil, mint, parsley)", share: 0.12, every_days: 3, tip: "moist but not wet; more often in summer" },
+];
 function defaultPlan(soil) {
   if (!soil) return null;
   return { water_ml: Math.max(20, Math.round(0.2 * soil * 1000 / 10) * 10), every_days: 7 };
@@ -852,11 +857,24 @@ function planUi() {
     const secs = ml / flow.ml_per_s, max = (caps && caps.run_max_s) || 900;
     $("planSecs").innerHTML = `= ${dur(secs / 3600)} of pumping at ${fmt(flow.ml_per_min)} mL/min.` + (secs > max ? ` <span class="bad">That's longer than this board's ${fmt(max / 60)}-minute limit.</span>` : "");
   } else $("planSecs").textContent = "";
-  const d = defaultPlan(soilL()), box = $("planDefault");
-  if (d) {
-    box.innerHTML = `<span>Starting point for this pot: <b>${d.water_ml} mL once a week</b> (about 20 % of its ${soilL().toFixed(1)} L of soil). Adjust from how the plant does.</span><button class="ghost" id="useDefault">Use it</button>`;
-    $("useDefault").onclick = () => { $("planMl").value = d.water_ml; $("planEvery").value = d.every_days; planUi(); msg($("planMsg"), "Filled in: click Save plan."); };
-  } else box.innerHTML = `<span>Enter the planter size to get a starting point for the volume.</span>`;
+  const soil = soilL(), box = $("planDefault");
+  if (!soil) { box.innerHTML = "<span>Enter the planter size above to see how much and how often to water different kinds of plant.</span>"; return; }
+  const rows = PLANT_TYPES.map((t, i) => {
+    const ml = Math.max(10, Math.round(t.share * soil * 1000 / 10) * 10);
+    return `<tr><td><b>${t.name}</b><span class="sub">${t.tip}</span></td><td class="num">${ml} mL</td><td class="num">every ${t.every_days} days</td>` +
+      `<td><button class="ghost" data-i="${i}" data-ml="${ml}">Use it</button></td></tr>`;
+  }).join("");
+  box.innerHTML = `<p class="do">Starting points for this pot's ${soil.toFixed(1)} L of soil. Click <b>Use it</b> on your kind of plant, then Save plan.</p>
+    <p class="why"><b>Why:</b> plants differ in how dry they like to get between waterings. These are rules of thumb for a pot with a drainage hole; adjust from how the plant does.</p>
+    <div class="tablewrap"><table class="ptypes"><thead><tr><th>Kind of plant</th><th class="num">Per watering</th><th class="num">How often</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  box.querySelectorAll("button[data-i]").forEach((btn) => btn.onclick = () => {
+    const t = PLANT_TYPES[+btn.dataset.i];
+    $("planMl").value = btn.dataset.ml; $("planEvery").value = t.every_days;
+    const cur = (document.querySelector("input[name=pmode]:checked") || {}).value;
+    if (!cur || cur === "off") document.querySelector('input[name=pmode][value=schedule]').checked = true;
+    planUi();
+    msg($("planMsg"), `Filled in for ${t.name.split(" (")[0].toLowerCase()}: check it, then click Save plan.`);
+  });
 }
 function renderPlanNext(j) {
   const s = j.status, p = j.plan;
@@ -1228,11 +1246,11 @@ function wire() {
   document.querySelectorAll(".respbox").forEach(mountResp);
   // home
   $("homeWater").onclick = async () => {
-    const p = LIVE && LIVE.plan, f = LIVE && LIVE.flow;
-    try {
-      if (p && p.water_ml && f) { const r = await api("/api/pump/volume", { ml: p.water_ml }); msg($("homeMsg"), `Watering ${p.water_ml} mL (${fmt(r.secs)} s)…`); }
-      else { await api("/api/pump/run", { seconds: LIVE.controller.pump_s, dir: 1 }); msg($("homeMsg"), `Watering for ${LIVE.controller.pump_s} s…`); }
-    } catch (e) { msg($("homeMsg"), e.message, true); }
+    const ml = +$("nowMl").value, f = LIVE && LIVE.flow;
+    if (!(ml > 0)) return msg($("homeMsg"), "Type how many mL first.", true);
+    if (!f) return msg($("homeMsg"), "Calibrate the pump first (3 Pump), so it knows how long to run for that amount.", true);
+    try { const r = await api("/api/pump/volume", { ml }); msg($("homeMsg"), `Watering ${ml} mL (${fmt(r.secs)} s)…`); }
+    catch (e) { msg($("homeMsg"), e.message, true); }
   };
   for (const b of document.querySelectorAll("#range button")) b.onclick = () => {
     document.querySelectorAll("#range button").forEach((x) => x.classList.toggle("on", x === b)); histHours = +b.dataset.h; refreshHistory(); };

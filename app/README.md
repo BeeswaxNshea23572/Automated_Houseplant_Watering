@@ -5,8 +5,8 @@ A dashboard that runs on your laptop (**Linux or macOS**), talks to the plant wa
 - **finds the plant waterer by itself** as soon as it starts, and walks you through putting a new one on your Wi-Fi
 - walks you through **calibrating the soil sensor** in four steps: in water, in dry soil, clean and dry, in watered soil
 - has **Hold forward** and **Hold backward** pump buttons (the pump runs only while held) and a **flow calibration**, so you can water by the millilitre
-- works out your **planter's soil volume** from its inside diameter and depth, and suggests a starting watering (20 % of the soil volume, once a week)
-- waters **when the soil sensor says it's dry, on a schedule (every N days), or both** (schedule needs sketch esp32-1.5)
+- works out your **planter's soil volume** from its inside diameter and depth, and suggests how much and how often to water for several kinds of plant (succulents, snake plant, leafy houseplants, moisture lovers, herbs)
+- waters **only when you tell it** until you choose a plan: then **on a schedule (every N days), when the soil sensor says it's dry, or both** (schedule needs sketch esp32-1.5)
 - records **how the plant is doing** (a 1–5 score) and learns which watering, temperature, humidity and soil conditions go with a healthy plant, with recommendations and charts to explore it
 - records soil moisture, temperature and humidity (keeps at most 90 days, then deletes the oldest); responses, calibrations and baselines are kept for good
 - shows a **Status** box on Home with anything that needs you (lost connection, paused watering, a watering that didn't wet the soil, a score that's due), each written as what to do, then why, with a button to fix it; **Reconnect** and a step-by-step **Check the Wi-Fi** for when it drops off
@@ -43,7 +43,7 @@ The browser opens on the dashboard. If the board isn't connected yet, the app op
 
 The Wi-Fi details are saved on the board and survive power cuts and new uploads; so do the watering settings the app sends, so it keeps watering the same way with the app closed. If it can't join (wrong password, new router), it goes back to setup mode by itself after about a minute. To move it to another network on purpose, or after your Wi-Fi password changed: **Setup → Connect → Move it to a different Wi-Fi**, type the network and password, **Send to the plant waterer**. A board on esp32-1.5 or later tries the new network and, if it can't join within about 40 seconds, goes back to the old one by itself; the app tells you which happened.
 
-**If it drops off:** the header and Status say **Not connected** within a few seconds, and the readings grey out (they're from before it dropped off). Click **Reconnect** (a fresh connection; it also finds the board if the router gave it a new address). Still not? **Check the Wi-Fi** tests each link in turn (this computer's network, the saved address, `plantwaterer.local`, a scan of the whole network, setup mode, signal strength) and says what to do for each red line.
+**If it drops off:** after one quick retry (so a single slow answer doesn't count), the header and Status say **Not connected** within a few seconds, and the readings grey out (they're from before it dropped off). Click **Reconnect** (a fresh connection; it also finds the board if the router gave it a new address). Still not? **Check the Wi-Fi** tests each link in turn (this computer's network, the saved address, `plantwaterer.local`, a scan of the whole network, setup mode, signal strength) and says what to do for each red line.
 
 **macOS:** the first time, macOS may ask whether Terminal (or Python) may "find devices on your local network". Choose **Allow**, or the app can't reach the plant waterer. (Changed your mind? System Settings → Privacy & Security → Local Network.)
 
@@ -113,9 +113,9 @@ Every box says what to do first, then **Why**. The numbered tabs are the one-tim
 - **Status:** connected or not (and when the last reading came in), and every problem with a fix button: **Reconnect** / **Check the Wi-Fi** when it's unreachable, **Resume watering** (or **Set the plan to Off**) when watering is paused, **Dismiss** for the rest. "All good" when there's nothing to do.
 - **How does the plant look today?** 1 Poor, 2 Struggling, 3 OK, 4 Good, 5 Thriving, with a note. Each score saves the watering and conditions of the 2 weeks before it. Scoring again within 2 days asks first. A reminder comes after 14 days without one (Setup → Notifications).
 - **Planter:** inside diameter and soil depth in cm give the soil volume (π × (d ÷ 2)² × depth, in litres), or type the litres.
-- **Watering plan:** when the soil sensor says it's dry, on a schedule (every N days), both, or off; and how much (mL, once the pump is calibrated, otherwise a pump time). The **starting point** is 20 % of the soil volume once a week (400 mL for a 2 L pot): adjust from how the plant does. **More watering settings** has the sensor thresholds and limits.
+- **Watering plan:** starts **Off** at 0 mL, so it waters only when you tell it. Choose on a schedule (every N days), when the soil sensor says it's dry, or both; and how much (mL, once the pump is calibrated, otherwise a pump time). Once the planter size is in, a table suggests an amount and how often for each kind of plant (share of the soil volume per watering: succulents and cacti 15 % every 14 days; snake plant, ZZ 15 % every 10 days; most leafy houseplants 20 % every 7 days; moisture lovers 10 % every 3 days; herbs 12 % every 3 days). **Use it** fills it in; **Save plan** sends it. Rules of thumb for a pot with a drainage hole: adjust from how the plant does. **More watering settings** has the sensor thresholds and limits.
 
-**Data:** the latest readings (greyed when they're old), **Water now** (the plan's amount once), **I just watered it** (logs a hand watering, with the amount if you know it), and the history: moisture, temperature and humidity in separate panels on one time axis, with each watering marked.
+**Data:** the latest readings (greyed when they're old), **Water now** (the amount you type, once; needs the pump calibrated), **I just watered it** (logs a hand watering, with the amount if you know it), and the history: moisture, temperature and humidity in separate panels on one time axis, with each watering marked.
 
 **1 Setup:** **Connect** (the steps for a new board or changed Wi-Fi, **Reconnect**, **Check the Wi-Fi**; folded away: move it to a different Wi-Fi, address and key, wipe its Wi-Fi), **notifications** on or off with the reminder and alert timings, **run in the background**, updating the plant waterer's program, and data settings with the CSV download.
 
@@ -167,6 +167,7 @@ The background copy waits while a copy you started yourself is running, and take
 - A timed run is capped at 15 minutes (esp32-1.5; 120 s on older sketches, and the app warns if a plan needs longer).
 - A scheduled watering (esp32-1.5) waits if the soil sensor is still watering or soaking, and the board remembers when it last watered (once it knows the time from the internet), so a power cut doesn't reset the schedule.
 - Automatic watering won't run above the max temperature, and **pauses** after the max tries in a row leave the soil dry (blue light flashing fast, and a Status item). **Resume watering** restarts it; it also resumes by itself when the soil is wet. With the plan Off it never pauses (esp32-1.6).
+- A new board (or one wiped) has automatic watering off until the app sends a plan (esp32-1.6). Wi-Fi power saving is off, so it answers the app promptly.
 
 ### The "soil didn't get wetter" alert
 

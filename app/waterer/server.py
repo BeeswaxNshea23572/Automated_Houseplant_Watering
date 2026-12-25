@@ -176,7 +176,7 @@ def create_app(service):
         s = service.save_settings({"plant": dict(body)})
         service.health_cache = None
         from . import health as H
-        return {"plant": s["plant"], "defaults": H.default_plan(s["plant"]["soil_l"])}
+        return {"plant": s["plant"], "defaults": H.default_plan(s["plant"]["soil_l"]), "types": H.plant_type_plans(s["plant"]["soil_l"])}
 
     @app.post("/api/plan")
     async def plan(body: dict = Body(...)):
@@ -277,6 +277,10 @@ def create_app(service):
     @app.get("/api/scan")
     async def do_scan():
         return await service.find_now()
+
+    @app.get("/api/plant_types")
+    async def plant_types():
+        return {"types": H.PLANT_TYPES}
 
     @app.post("/api/reconnect")
     async def reconnect():
