@@ -18,7 +18,7 @@
 <li>Your calibration and history stay in the app between uploads.</li>
 </ol></div>
 </div>
-<div class="why mt"><h3>After this, new code goes over Wi-Fi</h3><p class="ctext">This upload adds Wi-Fi uploading. Once it runs on the 12 V adapter alone (Step 14), send each new version with <span class="tt">bash setup-giga.sh --esp32 --wifi</span>: no cable, no moving the VIN wire, lid closed. The pump stops while it uploads; a failed upload leaves the old program running.</p></div>
+<div class="why mt"><h3>After this, updates come from the app</h3><p class="ctext">This upload adds updating over Wi-Fi. Once it runs on the 12 V adapter alone (Step 14), new versions go from the app: Settings → <b>Update the plant waterer</b>. No cable, no moving the VIN wire, lid closed, no firewall changes on Linux or Mac. The pump stops while it updates; a failed update leaves the old program running.</p></div>
 <p class="note" style="margin-top:16px"><b>Stuck on “Connecting…”?</b> Hold the <b>BOOT</b> button until the upload starts. <b>No port shows up?</b> Try another cable: many are charge-only.</p>
 <aside>Why park VIN: USB powers the ESP32, so the L298N’s 5 V must not reach VIN too; with the black on GND the adapter can still run the pump. Move the VIN wire only with the adapter out. Arduino IDE instead: install esp32 by Espressif Systems and the Adafruit DHT sensor library, open sketches/plant_watering_esp32, board ESP32 Dev Module, Upload. Tools → Serial Monitor at 115200 shows its messages; close it before the script uploads.</aside>
 </section>

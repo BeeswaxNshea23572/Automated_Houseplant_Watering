@@ -69,15 +69,17 @@ It asks for your Wi-Fi name and password and bakes them into the upload; with `-
 
 **Manually, in the Arduino IDE:** open `sketches/plant_watering_esp32` (board **ESP32 Dev Module**, core **esp32 by Espressif Systems**) or `sketches/plant_watering_wifi` (board **Arduino Giga R1**), install the **DHT sensor library** by Adafruit, and upload. With no `arduino_secrets.h` the board starts in setup mode; to bake Wi-Fi in instead, copy `arduino_secrets.example.h` to `arduino_secrets.h` and fill it in (that file is in `.gitignore`, so it's never committed). Both boards only join **2.4 GHz** networks.
 
-### Uploading over Wi-Fi (ESP32)
+### Updating over Wi-Fi (ESP32)
 
-After one USB upload of the current sketch, new versions can go over Wi-Fi while the board runs on the 12 V adapter alone, lid closed, VIN wire where it belongs:
+After one USB upload of sketch esp32-1.4 or later, new versions go over Wi-Fi while the board runs on the 12 V adapter alone, lid closed, VIN wire where it belongs. **From the app:** Settings → *Plant waterer program* shows the version on the board and the one that came with the app (`app/firmware/`); click **Update the plant waterer**. Or from a terminal, which compiles the sketch in `sketches/` (with your `arduino_secrets.h`):
 
 ```bash
 bash app/setup-giga.sh --esp32 --wifi
 ```
 
-It finds the board (through the running app, then `plantwaterer.local`, then a network scan), compiles, sends the new version, waits for the board to restart and leaves the app running. The upload password is the app key (`plants` unless you changed it), so changing the key also protects uploads. The pump stops while it uploads; if an upload fails, the old program keeps running. If a new version can't join Wi-Fi, recover it with one USB upload. You don't see the board's serial messages this way; the app's **Sensor test** panel shows the same live readings.
+Either way this computer sends the file to the board (`POST /update` on port 80), so nothing has to get in through its firewall, on Linux or a Mac. The script finds the board through the running app, then `plantwaterer.local`, then a network scan, and waits for the restart. The key is the app key (`plants` unless you changed it), so changing the key also protects updates. The pump stops while it updates; if an update fails, the old program keeps running. Your Wi-Fi, key and watering settings stay on the board.
+
+After changing the ESP32 sketch, rebuild the file the app ships with: `bash tools/build_firmware.sh` (no Wi-Fi details go inside). A board on a sketch older than esp32-1.4 has only the older upload method, in which the board connects back to this computer: the script falls back to it, but a firewall blocks it, so do one USB upload instead. If a new version can't join Wi-Fi, recover it with one USB upload. You don't see the board's serial messages this way; the app's **Sensor test** panel shows the same live readings.
 
 **Recommended:** in your router's settings, give the board a fixed address ("DHCP reservation"), so it never changes.
 
@@ -140,5 +142,4 @@ After every forward run of 3 s or more, the app waits the **check time** (defaul
 | "wrong key" | The key in Settings must match `API_KEY` in `arduino_secrets.h` |
 | Find my plant waterer finds nothing | Some routers block devices from seeing each other ("AP isolation"). Turn it off or type the address |
 | No desktop pop-ups on Linux | `sudo apt install libnotify-bin` |
-| Wi-Fi upload: "No response from the ESP" / "No response from device" | The board must be on and connected in the app, on the same network as the laptop. The board connects back to the laptop on port 3233 to fetch the file, so a firewall must allow it: on Linux with ufw, `sudo ufw allow from 192.168.1.0/24 to any port 3233 proto tcp` (use your network's first three numbers); on a Mac, allow incoming connections for Python when asked. A board still running a sketch from before Wi-Fi uploads needs one USB upload first |
-| Wi-Fi upload: "Authentication Failed" | The password is the app key: the key in Settings must match the board's |
+| Update over Wi-Fi fails | The board must be on and connected in the app. "Refused the key": the key in Settings must match the board's. "Too old to update from the app" (or "No response from device" from the script): the board runs a sketch older than esp32-1.4, which can only fetch updates by connecting back through this computer's firewall; do one USB upload (`bash app/setup-giga.sh --esp32`) and updates work from then on |

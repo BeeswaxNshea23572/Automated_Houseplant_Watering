@@ -171,18 +171,26 @@ if [ "$UPLOAD" = 1 ] && [ "$OTA" = 1 ]; then
   say "Compiling the Wi-Fi sketch"
   arduino-cli compile -b "$FQBN" --output-dir "$OUT" "$BUILD" \
     || die "the sketch didn't compile. Copy the red error lines above and send them to Claude."
-  ESPOTA="$(find "$(arduino_data)/packages/esp32/hardware/esp32" -name espota.py 2>/dev/null | sort -V | tail -1)"
-  [ -n "$ESPOTA" ] || die "can't find espota.py in the ESP32 board package. Upload once over USB (leave out --wifi)."
-  say "Uploading over Wi-Fi to $IP (the pump stops; the board restarts when it's done)"
-  # The board fetches the file by connecting back to this computer, on a fixed port so one firewall rule covers it
-  OTA_BACK=3233
-  if ! python3 "$ESPOTA" -i "$IP" -p 3232 -P "$OTA_BACK" -a "$KEY" -r -f "$OUT/$SKETCH_NAME.ino.bin"; then
-    if [ "$(uname)" != Darwin ] && command -v ufw >/dev/null; then
-      warn "If this computer's firewall is on (check: sudo ufw status), let the board connect back, from your home network only:"
-      echo "  sudo ufw allow from ${IP%.*}.0/24 to any port $OTA_BACK proto tcp"
-    fi
-    die "the Wi-Fi upload didn't go through. Check the board is on and the app sees it, and the key in Settings is right. On a Mac, allow incoming connections for Python if asked. A board still running an older sketch needs one USB upload first (build deck Step 13)."
-  fi
+  BIN="$OUT/$SKETCH_NAME.ino.bin"
+  MD5="$( (md5sum "$BIN" 2>/dev/null || md5 -r "$BIN") | awk '{print $1}')"
+  say "Sending it over Wi-Fi to $IP (the pump stops; the board restarts when it's done)"
+  # This computer sends the file to the board (POST /update), so its firewall needn't let anything in.
+  CODE="$(curl -s -o "$OUT/reply" -w '%{http_code}' -m 300 -F "firmware=@$BIN;type=application/octet-stream" \
+          "http://$IP/update?k=$KEY&md5=$MD5" || true)"
+  case "$CODE" in
+    200) echo "Sent." ;;
+    403) die "the ESP32 refused the key. Use the key in the app's Settings (or in $SECRETS)." ;;
+    404)                                      # a board running a program from before /update: the older way
+      warn "The program on the ESP32 is older; using the older upload method, which needs the board to connect back to this computer."
+      ESPOTA="$(find "$(arduino_data)/packages/esp32/hardware/esp32" -name espota.py 2>/dev/null | sort -V | tail -1)"
+      [ -n "$ESPOTA" ] || die "can't find espota.py. Upload once over USB instead (leave out --wifi)."
+      OTA_BACK=3233
+      if ! python3 "$ESPOTA" -i "$IP" -p 3232 -P "$OTA_BACK" -a "$KEY" -r -f "$BIN"; then
+        die "the Wi-Fi upload didn't go through: this computer's firewall probably blocked the board connecting back. Upload once over USB instead (leave out --wifi, build deck Step 13); after that, Wi-Fi updates need no firewall changes."
+      fi ;;
+    000) die "no answer from the ESP32 at $IP. Is it on, and connected in the app?" ;;
+    *)   die "the ESP32 didn't take the new program ($(head -c 200 "$OUT/reply" 2>/dev/null)): the old one keeps running." ;;
+  esac
 
   if [ "$GIFT" = 1 ]; then
     say "Gift build uploaded: no Wi-Fi details inside"

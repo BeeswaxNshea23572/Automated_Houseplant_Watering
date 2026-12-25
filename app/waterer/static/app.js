@@ -592,6 +592,42 @@ function stToggle() {
   stSoil = []; stTick(); stTimer = setInterval(stTick, 1000); $("stToggle").textContent = "Stop test";
 }
 
+// ------------------------------------------------------------------ updating the plant waterer's program
+const fwName = (fw) => (fw || "").replace("giga-waterer/", "");
+function renderFirmware() {
+  const f = LIVE && LIVE.firmware;
+  $("fwBox").hidden = !f;
+  if (!f) return;
+  const b = $("fwUpdate");
+  if (!f.bundled) { $("fwText").textContent = `On the board: ${fwName(f.board)}.`; b.hidden = true; return; }
+  b.hidden = false;
+  if (!f.can_update) {
+    $("fwText").innerHTML = `On the board: <b>${fwName(f.board)}</b>. Comes with this app: <b>${fwName(f.bundled)}</b>. ` +
+      "The board's program is too old to update from here: once, plug it into this computer by USB and run " +
+      "<code>bash setup-giga.sh --esp32</code> (build deck Step 13). After that, updates work from here.";
+    b.disabled = true;
+  } else {
+    $("fwText").innerHTML = `On the board: <b>${fwName(f.board)}</b>. Comes with this app: <b>${fwName(f.bundled)}</b>` +
+      (f.newer ? ": a newer version." : ": already up to date.");
+    b.disabled = false;
+    b.textContent = f.newer ? "Update the plant waterer" : "Send it again";
+  }
+}
+async function updateFirmware() {
+  const f = LIVE && LIVE.firmware;
+  if (!confirm(`Send ${fwName(f && f.bundled)} to the plant waterer over Wi-Fi?\n\nThe pump stops for about a minute while it updates and restarts.`)) return;
+  const b = $("fwUpdate");
+  b.disabled = true;
+  msg($("fwMsg"), "Sending it over Wi-Fi, then waiting for the restart (about a minute)…");
+  try {
+    const r = await api("/api/firmware/update", {});
+    msg($("fwMsg"), `Done: the plant waterer is running ${fwName(r.fw)}.`);
+    await refreshLive();
+    renderFirmware();
+  } catch (e) { msg($("fwMsg"), e.message, true); }
+  finally { b.disabled = false; }
+}
+
 // ------------------------------------------------------------------ settings dialog
 async function openSettings() {
   const j = await api("/api/settings"), s = j.settings;
@@ -603,7 +639,8 @@ async function openSettings() {
   const st = LIVE && LIVE.status;
   $("sWifiNow").textContent = LIVE && LIVE.connected && st && st.wifi ? `The plant waterer is on the Wi-Fi network "${st.wifi}".` : "";
   $("simBox").hidden = !j.sim;
-  msg($("sMsg"), ""); msg($("scanMsg"), "");
+  renderFirmware();
+  msg($("sMsg"), ""); msg($("scanMsg"), ""); msg($("fwMsg"), "");
   $("settings").showModal();
 }
 async function saveSettings() {
@@ -638,6 +675,7 @@ function wire() {
   $("setupFind").onclick = setupFind;
   $("wSend").onclick = sendWifi;
   $("setupAuto").onclick = setupAuto;
+  $("fwUpdate").onclick = updateFirmware;
   $("wCancel").onclick = setupCancel;
   $("wNet").onchange = () => { $("wOtherL").hidden = $("wNet").value !== ""; };
   $("wShow").onchange = () => { $("wPass").type = $("wShow").checked ? "text" : "password"; };

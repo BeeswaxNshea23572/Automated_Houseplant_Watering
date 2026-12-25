@@ -14,11 +14,13 @@
 // in flash, survives power cuts and re-uploads. On your Wi-Fi it is also
 // http://plantwaterer.local
 //
-// Wi-Fi uploads: once this sketch is on the board (one USB upload), new versions
-// can go over Wi-Fi while it runs on the 12 V adapter alone:
-//   bash app/setup-giga.sh --esp32 --wifi
-// The password is the app key (API_KEY, "plants" unless you changed it). The pump
-// stops while it uploads; if an upload fails, the old program keeps running.
+// Updates over Wi-Fi: once this sketch is on the board (one USB upload), new versions
+// go over Wi-Fi while it runs on the 12 V adapter alone: the app's Settings ->
+// "Update the plant waterer", or  bash app/setup-giga.sh --esp32 --wifi
+// The laptop sends the file to POST /update, so its firewall needn't let anything in.
+// The key is the app key (API_KEY, "plants" unless you changed it). The pump stops
+// while it updates; if an update fails, the old program keeps running.
+// (ArduinoOTA on port 3232 is there too, for the Arduino IDE's network port.)
 //
 // Wiring
 //   Soil sensor  VCC -> 3V3, GND -> GND, AOUT -> GPIO34
@@ -35,6 +37,7 @@
 #include <DNSServer.h>
 #include <ESPmDNS.h>
 #include <ArduinoOTA.h>
+#include <Update.h>
 #include <Preferences.h>
 #include <DHT.h>
 #if __has_include("arduino_secrets.h")
@@ -50,7 +53,7 @@
 #define API_KEY "plants"
 #endif
 
-const char* FW = "giga-waterer/esp32-1.3";   // "giga-waterer" lets the app recognise it
+const char* FW = "giga-waterer/esp32-1.4";   // "giga-waterer" lets the app recognise it
 const char* HOSTNAME = "plantwaterer";        // http://plantwaterer.local
 const uint16_t OTA_PORT = 3232;               // Wi-Fi uploads (ArduinoOTA)
 
@@ -239,9 +242,12 @@ void ledTick() {
 // ---------------------------------------------------------------- saved Wi-Fi details
 // A saved record wins (an empty name in it means "go to setup mode");
 // with no record at all, fall back to arduino_secrets.h.
+bool wifiSaved = false;                     // false: these came from arduino_secrets.h (saved once they work)
+
 void loadWifiDetails() {
   prefs.begin("waterer", true);
   bool have = prefs.getBool("set", false);
+  wifiSaved = have;
   netSsid = have ? prefs.getString("ssid", "") : String(WIFI_SSID);
   netPass = have ? prefs.getString("pass", "") : String(WIFI_PASS);
   apiKey  = prefs.getString("key", API_KEY);
@@ -364,6 +370,10 @@ void wifiTick() {
       Serial.print(HOSTNAME);
       Serial.print(".local, address: ");
       Serial.println(WiFi.localIP());
+    }
+    if (!wifiSaved) {                       // keep working Wi-Fi details from arduino_secrets.h, so an
+      saveWifiDetails(netSsid, netPass, apiKey);   // update from the app (which has none inside) keeps them
+      wifiSaved = true;
     }
     everConnected = true;
     lostSince = 0;
@@ -534,6 +544,53 @@ void applyConfig() {
 }
 
 void sendJson(int code, const String& body) { server.send(code, "application/json", body); }
+
+// ---------------------------------------------------------------- new program from the app: POST /update?k=KEY
+// The laptop sends the file to the board, so nothing has to get through the laptop's firewall.
+bool updAuth = false, updOk = false;
+String updErr;
+
+void handleUpdateUpload() {                 // called for each piece of the file
+  HTTPUpload& up = server.upload();
+  if (up.status == UPLOAD_FILE_START) {
+    updOk = false;
+    updErr = "";
+    updAuth = !setupMode && (apiKey.length() == 0 || server.arg("k") == apiKey);
+    if (!updAuth) return;
+    stopPump();
+    motorOff();
+    Serial.println("New program arriving over Wi-Fi (pump off)");
+    if (!Update.begin(UPDATE_SIZE_UNKNOWN)) { updErr = Update.errorString(); return; }
+    String md5 = server.arg("md5");
+    if (md5.length() == 32) Update.setMD5(md5.c_str());
+  } else if (up.status == UPLOAD_FILE_WRITE) {
+    if (!updAuth || updErr.length()) return;
+    if (Update.write(up.buf, up.currentSize) != up.currentSize) updErr = Update.errorString();
+    digitalWrite(LED, (up.totalSize / 16384) % 2);   // the blue LED flickers while it arrives
+  } else if (up.status == UPLOAD_FILE_END) {
+    if (!updAuth) return;
+    if (updErr.length()) { Update.abort(); return; }
+    if (Update.end(true)) updOk = true;
+    else updErr = Update.errorString();
+  } else if (up.status == UPLOAD_FILE_ABORTED) {
+    if (updAuth) Update.abort();
+    updErr = "the upload was cut off";
+  }
+}
+
+void handleUpdateDone() {                   // after the whole file
+  if (!updAuth) {
+    sendJson(403, setupMode ? "{\"error\":\"not in setup mode\"}" : "{\"error\":\"wrong key\"}");
+  } else if (!updOk) {
+    Serial.println("New program rejected: " + updErr + "; the old one keeps running");
+    sendJson(500, "{\"error\":\"" + jsonEsc(updErr.length() ? updErr : String("no file")) + "\"}");
+  } else {
+    Serial.println("New program saved, restarting");
+    sendJson(200, "{\"ok\":true,\"next\":\"restarting\"}");
+    delay(500);
+    restart();
+  }
+}
 void sendHtml(const String& body) { server.send(200, "text/html; charset=utf-8", body); }
 
 void handleRequest() {
@@ -609,7 +666,7 @@ void handleRequest() {
       sendJson(200, "{\"wifi\":\"" + jsonEsc(netSsid) + "\"}");
     }
   } else {
-    sendJson(404, "{\"error\":\"try /status /events /config /hold /run /stop /reset /wifi\"}");
+    sendJson(404, "{\"error\":\"try /status /events /config /hold /run /stop /reset /wifi /update\"}");
   }
 }
 
@@ -626,7 +683,8 @@ void setup() {
   loadWifiDetails();
   loadConfig();
   if (netSsid.length()) startWifi(); else startSetupMode();
-  server.onNotFound(handleRequest);         // every path goes through handleRequest()
+  server.on("/update", HTTP_POST, handleUpdateDone, handleUpdateUpload);
+  server.onNotFound(handleRequest);         // every other path goes through handleRequest()
   server.begin();                           // after Wi-Fi is on: starting it before can crash the ESP32
 }
 

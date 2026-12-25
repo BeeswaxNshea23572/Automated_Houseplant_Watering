@@ -63,7 +63,7 @@ def create_app(service):
                       "dry_soil": s["dry_soil"], "wet_soil": s["wet_soil"], "suggest_dry": service.suggest_dry()},
             "configured": bool(s["device_host"]) or service.sim, "finding": service.finding,
             "host": s["device_host"], "setup_ap": service.setup_ap, "wifi_sent": service.wifi_sent,
-            "setup_fail": service.setup_fail,
+            "setup_fail": service.setup_fail, "firmware": service.firmware_state(),
             "auto_wifi": {"available": bool(service.wifi_backend), "active": service.auto_wifi is not None,
                           "home": (service.auto_wifi or {}).get("home")},
             "board": (service.status or {}).get("board", "giga") if service.connected and not service.sim else None,
@@ -166,6 +166,11 @@ def create_app(service):
     @app.get("/api/scan")
     async def do_scan():
         return await service.find_now()
+
+    @app.post("/api/firmware/update")
+    async def firmware_update():
+        """Send the ESP32 program that came with the app to the board over Wi-Fi."""
+        return await service.update_firmware()
 
     @app.post("/api/setup/start")
     async def setup_start():

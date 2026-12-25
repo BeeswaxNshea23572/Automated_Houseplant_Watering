@@ -6,10 +6,13 @@ import collections
 import contextlib
 import copy
 import ipaddress
+import json
 import logging
+import os
 import platform
 import shutil
 import random
+import re
 import socket
 import struct
 import subprocess
@@ -45,6 +48,26 @@ DEFAULTS = {
     "controller": {"dry": 640, "hold_min": 0.0, "pump_s": 30.0, "soak_min": 5.0, "speed": 255,
                    "max_temp": 35.0, "max_tries": 3, "auto": True},
 }
+
+FIRMWARE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "firmware")
+
+
+def bundled_firmware():
+    """The ESP32 program that ships with the app (app/firmware/), or None."""
+    try:
+        with open(os.path.join(FIRMWARE_DIR, "firmware.json")) as f:
+            info = json.load(f)
+        info["path"] = os.path.join(FIRMWARE_DIR, info["file"])
+        return info if os.path.isfile(info["path"]) else None
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def fw_version(fw):
+    """'giga-waterer/esp32-1.4' -> (1, 4); None if it isn't an ESP32 version."""
+    m = re.search(r"esp32-(\d+)\.(\d+)", fw or "")
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
 
 # The ESP32 + capacitive sensor on 3.3 V reads lower than the GIGA build: about 640 in air and 0 in water.
 # These replace the GIGA numbers above the first time an ESP32 answers, unless they were changed by hand.
@@ -311,6 +334,72 @@ class Service:
             self.wifi_sent = None
             self.setup_fail = (f"The plant waterer hasn't shown up on “{sent['ssid']}”. If its blue light blinks slowly "
                                f"again, it couldn't join: the password was probably wrong. Try the setup again.")
+
+    def firmware_state(self):
+        """What the Settings card shows: the board's program, the one that came with the app, and whether to offer it."""
+        st = self.status or {}
+        if not self.connected or self.sim or st.get("board") != "esp32":
+            return None
+        b = bundled_firmware()
+        have, new = fw_version(st.get("fw")), fw_version(b and b["fw"])
+        return {"board": st.get("fw"), "bundled": b and b["fw"], "newer": bool(have and new and new > have),
+                "can_update": bool(have and have >= (1, 4))}
+
+    async def update_firmware(self):
+        """Settings -> 'Update the plant waterer': send the program that came with the app to the board over Wi-Fi.
+        The laptop sends it (POST /update), so the laptop's firewall needn't let anything in."""
+        st = self.status or {}
+        if self.sim:
+            raise ValueError("Not available in simulator mode.")
+        if self.device is None or not self.connected:
+            raise ValueError("Connect the plant waterer first.")
+        if st.get("board") != "esp32":
+            raise ValueError("Updating from the app works with the ESP32 build.")
+        b = bundled_firmware()
+        if not b:
+            raise ValueError("No program file came with this app (app/firmware). Download the app again.")
+        if (fw_version(st.get("fw")) or (0, 0)) < (1, 4):
+            raise ValueError(f"The program on the board ({st.get('fw')}) is too old to update from the app. Once, plug it "
+                             f"into this computer by USB and run: bash setup-giga.sh --esp32 (build deck Step 13). "
+                             f"After that, updates work from here.")
+        with open(b["path"], "rb") as f:
+            data = f.read()
+        s = self.settings
+        log.info("sending %s (%d bytes) to the plant waterer", b["fw"], len(data))
+        async with self.lock:
+            try:
+                async with httpx.AsyncClient(timeout=httpx.Timeout(180.0, connect=5.0)) as client:
+                    r = await client.post(f"http://{s['device_host']}/update",
+                                          params={"k": s["api_key"], "md5": b["md5"]},
+                                          files={"firmware": (b["file"], data, "application/octet-stream")})
+            except httpx.HTTPError as e:
+                raise ValueError(f"The update didn't go through ({e.__class__.__name__}): the old program keeps "
+                                 f"running. Check the plant waterer is on, then try again.") from e
+        if r.status_code == 403:
+            raise ValueError("The plant waterer refused the key: check the App key in Settings matches the board's.")
+        if r.status_code == 404:
+            raise ValueError("This plant waterer's program is too old to update from the app. Once, plug it into this "
+                             "computer by USB and run: bash setup-giga.sh --esp32 (build deck Step 13).")
+        if r.status_code != 200:
+            try:
+                why = r.json().get("error", r.text)
+            except ValueError:
+                why = r.text
+            raise ValueError(f"The plant waterer didn't take the new program ({why}): the old one keeps running.")
+        # it restarts now; wait until it answers with the new version
+        self.connected, self.boot, self.last_uptime = False, None, None
+        for _ in range(45):
+            await asyncio.sleep(2)
+            try:
+                async with self.lock:
+                    st = await self.device.status()
+            except DeviceError:
+                continue
+            if st.get("fw") == b["fw"]:
+                self.status, self.connected, self.last_ok = st, True, time.time()
+                return {"ok": True, "fw": b["fw"]}
+        raise ValueError("It took the new program but hasn't answered since. Give it a minute; if its blue light "
+                         "blinks slowly, it's waiting for Wi-Fi setup.")
 
     async def setup_start(self):
         """The 'Set up its Wi-Fi' button: put this computer on Plant-Waterer-Setup and read the board's network list."""

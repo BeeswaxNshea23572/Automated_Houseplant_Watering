@@ -255,6 +255,13 @@
       <p class="hint">This wipes the Wi-Fi saved on the board. It restarts with the blue light blinking, ready for the
         setup box at the top of this page (<b>Set up its Wi-Fi</b>, or join <b>Plant-Waterer-Setup</b> on a phone). Watering keeps working meanwhile.</p>
     </fieldset>
+    <fieldset id="fwBox" hidden><legend>Plant waterer program</legend>
+      <p class="hint" id="fwText"></p>
+      <div class="row"><button type="button" id="fwUpdate">Update the plant waterer</button><span id="fwMsg" class="msg"></span></div>
+      <p class="hint">The new program goes over Wi-Fi from this computer: no cable, nothing to change in its firewall. The
+        pump stops for the minute it takes; if anything goes wrong, the old program keeps running. Your Wi-Fi, key and
+        watering settings stay on the board.</p>
+    </fieldset>
     <fieldset><legend>Soil sensor calibration</legend>
       <p class="hint">Only the soil sensor needs calibrating. The <b>DHT22</b> (temperature and humidity) is calibrated
         at the factory, to about ±0.5 °C and ±2–5 % humidity, so there's nothing to set for it.</p>
