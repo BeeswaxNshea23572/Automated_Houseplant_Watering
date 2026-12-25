@@ -252,11 +252,22 @@ if [ "$UPLOAD" = 1 ] && [ "$OTA" = 0 ]; then
       IFS= read -r -t 5 LINE <&3 || continue
       LINE="${LINE//$'\r'/}"
       echo "  $BNAME: $LINE"
+      case "$LINE" in *"SETUP MODE"*) SETUP_SEEN=1; break ;; esac   # its own setup network, not your Wi-Fi
       if [[ "$LINE" =~ ([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+) ]] && [ "${BASH_REMATCH[1]}" != "0.0.0.0" ]; then
         IP="${BASH_REMATCH[1]}"; break
       fi
     done
     exec 3<&- || true
+    if [ "${SETUP_SEEN:-0}" = 1 ]; then
+      NET="$(sed -n 's/^#define WIFI_SSID *"\(.*\)"/\1/p' "$SECRETS" 2>/dev/null)"
+      warn "The $BNAME couldn't join the Wi-Fi \"$NET\": the name or password is wrong, or it's a 5 GHz network."
+      echo "No need to upload again. Give it your Wi-Fi from a phone:"
+      echo "  1. Join the Wi-Fi \"Plant-Waterer-Setup\" (password plantsetup)."
+      echo "  2. The setup page opens by itself; if not, open http://192.168.4.1 (turn off mobile data if it won't load)."
+      echo "  3. Pick your network (the one without 5G), type its password, save. The blue light stops blinking."
+      echo "Then connect the app:  bash setup-giga.sh --esp32 --no-upload"
+      exit 1
+    fi
   else
     warn "Couldn't read the $BNAME over USB (port busy). That's OK: searching the network instead."
   fi
