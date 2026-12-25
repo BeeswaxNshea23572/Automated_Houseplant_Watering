@@ -488,6 +488,7 @@ async function refreshLive() {
   const sb = document.querySelector('.tabs button[data-tab="setup"]');
   sb.innerHTML = "Setup" + (offline ? '<span class="dot" title="not connected"></span>' : "");
   if (first && offline && !START_HASH) showTab("setup");
+  else if (first) onTab(TAB);            // the open tab's fields that need this first reading
 
   const s = j.status, c = j.calib, ctrl = j.controller;
   if (s) {
@@ -861,6 +862,7 @@ function volHint() {
 let fcT0 = null, fcTick = null;
 async function refreshFlow() {
   const j = await api("/api/flow");
+  if (document.activeElement !== $("cSpeed")) $("cSpeed").value = j.speed;
   const f = j.flow, box = $("fcRate");
   if (!f) box.innerHTML = "Not calibrated yet.";
   else {
