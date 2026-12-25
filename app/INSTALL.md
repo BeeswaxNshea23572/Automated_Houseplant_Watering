@@ -108,11 +108,13 @@ This adds a **Plant Waterer** icon to the Desktop (on Linux, also to the app men
 
 ## Updating to a new version
 
-**From the app (the easy way):** **1 Setup → This app → Check for updates**, then **Update the app**. It downloads the new version, copies it over the app folder and restarts by itself in about a minute. An orange dot on the **1 Setup** tab means a new version is ready.
+**Automatically (the default):** the app checks GitHub's **main** branch every 6 hours and updates itself and its model, waiting until nothing is pumping, then restarts. To turn this off: **1 Setup → This app**, untick **Update automatically from GitHub**.
+
+**By clicking:** **1 Setup → This app → Check for updates**, then **Update the app**. It downloads the new version, copies it over the app folder and restarts by itself in about a minute. An orange dot on the **1 Setup** tab means a new version is ready.
 
 **Why it's safe:** your readings, scores, calibration, settings and everything the model learned are in `~/.giga-waterer`, not in the app folder, so the update never touches them. Before it changes anything, the app also saves a copy of the database in `~/.giga-waterer/backups` (the last 5 are kept) and keeps the old app in `~/.giga-waterer/app-before-update`. If the download fails, nothing is changed.
 
-> Updating from the app needs the GitHub repository to be **public** (GitHub hides private ones from the app). If you cloned it with `git clone` instead of downloading the ZIP, it uses `git pull`, which works with a private repository too.
+> Updating from the app needs the GitHub repository to be **public** (GitHub hides private ones from the app). If you cloned it with `git clone` instead of downloading the ZIP, it fetches `main` with git, which works with a private repository too (the folder must be on the `main` branch).
 
 **By hand** (older versions without **This app**, or if the update from the app can't reach GitHub):
 

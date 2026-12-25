@@ -34,6 +34,8 @@ The first start takes about a minute and needs internet. Then the app opens in y
 | `upload-sketch.sh` | Uploads the board's program by USB (first upload or recovery only). |
 | `requirements.txt` | The Python libraries the app uses; `run.sh` installs them. |
 | `waterer/` | The app itself (Python and the web page). |
+| `plugins/` | The plant-health model, as a plugin the app can update and share (see `plugins/README.md`). |
+| `VERSION` | This app's version: the app compares it with GitHub's to update itself. |
 | `firmware/` | The ESP32 program the app can send to the board over Wi-Fi. |
 | `.venv/` | Made by the first start: the app's own copy of its libraries. Safe to delete; it's remade. |
 

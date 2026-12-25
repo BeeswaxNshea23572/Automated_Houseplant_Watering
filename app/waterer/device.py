@@ -1,4 +1,4 @@
-"""Talking to the plant waterer (ESP32 or GIGA) over Wi-Fi, plus a simulated one for trying the app without hardware.
+"""Talking to the plant waterer (ESP32) over Wi-Fi, plus a simulated one for trying the app without hardware.
 
 Both expose the same async methods: status, events, config, hold, run, stop, reset.
 """
@@ -39,7 +39,7 @@ class DeviceError(Exception):
 
 
 class HttpDevice:
-    """The real board (ESP32 or GIGA). Every call is a short HTTP GET to the sketch's tiny web server."""
+    """The real board (ESP32). Every call is a short HTTP GET to the sketch's tiny web server."""
 
     def __init__(self, host, key=""):
         self.host = host.strip()
@@ -122,13 +122,13 @@ WET, DRY_WAIT, WATERING, SOAK, LOCKOUT = range(5)
 class SimPlant:
     """A made-up pot: dries faster when warm and dry air, slower in humid air; watering wets it."""
 
-    AIR, WATER = 855.0, 317.0
+    AIR, WATER = 640.0, 0.0          # the ESP32 + capacitive sensor's scale
 
     def __init__(self, seed=1):
         self.rng = random.Random(seed)
-        self.soil = 470.0
+        self.soil = 180.0
         self.pending = 0.0           # water still soaking in (counts)
-        self.true_per_s = 6.0        # counts per second of pumping at full speed
+        self.true_per_s = 7.1        # counts per second of pumping at full speed
 
     def env(self, t):
         lt = time.localtime(t)
@@ -147,7 +147,7 @@ class SimPlant:
     def drying_rate(self, temp, hum):
         """counts per hour"""
         level = max(0.05, (self.AIR - self.soil) / (self.AIR - self.WATER))
-        return 7.0 * (1 + 0.07 * (temp - 21)) * (1.25 - 0.9 * hum / 100) * level ** 0.6
+        return 8.3 * (1 + 0.07 * (temp - 21)) * (1.25 - 0.9 * hum / 100) * level ** 0.6
 
     def step(self, t, dt, pump_speed_fwd):
         temp, hum = self.env(t)
@@ -156,15 +156,15 @@ class SimPlant:
             self.pending += self.true_per_s * pump_speed_fwd / 255 * dt
         absorbed = self.pending * (1 - math.exp(-dt / 360))
         self.pending -= absorbed
-        self.soil = max(self.WATER + 25, min(self.AIR, self.soil - absorbed))
+        self.soil = max(self.WATER + 30, min(self.AIR, self.soil - absorbed))
 
     def read(self, t):
         temp, hum = self.env(t)
-        return (self.soil + self.rng.gauss(0, 2.5),
+        return (self.soil + self.rng.gauss(0, 3.0),
                 temp + self.rng.gauss(0, 0.15), hum + self.rng.gauss(0, 0.8))
 
 
-class SimGiga:
+class SimBoard:
     """The sketch's logic ported to Python, running against SimPlant."""
 
     def __init__(self, clock, seed=1):
@@ -172,7 +172,7 @@ class SimGiga:
         self.plant = SimPlant(seed)
         self.boot = clock.now()
         self.t = self.boot
-        self.cfg = {"dry": 640, "hold_ms": 0, "pump_ms": 30000, "soak_ms": 300000, "speed": 255,
+        self.cfg = {"dry": 385, "hold_ms": 0, "pump_ms": 30000, "soak_ms": 300000, "speed": 255,
                     "max_temp": 35.0, "max_tries": 3, "auto": True, "every_min": 0, "sensor": True,
                     "run_max_ms": 900000}
         self.last_auto = 0              # ms: last automatic watering (the schedule counts from it)
@@ -219,7 +219,7 @@ class SimGiga:
     def _control(self):
         c, now = self.cfg, self.ms()
         dry = self.soil > c["dry"]
-        wet = self.soil < c["dry"] - 15
+        wet = self.soil < c["dry"] - 18
         hot = self.temp is not None and self.temp > c["max_temp"]
         if (c["auto"] and c["every_min"] and not hot and not self.pumping and self.state not in (WATERING, SOAK, LOCKOUT)
                 and now - self.last_auto >= c["every_min"] * 60000):
@@ -280,7 +280,7 @@ class SimGiga:
     def _status(self):
         now = self.ms()
         return {
-            "id": "giga-waterer", "fw": "sim/1.0", "uptime_ms": now,
+            "id": "giga-waterer", "fw": "sim/1.0", "board": "esp32", "uptime_ms": now,
             "soil": round(self.soil, 1), "soil_raw": int(self.soil), "temp": round(self.temp, 2),
             "hum": round(self.hum, 1), "state": STATE_NAMES[self.state], "dry": self.soil > self.cfg["dry"],
             "dry_for_ms": now - self.dry_since if self.state == DRY_WAIT else 0, "tries": self.tries,

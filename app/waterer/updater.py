@@ -7,7 +7,8 @@ Before changing anything it also
   * keeps the old app folder in ~/.giga-waterer/app-before-update/ so you can go back.
 
 Two ways to update:
-  * the folder is a git clone  ->  git pull --ff-only (works with a private repository if git can sign in)
+  * the folder is a git clone  ->  git fetch origin main, then a fast-forward merge (works with a private
+                                  repository if git can sign in)
   * the folder came from a ZIP ->  download the repository ZIP from GitHub and copy its files over this folder.
     That needs the repository to be public: GitHub answers 404 to a private one without a sign-in.
 
@@ -245,10 +246,14 @@ def apply(data_dir):
     Order: get and check the new version first, then save copies of your data and the old app, then change files."""
     old = current_version()
     if how() == "git":
-        r = _git("fetch", "-q")
+        b = _git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+        if b != BRANCH:
+            raise ValueError(f"This folder is on the branch \"{b}\"; updates come from {BRANCH}. Switch with "
+                             f"git checkout {BRANCH}, then try again. Nothing was changed.")
+        r = _git("fetch", "-q", "origin", BRANCH)
         if r.returncode != 0:
             raise _git_fail(r, "download the new version")
-        req = _git("show", "@{u}:app/requirements.txt")
+        req = _git("show", f"origin/{BRANCH}:app/requirements.txt")
         if req.returncode != 0:
             raise _git_fail(req, "read the new version")
         db_copy = backup_database(data_dir)
@@ -260,7 +265,7 @@ def apply(data_dir):
             libs = _install_requirements(tmp)
         finally:
             os.remove(tmp)
-        r = _git("merge", "--ff-only", "@{u}")
+        r = _git("merge", "--ff-only", f"origin/{BRANCH}")
         if r.returncode != 0:
             raise _git_fail(r, "update this folder")
         files = None

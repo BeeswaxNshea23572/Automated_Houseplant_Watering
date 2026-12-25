@@ -127,7 +127,7 @@ To stop all automatic watering, choose **Off** and click **Save plan**.
 - **Connect:** the steps for a new plant waterer, **Reconnect**, **Check the Wi-Fi**, and, folded away, **Move it to a different Wi-Fi**, **Address and key**, and **Wipe its Wi-Fi**.
 - **Notifications:** desktop pop-ups for problems and score reminders, on or off.
 - **Run in the background:** start the app when you log in, with no window.
-- **This app:** **Check for updates**, then **Update the app**. It downloads the new version and restarts by itself. Your data, calibration and model stay in `~/.giga-waterer` and are never touched; a copy of the database is saved in `~/.giga-waterer/backups` first. An orange dot on the **1 Setup** tab means a new version is ready.
+- **This app:** **Update automatically from GitHub** is on to start with: every 6 hours the app checks GitHub's main branch, and if there's a new version it updates itself and its model, waiting until nothing is pumping, then restarts. Untick it to update only when you click **Check for updates**, then **Update the app**. Your data, calibration and model stay in `~/.giga-waterer` and are never touched; a copy of the database is saved in `~/.giga-waterer/backups` first. An orange dot on the **1 Setup** tab means a new version is ready.
 - **Plant waterer program:** the version on the board and the newest one; **Update the plant waterer** sends it over Wi-Fi. After updating the app, check here: a new app often brings a new program for the board.
 - **Data:** how many days of readings to keep (up to 90) and how far back the model looks.
 
@@ -138,6 +138,12 @@ See section 3.
 ### Model
 
 What goes with a healthy plant, from your scores: recommendations (what to try next), which conditions help or hurt, and charts to explore them. It finds patterns, not proof: change one thing at a time for a couple of weeks, and keep scoring.
+
+**Model plugin** (at the bottom): the model is a separate plugin, so it can improve without a new app.
+- **It updates itself** along with the app (unless you turned off automatic updates). **Check for a newer model** checks now; **Go back to the previous model** undoes a change. A new model just learns from your scores and readings again: they aren't changed.
+- **Propose it on GitHub** sends the model as a pull request. GitHub opens with the file name filled in and the code copied: sign in, paste the code if the big box is empty, then **Propose new file → Create pull request**.
+- **Save the model file** gives you the `.py` file to send someone; they use **Install a model file** in their app.
+- Only the model's code is ever shared, never your readings or scores. A model is a small program: the app checks it and tests it before using it, but **only install model files from people you trust**.
 
 ## 5. Recording and downloading your data
 

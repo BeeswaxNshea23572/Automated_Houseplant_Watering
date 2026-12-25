@@ -6,7 +6,7 @@ For tinkerers: how the app and the board work, uploading the board's program by 
 
 | Part | Where | What it does |
 |---|---|---|
-| Board program (sketch) | `sketches/plant_watering_esp32` (ESP32) · `sketches/plant_watering_wifi` (GIGA) | Reads the sensors, waters on its own once a plan is saved (watering is off on a new board), and serves a small HTTP API on port 80 (`/status /events /config /hold /run /stop /reset /wifi /update`, key in `k`). In setup mode it offers the **Plant-Waterer-Setup** Wi-Fi with a setup page. |
+| Board program (sketch) | `sketches/plant_watering_esp32` | Reads the sensors, waters on its own once a plan is saved (watering is off on a new board), and serves a small HTTP API on port 80 (`/status /events /config /hold /run /stop /reset /wifi /update`, key in `k`). In setup mode it offers the **Plant-Waterer-Setup** Wi-Fi with a setup page. |
 | Bundled program | `app/firmware/` | The compiled ESP32 program the app offers on **1 Setup → Plant waterer program** (no Wi-Fi details inside). Rebuild with `bash tools/build_firmware.sh`. |
 | Service | `waterer/service.py` | Finds the board (setup Wi-Fi, `plantwaterer.local`, then a scan of the network), polls it every 3 s (one retry before "not connected"), saves a reading each minute, checks every watering, sends the plan, raises alerts. |
 | Device | `waterer/device.py` | Talks to the board over HTTP; also the simulator used by `--sim`. |
@@ -16,7 +16,7 @@ For tinkerers: how the app and the board work, uploading the board's program by 
 | Wi-Fi switching | `waterer/hostwifi.py` | Moves the computer onto the setup Wi-Fi and back: NetworkManager (`nmcli`) on Linux, `networksetup` on macOS. |
 | Background | `waterer/background.py` | Start at login: a systemd user service on Linux, a LaunchAgent on macOS. |
 | Web app | `waterer/server.py`, `waterer/static/` | The dashboard: FastAPI on `localhost:8765`, plain HTML, CSS and JavaScript, Plotly charts. |
-| Database | `~/.giga-waterer/waterer.db` | SQLite: readings, waterings, scores, calibrations, settings. |
+| Database | `~/.giga-waterer/waterer.db` | SQLite: readings, waterings, scores, calibrations, settings. (The folder keeps the name from the project's first version, so updates never have to move your data.) |
 
 ## Uploading the program by USB
 
@@ -27,17 +27,16 @@ Only for the first upload of a new board, or to recover one. Everyday updates go
 With the board on USB, run this from the main folder:
 
 ```bash
-bash app/upload-sketch.sh --esp32
+bash app/upload-sketch.sh
 ```
 
 It installs `arduino-cli`, the ESP32 board package and the DHT library the first time (a few minutes), asks for your Wi-Fi name and password, compiles, uploads, shows the board's messages, then starts the app already connected.
 
 | Option | What it does |
 |---|---|
-| `--esp32` | ESP32 board (leave it out for a GIGA). |
 | `--gift` | Leaves your Wi-Fi out of the program, and wipes the Wi-Fi saved on the board, so the new owner sets it up from a phone. |
 | `--no-upload` | Skips the upload: just finds the board and connects the app. |
-| `--wifi` | ESP32: upload over Wi-Fi instead of USB (needs one USB upload of esp32-1.4 or later first). |
+| `--wifi` | Upload over Wi-Fi instead of USB (needs one USB upload first). |
 
 **Stuck on "Connecting…"?** Hold the ESP32's **BOOT** button until the upload starts. **No port?** Try another cable: many are charge-only. On a Mac the port is `/dev/cu.usbserial-…` (or `cu.SLAB_USBtoUART` / `cu.wchusbserial…`); on Linux `/dev/ttyUSB0`.
 
@@ -45,17 +44,30 @@ It installs `arduino-cli`, the ESP32 board package and the DHT library the first
 
 ## Updating the app itself
 
-**1 Setup → This app** (`waterer/updater.py`). The app compares `app/VERSION` with the same file on GitHub (`raw.githubusercontent.com/…/main/app/VERSION`, checked at most every 6 hours). **Bump `app/VERSION` (YYYY.MM.DD) in every commit that changes the app**: that's what makes the update show up.
+**1 Setup → This app** (`waterer/updater.py`). The app compares `app/VERSION` with the same file on GitHub's **main** branch (`raw.githubusercontent.com/…/main/app/VERSION`). **Bump `app/VERSION` (YYYY.MM.DD) in every commit that changes the app**: that's what makes the update show up.
+
+**Automatic updates** (setting `auto_update`, on by default; the **Update automatically from GitHub** box): about 2 minutes after the app starts, then every 6 hours, `Service.auto_update_forever` first updates the model plugin (only the same plugin `id` with a higher version, and not one installed from a file), then the app. If the pump is running, a flow calibration is under way, a board command holds the lock, or the computer is on the setup Wi-Fi, it waits and tries again in 10 minutes. Never in the simulator. The page notices the new `app_version` in `/api/live` and reloads itself.
 
 Updating, in this order, so a failure part-way changes nothing:
 
-1. **ZIP folder:** download the repository ZIP (`codeload.github.com`), check every name is safe and that it contains `app/waterer` and `app/VERSION`. **git clone:** `git fetch`, then read the new `requirements.txt`.
+1. **ZIP folder:** download the repository ZIP (`codeload.github.com`), check every name is safe and that it contains `app/waterer` and `app/VERSION`. **git clone:** only on the `main` branch: `git fetch origin main`, then read the new `requirements.txt`.
 2. Save a copy of `~/.giga-waterer/waterer.db` with SQLite's backup (safe while it's in use) to `~/.giga-waterer/backups/` (last 5 kept), and copy the app folder, without `.venv`, to `~/.giga-waterer/app-before-update/`.
 3. Install the new `requirements.txt` into `.venv` if it changed. If that fails, stop.
-4. **ZIP:** copy the new files over the folder, each one swapped in whole; nothing is deleted, and `.venv`, `.git` and `arduino_secrets.h` are skipped. **git:** `git merge --ff-only @{u}`.
+4. **ZIP:** copy the new files over the folder, each one swapped in whole; nothing is deleted, and `.venv`, `.git` and `arduino_secrets.h` are skipped. **git:** `git merge --ff-only origin/main`.
 5. Restart in the same process (`os.execv`, same port and options, `--no-browser`). The page waits for the new version to answer, then reloads.
 
 `~/.giga-waterer` (readings, waterings, scores, baselines, settings, the `models` table) is only ever read, for the backup. A private repository answers 404 to the ZIP and VERSION downloads, so updating a ZIP copy from the app needs the repository public; a git clone updates through git's own sign-in. For testing, `WATERER_UPDATE_SOURCE=http://host:port` serves `{source}/app/VERSION` and `{source}/archive.zip` instead.
+
+## The model plugin
+
+The plant-health model (Model tab) is one Python file: `app/plugins/model/plant_health.py`, managed by `waterer/plugins.py`. The contract (what `fit()` and `recommend()` get and return) is at the top of that file; `app/plugins/README.md` covers making, checking and reviewing one.
+
+- **Before use,** a plugin is read without running it (`ast`: a `PLUGIN` description with `api` 1, `fit`, `recommend`, `PREDICTORS`, `MIN_RESPONSES`; imports only from math, time, statistics, random, collections, itertools, functools, bisect, numpy; no `open`/`eval`/`exec`/`__import__` or double-underscore names), then tested on made-up data in a separate `python -I` process with a 90 s limit. These checks catch mistakes; they aren't a sandbox.
+- **Installed plugins** go in `~/.giga-waterer/plugins/model/<id>-<version>.py`, with `state.json` naming the one in use and the one before it. A newer built-in version of the same plugin wins over an older installed one.
+- **From GitHub:** `app/plugins/model/plant_health.py` on main (read, then tested, then used).
+- **Sharing:** **Propose it on GitHub** opens `github.com/<repo>/new/main?filename=app/plugins/model/contrib/<id>-<version>.py` and copies the code to the clipboard (the code goes in the link itself only when the link stays under 7,500 characters). GitHub forks the repository if you can't write to it, and makes the pull request. **Save the model file** / **Install a model file** pass the `.py` file directly.
+
+API: `GET /api/model/plugin`, `POST /api/model/plugin/check`, `/update`, `/back`, `/install` (`{"source": "..."}`), `GET /api/model/plugin/file`, `/api/model/plugin/propose`.
 
 ## Updating the program over Wi-Fi
 
@@ -64,7 +76,7 @@ From the app: **1 Setup → Plant waterer program → Update the plant waterer**
 From a terminal, compiling the sketch in `sketches/` (with your `arduino_secrets.h`):
 
 ```bash
-bash app/upload-sketch.sh --esp32 --wifi
+bash app/upload-sketch.sh --wifi
 ```
 
 After changing the ESP32 sketch, rebuild the file the app ships with: `bash tools/build_firmware.sh` (no Wi-Fi details go inside).
@@ -79,10 +91,10 @@ After changing the ESP32 sketch, rebuild the file the app ships with: `bash tool
 ## Safety built into the board
 
 - **Hold to pump** sends a message every 250 ms while held. The board stops the pump 0.7 s after the last one, so a dropped connection or a closed tab can't leave it running. One hold lasts at most 60 s.
-- **A timed run** is capped at 15 minutes (esp32-1.5 and later; 120 s on older programs).
+- **A timed run** is capped at 15 minutes.
 - **Automatic watering is off** on a new or wiped board until the app sends a plan (esp32-1.6). The app's plan also starts Off.
 - **It won't water above the max temperature**, and it **pauses** after the max tries in a row leave the soil dry: blue light flashing fast, and a Status item. **Resume watering** restarts it; it also resumes by itself when the soil gets wet. With the plan Off it never pauses (esp32-1.6).
-- **Scheduled waterings** (esp32-1.5) wait while the sensor's watering or soaking is under way. The board remembers when it last watered, once it knows the time from the internet, so a power cut doesn't reset the schedule.
+- **Scheduled waterings** wait while the sensor's watering or soaking is under way. The board remembers when it last watered, once it knows the time from the internet, so a power cut doesn't reset the schedule.
 
 ## The "soil didn't get wetter" alert
 

@@ -1,4 +1,4 @@
-// Plant Waterer app (ESP32 or GIGA): one page, six tabs
+// Plant Waterer app (ESP32): one page, six tabs
 "use strict";
 
 const $ = (id) => document.getElementById(id);
@@ -140,7 +140,7 @@ let lastStatusKey = null, lastMsgAt = 0;
 function renderStatus(j) {
   const box = $("sxItems"), conn = $("sxConn"), items = [];
   const s = j.status, stale = isStale(j), alerts = j.alerts || [];
-  const board = j.board === "giga" ? "GIGA" : "ESP32";
+  const board = "ESP32";
   // the connection line
   if (j.sim) conn.innerHTML = `<b class="good">Simulator running</b>: pretend readings, nothing real is pumped.`;
   else if (!stale) conn.innerHTML = `<b class="good">Connected</b> to the ${board} at <span class="mono"></span> · last reading ${ago(j.last_ok_s)}` +
@@ -223,7 +223,7 @@ function renderSetup(j) {
   $("setupAuto").hidden = !!(ap || sent);
   $("wCancel").hidden = !aw.active;
   if (ap) {
-    $("setupFound").textContent = `Found your plant waterer (${ap.board === "giga" ? "GIGA" : "ESP32"}), waiting for Wi-Fi.`;
+    $("setupFound").textContent = "Found your plant waterer, waiting for Wi-Fi.";
     const sel = $("wNet"), keep = sel.value;
     const names = ap.networks.map((n) => n.ssid);
     const sig = (r) => (r > -60 ? "strong" : r > -75 ? "ok" : "weak");
@@ -288,9 +288,9 @@ function checkSensors(st, c) {
   const raw = st.soil_raw;
   stSoil.push(raw); if (stSoil.length > 10) stSoil.shift();
   const spread = stSoil.length >= 5 ? Math.max(...stSoil) - Math.min(...stSoil) : 0;
-  const esp = st.board === "esp32", soilPin = esp ? "D34" : "A0", dhtPin = esp ? "D4" : "D2";
+  const soilPin = "D34", dhtPin = "D4";
   if (raw == null) out.push(["bad", "Soil sensor", `No reading from ${soilPin}.`]);
-  else if (raw <= 5) out.push(["warn", "Soil sensor", `Reads ${raw}. In water that's normal${esp ? " for this sensor" : ""}. Out of water, the yellow signal wire to ${soilPin} is loose, or the sensor has no power (red on +, black on −).`]);
+  else if (raw <= 5) out.push(["warn", "Soil sensor", `Reads ${raw}. In water that's normal for this sensor. Out of water, the yellow signal wire to ${soilPin} is loose, or the sensor has no power (red on +, black on −).`]);
   else if (raw >= 1015) out.push(["bad", "Soil sensor", `Reads ${raw} (the maximum): check the yellow signal wire to ${soilPin} and that the sensor's red wire is on 3.3 V.`]);
   else if (spread > 60) out.push(["warn", "Soil sensor", `Jumping around (${spread} counts over 10 s): check the GND wire and the joint in the long cable.`]);
   else if (raw >= c.air - 25) out.push(["warn", "Soil sensor", `Reads ${raw}, close to "in air" (${c.air}): it's in air or bone-dry soil.`]);
@@ -339,7 +339,7 @@ function renderFirmware() {
   if (!f.can_update) {
     $("fwText").innerHTML = `On the board: <b>${fwName(f.board)}</b>. Comes with this app: <b>${fwName(f.bundled)}</b>. ` +
       "The board's program is too old to update from here: once, plug it into this computer by USB and run " +
-      "<code>bash setup-giga.sh --esp32</code> (build deck Step 13). After that, updates work from here.";
+      "<code>bash upload-sketch.sh</code> (build deck Step 13). After that, updates work from here.";
     b.disabled = true;
   } else {
     $("fwText").innerHTML = `On the board: <b>${fwName(f.board)}</b>. Comes with this app: <b>${fwName(f.bundled)}</b>` +
@@ -391,7 +391,7 @@ function onTab(t) {
   if (t === "calibrate") { refreshBaselines(); fillCal(); renderWizard(); }
   if (t === "pump") { refreshFlow(); if (LIVE) $("cSpeed").value = LIVE.controller.speed; }
   if (t === "home") loadPlant();
-  if (t === "model") refreshHealth();
+  if (t === "model") { refreshHealth(); mpLoad(); }
   if (t === "setup") { loadSetup(); appVersion(false); }
 }
 
@@ -400,11 +400,12 @@ async function refreshLive() {
   let j;
   try { j = await api("/api/live"); } catch (e) { appDown(); return; }
   const first = !LIVE;
+  if (LIVE && LIVE.app_version && j.app_version && j.app_version !== LIVE.app_version) { location.reload(); return; }   // updated: load the new page
   LIVE = j;
   renderSetup(j);
   $("bgBadge").hidden = !j.background_proc;
   const conn = $("conn");
-  conn.textContent = j.connected ? (j.sim ? "Simulator running" : `${j.board === "esp32" ? "ESP32" : "GIGA"} connected`) : (j.error || "not connected");
+  conn.textContent = j.connected ? (j.sim ? "Simulator running" : "ESP32 connected") : (j.error || "not connected");
   conn.className = "pill " + (j.connected ? "ok" : "bad");
   conn.title = j.error || "";
   const offline = isStale(j);
@@ -707,11 +708,65 @@ async function wzHand() {
   catch (e) { msg($("wzWaterMsg"), e.message, true); }
 }
 const BASE_NAMES = { water: "In water", dry_soil: "Dry soil", air: "Clean and dry", wet_soil: "Watered soil" };
+// ---- Model tab -> Model plugin: update it from GitHub, go back, share it, install one someone sent
+function mpShow(p) {
+  if (!p) return;
+  $("mpName").textContent = `${p.name} · version ${p.version}`;
+  const from = p.builtin ? "built into the app" : p.origin === "downloaded" ? "downloaded from GitHub" : "installed from a file";
+  $("mpText").textContent = `In use: ${p.name}, version ${p.version}, by ${p.author} (${from}). ${p.summary}`;
+  $("mpBack").hidden = !p.previous;
+  if (p.previous) $("mpBack").textContent = `Go back to ${p.previous.name} ${p.previous.version}`;
+}
+async function mpLoad() { try { mpShow(await api("/api/model/plugin")); } catch (e) { msg($("mpMsg"), e.message, true); } }
+async function mpCheck() {
+  msg($("mpMsg"), "Checking GitHub…");
+  const r = await api("/api/model/plugin/check", {}).catch((e) => ({ error: e.message }));
+  $("mpUpdate").hidden = !r.newer;
+  if (r.newer) $("mpUpdate").textContent = `Update the model to ${r.latest}`;
+  msg($("mpMsg"), r.error || (r.newer ? `${r.name} ${r.latest} is ready.` : "You have the newest model."), !!r.error);
+}
+async function mpAfter(p, text) { mpShow(p); msg($("mpMsg"), text); $("mpUpdate").hidden = true; await refreshHealth(); }
+async function mpUpdate() {
+  msg($("mpMsg"), "Downloading, checking and testing the new model…");
+  try { const p = await api("/api/model/plugin/update", {}); await mpAfter(p, `Now using ${p.name} ${p.version}. It learned from your scores again.`); }
+  catch (e) { msg($("mpMsg"), e.message, true); }
+}
+async function mpBack() {
+  try { const p = await api("/api/model/plugin/back", {}); await mpAfter(p, `Back to ${p.name} ${p.version}.`); }
+  catch (e) { msg($("mpMsg"), e.message, true); }
+}
+async function mpPropose() {
+  let r;
+  try { r = await api("/api/model/plugin/propose"); } catch (e) { return msg($("mpMsg2"), e.message, true); }
+  let copied = false;
+  try { await navigator.clipboard.writeText(r.source); copied = true; } catch (e) { /* not allowed: fall back to Save */ }
+  window.open(r.url, "_blank", "noopener");
+  msg($("mpMsg2"), r.prefilled ? "GitHub opened with the model filled in: sign in, then Propose new file → Create pull request."
+    : copied ? "GitHub opened, and the model's code is copied: paste it into the big box (Ctrl+V or ⌘V), then Propose new file → Create pull request."
+    : "GitHub opened, but the code couldn't be copied: click Save the model file, open it, copy everything and paste it into GitHub's big box.", !r.prefilled && !copied);
+}
+async function mpInstall(file) {
+  if (!file) return;
+  if (file.size > 200000) return msg($("mpMsg2"), "That file is too big for a model plugin.", true);
+  msg($("mpMsg2"), `Checking and testing ${file.name}…`);
+  try {
+    const p = await api("/api/model/plugin/install", { source: await file.text() });
+    msg($("mpMsg2"), "");
+    await mpAfter(p, `Now using ${p.name} ${p.version} (from ${file.name}). Go back any time.`);
+  } catch (e) { msg($("mpMsg2"), e.message, true); }
+  $("mpFile").value = "";
+}
+
 // ---- Setup -> This app: check for and install a newer version of the app itself
 let APPV = null;
 async function appVersion(fresh) {
   try { APPV = await api("/api/app/version" + (fresh ? "?fresh=1" : "")); } catch (e) { if (fresh) msg($("appMsg"), e.message, true); return; }
   const v = APPV;
+  $("autoUpd").checked = !!v.auto_update;
+  const L = v.auto_last;
+  $("autoUpdText").textContent = v.sim ? "Not in the simulator." : !v.auto_update ? "Off: updates only when you click Check for updates."
+    : L ? `Last automatic check: ${fmtDate(L.ts)}. ${L.app ? `Updated the app ${L.app}. ` : ""}${L.model ? `Updated the model ${L.model}. ` : ""}${L.error || (!L.app && !L.model ? "Nothing new." : "")}`
+    : "On: the first check is about 2 minutes after the app starts.";
   let t = `You have version ${v.current}.`;
   if (v.newer) t += ` Version ${v.latest} is ready.`;
   else if (v.latest) t += " That's the newest.";
@@ -1448,6 +1503,16 @@ function wire() {
   $("reconnect2").onclick = () => reconnect($("wcheckMsg"));
   $("goPlanBtn").onclick = goPlan;
   $("wifiCheck").onclick = wifiCheck;
+  $("mpCheck").onclick = mpCheck;
+  $("mpUpdate").onclick = mpUpdate;
+  $("mpBack").onclick = mpBack;
+  $("mpPropose").onclick = mpPropose;
+  $("mpPick").onclick = () => $("mpFile").click();
+  $("mpFile").onchange = (e) => mpInstall(e.target.files[0]);
+  $("autoUpd").onchange = async (e) => {
+    try { await api("/api/settings", { auto_update: e.target.checked }); await appVersion(false); }
+    catch (err) { msg($("appMsg"), err.message, true); }
+  };
   $("appCheck").addEventListener("click", () => appVersion(true));
   $("appUpdate").addEventListener("click", appUpdate);
   setTimeout(() => appVersion(false), 4000);

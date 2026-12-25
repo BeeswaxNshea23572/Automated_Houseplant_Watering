@@ -1,4 +1,4 @@
-"""Start the app:  python -m waterer            (the real board: ESP32 or GIGA)
+"""Start the app:  python -m waterer            (the real board: the ESP32 plant waterer)
                   python -m waterer --sim      (simulated board with made-up history)"""
 
 import argparse
@@ -15,7 +15,8 @@ import uvicorn
 
 from . import health as H
 from .db import DB
-from .device import Clock, HttpDevice, ManualClock, SimGiga
+from . import plugins
+from .device import Clock, HttpDevice, ManualClock, SimBoard
 from .server import create_app
 from .service import Service
 
@@ -26,7 +27,7 @@ def backfill(db, days, seed=1):
     Model tab has something to show. None of it is real."""
     end = time.time()
     clock = ManualClock(end - days * 86400)
-    sim = SimGiga(clock, seed=seed)
+    sim = SimBoard(clock, seed=seed)
     db.set_setting("boot", sim.boot)
     rng = random.Random(seed)
     plans = [(12000, 640), (70000, 660), (30000, 610), (90000, 690), (20000, 600), (50000, 650)]
@@ -89,7 +90,7 @@ def already_us(port):
 
 
 def main():
-    p = argparse.ArgumentParser(prog="waterer", description="Plant waterer dashboard (ESP32 or GIGA)")
+    p = argparse.ArgumentParser(prog="waterer", description="Plant waterer dashboard (ESP32)")
     p.add_argument("--sim", action="store_true", help="use a simulated board (no hardware needed)")
     p.add_argument("--sim-days", type=float, default=30, help="days of made-up history to start with (sim only)")
     p.add_argument("--sim-speed", type=float, default=60, help="simulated seconds per real second (sim only)")
@@ -124,6 +125,7 @@ def main():
 
     service.background_proc = a.background
     service.data_dir = a.data
+    plugins.setup(a.data)
     service.port = a.port
     if a.background:                             # a copy started in a terminal has the port: take over when it stops
         waited = False

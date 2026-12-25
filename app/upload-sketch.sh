@@ -5,51 +5,38 @@
 #
 # SAFETY (ESP32): never plug in the USB cable while the 12 V adapter is plugged in. First unplug the
 # 12 V adapter, then move the red VIN wire from 8e to 3e, then plug in USB (build deck: "Connecting by USB").
-#   bash upload-sketch.sh            (GIGA plugged into this laptop by USB)
-#   bash upload-sketch.sh --no-upload  (sketch already on the GIGA; just connect)
+#   bash upload-sketch.sh              (ESP32 plugged into this laptop by USB)
+#   bash upload-sketch.sh --no-upload  (sketch already on the ESP32; just find it and connect)
 #   bash upload-sketch.sh --gift       (upload with NO Wi-Fi details inside, for giving it away:
-#                                     the new owner sets Wi-Fi from their phone)
-#   add --esp32 to any of these for the ESP32 board instead of the GIGA,
-#   e.g.  bash upload-sketch.sh --esp32 --gift
-#   bash upload-sketch.sh --esp32 --wifi   (ESP32 only: upload over Wi-Fi, no USB cable;
-#                                         needs one USB upload of this sketch first)
+#                                       the new owner sets Wi-Fi from the app or their phone)
+#   bash upload-sketch.sh --wifi       (upload over Wi-Fi, no USB cable; needs one USB upload first)
+#   --esp32 is still accepted and changes nothing (the ESP32 is the only board).
 set -euo pipefail
 
 say()  { printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m%s\033[0m\n' "$*"; }
 die()  { printf '\n\033[1;31mStopped: %s\033[0m\n' "$*"; exit 1; }
 
-UPLOAD=1; GIFT=0; BOARD=giga; OTA=0
+UPLOAD=1; GIFT=0; OTA=0
 for a in "$@"; do
   case "$a" in
     --no-upload) UPLOAD=0 ;;
     --gift) GIFT=1 ;;
-    --esp32) BOARD=esp32 ;;
+    --esp32) ;;
     --wifi) OTA=1 ;;
-    *) die "unknown option $a (use --no-upload, --gift, --esp32, --wifi)" ;;
+    *) die "unknown option $a (use --no-upload, --gift, --wifi)" ;;
   esac
 done
-[ "$OTA" = 1 ] && [ "$BOARD" != esp32 ] && die "Wi-Fi uploads are for the ESP32: add --esp32"
 [ "$OTA" = 1 ] && [ "$UPLOAD" = 0 ] && die "--wifi is for uploading; leave out --no-upload"
-if [ "$BOARD" = esp32 ]; then
-  BNAME=ESP32
-  SKETCH_NAME=plant_watering_esp32; FQBN=esp32:esp32:esp32; CORE=esp32:esp32
-  CORE_URL=https://espressif.github.io/arduino-esp32/package_esp32_index.json
-  UPLOAD_HELP="hold the board's BOOT button while the upload starts, then let go"
-else
-  BNAME=GIGA
-  SKETCH_NAME=plant_watering_wifi; FQBN=arduino:mbed_giga:giga; CORE=arduino:mbed_giga; CORE_URL=""
-  UPLOAD_HELP="double-tap the GIGA's RESET button (green LED pulses)"
-fi
+BNAME=ESP32
+SKETCH_NAME=plant_watering_esp32; FQBN=esp32:esp32:esp32; CORE=esp32:esp32
+CORE_URL=https://espressif.github.io/arduino-esp32/package_esp32_index.json
+UPLOAD_HELP="hold the board's BOOT button while the upload starts, then let go"
 
 # ---------------------------------------------------------------- find the app folder
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-if [ -f "$HERE/run.sh" ] && [ -d "$HERE/waterer" ]; then
-  APP="$HERE"
-else
-  APP="$(dirname "$(find "$HOME" -path '*giga-waterer/app/run.sh' -not -path '*/.venv/*' 2>/dev/null | head -1)")"
-  [ -f "$APP/run.sh" ] || die "can't find the giga-waterer/app folder. Unzip giga-waterer-app.zip first."
-fi
+[ -f "$HERE/run.sh" ] && [ -d "$HERE/waterer" ] || die "run this from the app folder (the one with run.sh in it)."
+APP="$HERE"
 SKETCH="$(cd "$APP/../sketches/$SKETCH_NAME" && pwd)" || die "sketch folder $SKETCH_NAME missing next to $APP"
 echo "App:    $APP"
 echo "Sketch: $SKETCH"
@@ -110,14 +97,9 @@ fi
 # ---------------------------------------------------------------- find the USB port
 find_port() {
   local p
-  if [ "$BOARD" = esp32 ]; then
-    # ESP32 dev boards use a USB-serial chip (CP2102 or CH340): /dev/ttyUSB0 on Linux
-    # and /dev/cu.usbserial-... (or cu.SLAB_USBtoUART / cu.wchusbserial...) on a Mac
-    p="$(ls /dev/ttyUSB* /dev/cu.usbserial* /dev/cu.SLAB_USBtoUART /dev/cu.wchusbserial* /dev/ttyACM* /dev/cu.usbmodem* 2>/dev/null | head -1)" || true
-  else
-    p="$(arduino-cli board list 2>/dev/null | awk '/[Gg][Ii][Gg][Aa]/{print $1; exit}')" || true
-    [ -z "$p" ] && p="$(ls /dev/ttyACM* /dev/cu.usbmodem* 2>/dev/null | head -1)" || true
-  fi
+  # ESP32 dev boards use a USB-serial chip (CP2102 or CH340): /dev/ttyUSB0 on Linux
+  # and /dev/cu.usbserial-... (or cu.SLAB_USBtoUART / cu.wchusbserial...) on a Mac
+  p="$(ls /dev/ttyUSB* /dev/cu.usbserial* /dev/cu.SLAB_USBtoUART /dev/cu.wchusbserial* /dev/ttyACM* /dev/cu.usbmodem* 2>/dev/null | head -1)" || true
   printf '%s' "$p"
 }
 
@@ -145,16 +127,8 @@ find_board() {     # the running app's address, then plantwaterer.local, then a 
   if [ -n "$h" ] && is_board "$h"; then printf '%s' "$h"; return; fi
   scan_net
 }
-arduino_data() {   # where arduino-cli keeps board packages
-  local d
-  d="$(arduino-cli config get directories.data 2>/dev/null)" || true
-  [ -d "$d" ] || d="$(arduino-cli config dump 2>/dev/null | awk '$1=="data:"{print $2; exit}')"
-  [ -d "$d" ] || { [ "$(uname)" = Darwin ] && d="$HOME/Library/Arduino15" || d="$HOME/.arduino15"; }
-  [ -d "$d" ] || d="$HOME/Library/Arduino15"
-  printf '%s' "$d"
-}
 gift_note() {
-  SETUP_IP=192.168.3.1; [ "$BOARD" = esp32 ] && SETUP_IP=192.168.4.1
+  SETUP_IP=192.168.4.1
   echo "Print docs/quick-start.html (one page) for the new owner: it shows where to download the app."
   echo "They plug in the power adapter, join the Wi-Fi \"Plant-Waterer-Setup\" (password plantsetup);"
   echo "the setup page opens by itself on most phones, or they open http://$SETUP_IP."
@@ -185,14 +159,7 @@ if [ "$UPLOAD" = 1 ] && [ "$OTA" = 1 ]; then
   case "$CODE" in
     200) echo "Sent." ;;
     403) die "the ESP32 refused the key. Use the key in the app's Setup tab, under Connection (or in $SECRETS)." ;;
-    404)                                      # a board running a program from before /update: the older way
-      warn "The program on the ESP32 is older; using the older upload method, which needs the board to connect back to this computer."
-      ESPOTA="$(find "$(arduino_data)/packages/esp32/hardware/esp32" -name espota.py 2>/dev/null | { sort -V 2>/dev/null || sort; } | tail -1)"   # older macOS sort has no -V
-      [ -n "$ESPOTA" ] || die "can't find espota.py. Upload once over USB instead (leave out --wifi)."
-      OTA_BACK=3233
-      if ! python3 "$ESPOTA" -i "$IP" -p 3232 -P "$OTA_BACK" -a "$KEY" -r -f "$BIN"; then
-        die "the Wi-Fi upload didn't go through: this computer's firewall probably blocked the board connecting back. Upload once over USB instead (leave out --wifi, build deck Step 13); after that, Wi-Fi updates need no firewall changes."
-      fi ;;
+    404) die "the program on the ESP32 is too old to take uploads over Wi-Fi. Upload once over USB (leave out --wifi, build deck Step 13); after that, Wi-Fi uploads work." ;;
     000) die "no answer from the ESP32 at $IP. Is it on, and connected in the app?" ;;
     *)   die "the ESP32 didn't take the new program ($(head -c 200 "$OUT/reply" 2>/dev/null)): the old one keeps running." ;;
   esac
@@ -218,7 +185,7 @@ fi
 # ---------------------------------------------------------------- upload over USB
 if [ "$UPLOAD" = 1 ] && [ "$OTA" = 0 ]; then
   say "Looking for the board on USB (close the Arduino IDE's Serial Monitor if it's open)"
-  [ "$BOARD" = esp32 ] && warn "ESP32 on USB: the red VIN wire must be parked in 3e, moved with the 12 V adapter out (build deck Step 13)."
+  warn "ESP32 on USB: the red VIN wire must be parked in 3e, moved with the 12 V adapter out (build deck Step 13)."
   PORT="$(find_port)"
   [ -n "$PORT" ] || die "no board found on USB. Plug it in with a data cable (not charge-only) and run this again. On Linux, if you just ran usermod -aG dialout, log out and back in first."
   echo "Found it on $PORT"

@@ -35,26 +35,26 @@ No plant waterer yet? `bash run.sh --sim` runs the app with a pretend one.
 - **Status box:** anything that needs you (lost connection, paused watering, a watering that didn't wet the soil), each with what to do, why, and a button to fix it.
 - **Calibrates the soil sensor** in four guided steps, and knows the pump's rate (this kit: 200 mL in 140 s), so you water by the mL.
 - **Watering plans:** off until you choose one; then on a schedule, when the soil is dry, or both. Suggestions for your pot size and kind of plant (succulents, snake plant, leafy houseplants, moisture lovers, herbs).
-- **Records** soil moisture, temperature, humidity and every watering, plus your 1–5 scores of how the plant looks, and **learns** which watering keeps it healthy.
+- **Records** soil moisture, temperature, humidity and every watering, plus your 1–5 scores of how the plant looks, and **learns** which watering keeps it healthy. The model is a **plugin**: it updates from GitHub, and you can share yours as a pull request or a file.
 - **Charts** from the last hour to 90 days, and a **CSV download** for any date range.
-- **Updates itself** from the app (**1 Setup → This app**), keeping all your data, and **updates the board's program over Wi-Fi**. It can **run in the background** from login.
+- **Updates itself** from GitHub's main branch, automatically unless you turn it off (**1 Setup → This app**), keeping all your data, and **updates the board's program over Wi-Fi**. It can **run in the background** from login.
 
 ## What's in this repository
 
 | Folder | What's in it |
 |---|---|
-| `app/` | The laptop app, with its guides: `INSTALL.md`, `USER_GUIDE.md`, `TECHNICAL.md`. |
+| `app/` | The laptop app, with its guides: `INSTALL.md`, `USER_GUIDE.md`, `TECHNICAL.md`. The model plugin is in `app/plugins/`. |
 | `sketches/plant_watering_esp32/` | The ESP32's program (Arduino sketch). The app ships a compiled copy in `app/firmware/`. |
 | `decks/esp32-watering/` | The ESP32 build deck's source (one HTML file per slide). |
 | `dist/` | Decks built into single HTML files you can open in a browser. |
-| `docs/` | The printable Quick Start, the packing plan, wiring notes. |
+| `docs/` | The printable one-page Quick Start. |
 | `tools/` | `build_html.py` (rebuilds `dist/`), `build_firmware.sh` (rebuilds `app/firmware/`). |
 
 ## The ESP32 build at a glance
 
 | Part | Connects to |
 |---|---|
-| Capacitive soil sensor v2.0 | 3V3, GND, signal → **GPIO34** |
+| DFRobot capacitive soil sensor (SEN0308) | 3V3, GND, signal → **GPIO34** |
 | DHT22 (temperature, humidity) | 3V3, GND, signal → **GPIO4** |
 | L298N motor driver | IN1 → **GPIO25**, IN2 → **GPIO26**; 12 V adapter on its 12V and GND screws |
 | 12 V peristaltic pump | L298N OUT1 and OUT2 |
@@ -62,9 +62,9 @@ No plant waterer yet? `bash run.sh --sim` runs the app with a pretend one.
 
 The build deck has the full shopping list, breadboard layout, a 16-wire checklist and a schematic.
 
-## Arduino GIGA R1 material
+## The Arduino GIGA R1 version
 
-This repository also still holds the earlier **Arduino GIGA R1** material: the beginner deck (`decks/giga-basics`), the GIGA plant-watering build (`decks/plant-watering`), the GIGA software guide (`decks/software-guide`, `docs/software-guide.html`) and the GIGA sketches in `sketches/`. It is moving to its own repository; the app keeps working with a GIGA plant waterer.
+The earlier version built on an **Arduino GIGA R1**, with a beginner's course, its own build deck, software guide and sketches, now lives in its own repository: **[Plant_Watering_Arduino_Version](https://github.com/BeeswaxNshea23572/Plant_Watering_Arduino_Version)**. This app is for the ESP32 only.
 
 ## Editing the decks
 

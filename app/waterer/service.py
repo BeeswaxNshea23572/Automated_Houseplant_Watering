@@ -1,4 +1,4 @@
-"""The background service: polls the plant waterer (ESP32 or GIGA), logs data, refits the model, checks pump runs,
+"""The background service: polls the plant waterer (ESP32), logs data, refits the model, checks pump runs,
 raises alerts, and finds the board on the network (or in Wi-Fi setup mode) by itself."""
 
 import asyncio
@@ -22,6 +22,8 @@ import httpx
 
 from . import background as BG
 from . import health as H
+from . import plugins
+from . import updater as U
 from . import hostwifi
 from . import model as M
 from .device import DeviceError, HttpDevice
@@ -37,9 +39,9 @@ DEFAULTS = {
     "refit_hours": 6,          # how often the model refits
     "eval_days": 7,            # how long to watch an adjustment before judging it
     "auto_apply": False,       # let the model change pump time / hold time by itself
-    "air": 855,                # soil reading in air (bone dry)
-    "water": 317,              # soil reading in water
-    "wet_target": 470,         # reading a good watering should reach
+    "air": 640,                # soil reading in air (bone dry): ESP32 + capacitive sensor on 3.3 V
+    "water": 0,                # soil reading in water
+    "wet_target": 180,         # reading a good watering should reach
     "check_min": 30,           # minutes after a pump run to check the soil got wetter
     "min_drop": 8,             # smallest drop in the reading that counts as "wetter"
     "offline_alert_min": 5,    # alert if the board can't be reached for this long
@@ -47,9 +49,10 @@ DEFAULTS = {
     "dry_soil": 0,             # your recorded "this is dry" reading (0 = not recorded yet)
     "wet_soil": 0,             # your recorded "just watered" reading
     "auto_find": True,         # look for the board on the network when it isn't answering
+    "auto_update": True,       # update the app and the model plugin from GitHub (main) by themselves
     "response_reminder_days": 14,  # remind you to score how the plant looks (at least every 2 weeks)
     "lookback_days": 14,       # the predictors for a response cover this many days before it
-    "controller": {"dry": 640, "hold_min": 0.0, "pump_s": 30.0, "soak_min": 5.0, "speed": 255,
+    "controller": {"dry": 385, "hold_min": 0.0, "pump_s": 30.0, "soak_min": 5.0, "speed": 255,
                    "max_temp": 35.0, "max_tries": 3, "auto": False, "every_min": 0, "sensor": False},   # = plan Off
     # the planter: inside diameter and soil depth (cm) give the soil volume (L), or type the volume
     "plant": {"name": "", "diameter_cm": 0.0, "height_cm": 0.0, "soil_l": 0.0},
@@ -73,15 +76,11 @@ def bundled_firmware():
 
 
 def fw_version(fw):
-    """'giga-waterer/esp32-1.4' -> (1, 4); None if it isn't an ESP32 version."""
+    """'giga-waterer/esp32-1.4' -> (1, 4); None if it isn't an ESP32 version. ("giga-waterer" is the name every
+    plant waterer answers with, kept from the first version so boards already set up keep working.)"""
     m = re.search(r"esp32-(\d+)\.(\d+)", fw or "")
     return (int(m.group(1)), int(m.group(2))) if m else None
 
-
-# The ESP32 + capacitive sensor on 3.3 V reads lower than the GIGA build: about 640 in air and 0 in water.
-# These replace the GIGA numbers above the first time an ESP32 answers, unless they were changed by hand.
-GIGA_CAL, GIGA_DRY = {"air": 855, "water": 317, "wet_target": 470}, 640
-ESP32_CAL, ESP32_DRY = {"air": 640, "water": 0, "wet_target": 180}, 385
 
 LIMITS = {"dry": (100, 1023), "hold_min": (0, 7 * 24 * 60), "pump_s": (1, 900), "soak_min": (1, 360),
           "speed": (60, 255), "max_temp": (5, 60), "max_tries": (1, 10), "every_min": (0, 30 * 24 * 60)}
@@ -291,6 +290,65 @@ class Service:
             done_upto = max(done_upto, w["ts_end"])
         self.db.set_setting("checked_upto", done_upto)
 
+    # ------------------------------------------------------------------ automatic updates (Setup -> This app)
+    AUTO_FIRST_S = int(os.environ.get("WATERER_AUTO_FIRST_S", 120))   # the env var is for testing
+    AUTO_EVERY_S, AUTO_RETRY_S = 6 * 3600, 600
+
+    def busy(self):
+        """Something is going on that a restart would interrupt."""
+        st = self.status or {}
+        return bool(st.get("pumping")) or self.flow_run is not None or self.lock.locked() or self.auto_wifi is not None
+
+    async def auto_update_forever(self):
+        """Check GitHub's main branch soon after starting, then every 6 hours (sooner again if it had to wait)."""
+        await asyncio.sleep(self.AUTO_FIRST_S)
+        while True:
+            wait = self.AUTO_EVERY_S
+            try:
+                res = await self.auto_update_once()
+                if res.get("waiting"):
+                    wait = self.AUTO_RETRY_S
+            except Exception:
+                log.exception("automatic update failed")
+            await asyncio.sleep(wait)
+
+    async def auto_update_once(self):
+        """Update the model plugin, then the app, if GitHub's main branch has newer ones. Never in the simulator.
+        The model is only updated automatically if it's the same plugin (not one you installed from a file)."""
+        if self.sim or not self.settings["auto_update"]:
+            return {"skipped": True}
+        rec = {"ts": time.time(), "model": None, "app": None, "error": None, "waiting": False}
+        try:
+            cur = plugins.info()
+            c = await asyncio.to_thread(plugins.check_cloud)
+            if c.get("newer") and c.get("id") == cur["id"] and cur["origin"] != "from a file":
+                p = await asyncio.to_thread(plugins.update_from_cloud)
+                self.health_cache = None
+                rec["model"] = f"{p['name']} {cur['version']} → {p['version']}"
+                if self.settings["desktop_notify"]:
+                    desktop_notify("The plant model updated itself", f"{p['name']} is now version {p['version']}.")
+        except Exception as e:                       # a model that fails its checks is simply not used
+            rec["error"] = f"Model: {e}"
+        c = await asyncio.to_thread(U.check)
+        if c["error"]:
+            rec["error"] = c["error"]
+        elif c["newer"]:
+            if self.busy():
+                rec.update(waiting=True, error=f"Version {c['latest']} is ready; waiting until nothing is pumping.")
+            else:
+                res = await asyncio.to_thread(U.apply, self.data_dir)
+                rec["app"] = f"{res['from']} → {res['to']}"
+                self.db.set_setting("auto_update_last", rec)
+                log.info("updated the app by itself to %s: restarting", res["to"])
+                if self.settings["desktop_notify"]:
+                    desktop_notify("Plant Waterer updated itself", f"Now version {res['to']}. Your data is untouched.")
+                with contextlib.suppress(Exception):
+                    self.db.con.commit()
+                asyncio.get_running_loop().call_later(2.0, U.restart)
+                return rec
+        self.db.set_setting("auto_update_last", rec)
+        return rec
+
     # ------------------------------------------------------------------ polling
     async def run_forever(self):
         while True:
@@ -340,9 +398,6 @@ class Service:
         if self.auto_wifi is not None:           # connected again: don't leave this computer on the setup Wi-Fi
             await self.setup_leave()
         self.status = st
-        if st.get("board") == "esp32":
-            self.adopt_board_defaults("esp32")
-            s = self.settings
         up = st["uptime_ms"] / 1000
 
         # which boot of the board is this? (its event numbers restart after a reset)
@@ -398,21 +453,6 @@ class Service:
         if (latest is None or now - latest["ts"] >= s["refit_hours"] * 3600) and not self.refit_running:
             await asyncio.to_thread(self.refit)
 
-    def adopt_board_defaults(self, board):
-        """Once per board type: swap GIGA default numbers still in place for the ESP32's (never hand-set ones)."""
-        if self.db.get_setting("defaults_for", None) == board:
-            return
-        s, patch = self.settings, {}
-        for k, v in GIGA_CAL.items():
-            if s[k] == v:
-                patch[k] = ESP32_CAL[k]
-        if s["controller"]["dry"] == GIGA_DRY:
-            patch["controller"] = {"dry": ESP32_DRY}
-        if patch:
-            log.info("using the ESP32 sensor defaults: %s", patch)
-            self.save_settings(patch)
-        self.db.set_setting("defaults_for", board)
-
     async def check_wifi_sent(self):
         """After giving it the Wi-Fi: notice when it didn't join (wrong password), instead of waiting forever."""
         sent = self.wifi_sent
@@ -456,7 +496,7 @@ class Service:
             raise ValueError("No program file came with this app (app/firmware). Download the app again.")
         if (fw_version(st.get("fw")) or (0, 0)) < (1, 4):
             raise ValueError(f"The program on the board ({st.get('fw')}) is too old to update from the app. Once, plug it "
-                             f"into this computer by USB and run: bash upload-sketch.sh --esp32 (build deck Step 13). "
+                             f"into this computer by USB and run: bash upload-sketch.sh (build deck Step 13). "
                              f"After that, updates work from here.")
         with open(b["path"], "rb") as f:
             data = f.read()
@@ -475,7 +515,7 @@ class Service:
             raise ValueError("The plant waterer refused the key: check the key under Setup → Connect → Address and key matches the board's.")
         if r.status_code == 404:
             raise ValueError("This plant waterer's program is too old to update from the app. Once, plug it into this "
-                             "computer by USB and run: bash upload-sketch.sh --esp32 (build deck Step 13).")
+                             "computer by USB and run: bash upload-sketch.sh (build deck Step 13).")
         if r.status_code != 200:
             try:
                 why = r.json().get("error", r.text)
@@ -984,8 +1024,8 @@ class Service:
                "water_days": [{"day": d, "amount": round(v, 1)} for d, v in sorted(days.items())],
                "water_unit": "mL" if flow else "s",
                "predictors": [{"key": k, "label": lab, "unit": u, "actionable": act}
-                              for k, lab, u, act, _ in H.PREDICTORS],
-               "scores": H.SCORES}
+                              for k, lab, u, act, _ in H.predictors()],
+               "scores": H.SCORES, "plugin": plugins.info()}
         self.health_cache = (key, out)
         return out
 
@@ -1003,7 +1043,7 @@ class Service:
     async def flow_stop(self, ml=None):
         """Stop the run; with ml, save how long it took as a calibration point."""
         run, self.flow_run = self.flow_run, None
-        st = await self.cmd("stop")
+        await self.cmd("stop")
         if not run:
             raise ValueError("No calibration run was going.")
         secs = None
@@ -1173,7 +1213,7 @@ class Service:
 
 # ---------------------------------------------------------------------- finding the board
 
-SETUP_HOSTS = ("192.168.4.1", "192.168.3.1")     # ESP32 and GIGA setup-mode addresses
+SETUP_HOSTS = ("192.168.4.1",)                   # the ESP32's address on its own setup Wi-Fi
 MDNS_NAME = "plantwaterer.local"
 
 
@@ -1301,7 +1341,7 @@ async def probe_setup():
                               key=lambda n: -n.get("rssi", -100))
                 return {"host": host, "board": j.get("board", "esp32"), "networks": nets}
             if r.status_code == 200 and ("Plant-Waterer" in r.text or "plant waterer" in r.text.lower()):
-                return {"host": host, "board": "giga" if host.endswith(".3.1") else "esp32", "networks": []}
+                return {"host": host, "board": "esp32", "networks": []}
     return None
 
 

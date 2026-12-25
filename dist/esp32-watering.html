@@ -164,7 +164,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <p class="lead soft" style="margin-top:32px">Every wire in order, why it’s there, then Wi-Fi from a phone or laptop.</p>
 <p class="small" style="margin-top:48px">ESP-WROOM-32 · soil sensor · DHT22 · L298N · 12 V peristaltic pump</p>
 </div>
-<aside>This is the gift version of the plant waterer: the same sensors, motor driver and pump as the GIGA build, with a small ESP32 board as the brain. Follow the steps in order: wire with nothing plugged in, check every wire, then get the laptop ready, upload, power it up and connect it to Wi-Fi.</aside>
+<aside>A capacitive soil sensor, a DHT22, an L298N motor driver and a 12 V pump, with a small ESP32 board as the brain: cheap enough to give as a gift. Follow the steps in order: wire with nothing plugged in, check every wire, then get the laptop ready, upload, power it up and connect it to Wi-Fi.</aside>
 </section>
 <section id="warning" class="dark">
 <p class="eyebrow" style="color:#F08A3C">Read this first · Safety</p>
@@ -286,7 +286,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 </div>
 <div class="cols2 mt">
 <p class="note"><b>One plug runs it all:</b> the 12 V adapter powers the pump, and the L298N turns some of it into 5 V for the ESP32 (Step 9).</p>
-<p class="note"><b>The rule it follows:</b> if the soil is dry and it’s not too hot, pump for a few seconds, then wait for the water to soak in. It waters on its own; the app is for watching and tuning.</p>
+<p class="note"><b>The rule it follows:</b> if the soil is dry and it’s not too hot, pump for a few seconds, then wait for the water to soak in. Watering starts <b>off</b>: it waters only once you save a plan in the app (or press Water now). After that it waters on its own, app or no app.</p>
 </div>
 <aside>Every later step adds one of these boxes. Steps 4 to 11 are wiring and checking with nothing plugged in. Step 13 is the first time anything gets power (USB only), and Step 14 the first time on the 12 V adapter.</aside>
 </section>
@@ -306,7 +306,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <p class="small soft" style="margin-top:20px">Amazon search terms: “ELEGOO ESP32 3PCS ESP-WROOM-32”, “half size breadboard 400”, “12V to 5V buck converter 3A”.</p>
 </div>
 <div class="card grow rise" style="--i:1">
-<h3>Reused from the GIGA build</h3>
+<h3>Also needed (you may have these already)</h3>
 <ul style="font-size:23px">
 <li>DFRobot waterproof capacitive soil sensor (SEN0308, 4-wire cable)</li>
 <li>DHT22 on its 3-pin board</li>
@@ -319,7 +319,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <p class="ctext"><b>No resistors needed.</b> The DHT22 board has its own.</p>
 </div>
 </div>
-<aside>If you’re building both, keep the GIGA for your own plant and put the ESP32 in the gift. Check which USB socket your ESP32 has as soon as it arrives, so you have the right cable ready.</aside>
+<aside>Check which USB socket your ESP32 has as soon as it arrives, so you have the right cable ready.</aside>
 </section>
 <section id="safety" class="dark">
 <div class="prog"></div><div class="progbar" style="width:250px"></div>
@@ -601,7 +601,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 </ol></div>
 <div class="card"><h3>Upload</h3>
 <ol class="steps" style="font-size:22px">
-<li>In a terminal in the <span class="tt">app</span> folder: <span class="tt">bash upload-sketch.sh --esp32</span></li>
+<li>In a terminal in the <span class="tt">app</span> folder: <span class="tt">bash upload-sketch.sh</span></li>
 <li>It compiles, uploads, shows the board’s messages, then opens the app already connected. The first run installs the tools (a few minutes) and asks for your Wi-Fi.</li>
 <li>Test on USB as long as you like: run it again after each change. <span class="tt">--no-upload</span> just reconnects.</li>
 <li>Your calibration and history stay in the app between uploads.</li>
@@ -675,7 +675,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <p class="ctext"><b>Step 17:</b> calibrate the soil sensor (four readings) and check the pump rate. <b>Step 18:</b> record and download your data.</p></div>
 </div>
 <p class="note mt"><b>Then the Home tab:</b> type the planter’s inside diameter and soil depth (cm) for its volume, then click <b>Use it</b> on your kind of plant for how much and how often, and <b>Save plan</b>. Watering is <b>Off</b> until you do. Score the plant 1–5 every 2 days to 2 weeks, or whenever a change is clear: the <b>Model</b> tab learns what keeps it healthy. Home’s <b>Status</b> box lists anything that needs you.</p>
-<aside>The ESP32’s readings are scaled to the same 0–1023 range as the GIGA’s, but every sensor and board differs a little, so always calibrate with the board that will do the watering. Watering on a schedule needs the plant waterer program esp32-1.5: the app offers the update on the Setup tab.</aside>
+<aside>Every sensor and board differs a little, so always calibrate with the board that will do the watering. If the app offers a newer plant waterer program (Setup tab), install it first: it goes over Wi-Fi.</aside>
 </section>
 <section id="calibrate">
 <div class="prog"></div><div class="progbar" style="width:1414px"></div>
@@ -724,7 +724,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <div class="why grow"><h3>Why score the plant</h3><p class="ctext">The readings say what the soil and air did; only you can say how the plant looks. With 5 or more scores, the <b>Model</b> tab learns which watering, temperature and humidity go with a healthy plant, and suggests what to try.</p></div>
 <div class="why grow"><h3>What’s in the CSV</h3><p class="ctext">One table, oldest first: <b>Date, Time</b>, Record (reading, pump run, hand watering, plant score), soil sensor, moisture %, °C, humidity %, state, mL, pump time, source, score and note. Excel, Numbers, LibreOffice and Google Sheets open it.</p></div>
 </div>
-<aside>Readings are kept for 90 days (1 Setup → Data); scores, waterings, calibrations and settings are kept for good. Download a CSV every month or two if you want a longer record of the readings. The plant waterer waters on its own whether or not the app is running; the app is what records.</aside>
+<aside>Readings are kept for 90 days (1 Setup → Data); scores, waterings, calibrations and settings are kept for good. Download a CSV every month or two if you want a longer record of the readings. Once you save a plan, the plant waterer waters on its own whether or not the app is running; the app is what records.</aside>
 </section>
 <section id="gift" class="alt">
 <div class="prog"></div><div class="progbar" style="width:1581px"></div>
@@ -733,7 +733,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <div class="cols2" style="gap:56px;margin-top:24px">
 <div class="card"><h3>Before you wrap it</h3>
 <ol class="steps" style="font-size:23px">
-<li>Send the gift build: <span class="tt">bash upload-sketch.sh --esp32 --wifi --gift</span>. It leaves your Wi-Fi out of the code and wipes the Wi-Fi saved on the board.</li>
+<li>Send the gift build: <span class="tt">bash upload-sketch.sh --wifi --gift</span>. It leaves your Wi-Fi out of the code and wipes the Wi-Fi saved on the board.</li>
 <li>Without <span class="tt">--wifi</span> it goes over USB (Step 13’s setup); keep the app running so it can wipe the saved Wi-Fi.</li>
 <li>Print <span class="tt">docs/quick-start.html</span> (one page) and put it in the box.</li>
 <li>Tag the red VIN wire: <b>never USB with the 12 V adapter in. For USB: adapter out, move me to 3e</b>.</li>
@@ -746,7 +746,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <li>The app walks them through the rest: Wi-Fi, calibration and a watering plan. (No computer? Wi-Fi also works from a phone: join <b>Plant-Waterer-Setup</b>.)</li>
 </ol></div>
 </div>
-<p class="note mt">It waters on its own even if they never connect it to Wi-Fi: the default DRY number is used until someone calibrates.</p>
+<p class="note mt">Watering starts <b>off</b>: nothing is pumped until they save a watering plan in the app. The plan is kept on the board, so after that it waters on its own, app or no app.</p>
 <aside>Calibrate with their pot and soil if you can before giving it, so the dry and wet baselines are already right. If you calibrated at home, the numbers carry over: they are saved on the board.</aside>
 </section>
 <section id="fixes">

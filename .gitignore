@@ -1,5 +1,4 @@
 # Wi-Fi password and key: never commit
-sketches/plant_watering_wifi/arduino_secrets.h
 app/.venv/
 __pycache__/
 *.pyc

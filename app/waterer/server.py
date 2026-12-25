@@ -2,9 +2,7 @@
 
 import asyncio
 import contextlib
-import csv
 import hashlib
-import io
 import os
 import signal
 import time
@@ -15,7 +13,9 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTex
 from fastapi.staticfiles import StaticFiles
 
 from . import export as X
+from . import health as H
 from . import model as M
+from . import plugins as PL
 from . import updater as U
 from .device import DeviceError
 from .service import caps
@@ -28,8 +28,10 @@ def create_app(service):
     @contextlib.asynccontextmanager
     async def lifespan(app):
         service.task = asyncio.create_task(service.run_forever())
+        service.auto_task = asyncio.create_task(service.auto_update_forever())
         yield
         service.task.cancel()
+        service.auto_task.cancel()
         if service.auto_wifi is not None:      # closed mid-setup: put this computer back on its own Wi-Fi
             with contextlib.suppress(Exception):
                 await service.setup_leave()
@@ -80,7 +82,7 @@ def create_app(service):
             "setup_fail": service.setup_fail, "firmware": service.firmware_state(),
             "auto_wifi": {"available": bool(service.wifi_backend), "active": service.auto_wifi is not None,
                           "home": (service.auto_wifi or {}).get("home")},
-            "board": (service.status or {}).get("board", "giga") if service.connected and not service.sim else None,
+            "board": (service.status or {}).get("board", "esp32") if service.connected and not service.sim else None,
             "caps": caps(service.status) if service.connected else None,
             "wifi_note": service.wifi_note, "wifi_changing": service.wifi_change is not None,
             "plan": s["plan"], "plant": s["plant"], "flow": service.flow(), "flow_run": service.flow_run,
@@ -90,7 +92,7 @@ def create_app(service):
             "last_watering": ws[-1] if ws else None,
             "last_ok_s": (time.time() - service.last_ok) if service.last_ok else None,
             "fail_s": (time.time() - service.fail_since) if service.fail_since else None,
-            "alerts": service.db.alerts(),
+            "alerts": service.db.alerts(), "app_version": U.current_version(),
         }
 
     @app.get("/api/history")
@@ -181,7 +183,6 @@ def create_app(service):
     async def plant(body: dict = Body(...)):
         s = service.save_settings({"plant": dict(body)})
         service.health_cache = None
-        from . import health as H
         return {"plant": s["plant"], "defaults": H.default_plan(s["plant"]["soil_l"]), "types": H.plant_type_plans(s["plant"]["soil_l"])}
 
     @app.post("/api/plan")
@@ -307,7 +308,8 @@ def create_app(service):
         if fresh or r is None or time.time() - r["checked"] > 6 * 3600 or r["current"] != U.current_version():
             r = await asyncio.to_thread(U.check)
             app_check["r"] = r
-        return r
+        return {**r, "auto_update": service.settings["auto_update"], "auto_last": service.db.get_setting("auto_update_last", None),
+                "sim": service.sim}
 
     @app.post("/api/app/update")
     async def app_update():
@@ -326,6 +328,47 @@ def create_app(service):
             service.db.con.commit()
         asyncio.get_running_loop().call_later(0.8, U.restart)
         return {"ok": True}
+
+    # ------------------------------------------------------------------ the model plugin
+    def plugin_changed(res):
+        service.health_cache = None
+        return res
+
+    @app.get("/api/model/plugin")
+    async def model_plugin():
+        return await asyncio.to_thread(PL.info)
+
+    @app.post("/api/model/plugin/check")
+    async def model_plugin_check():
+        """The newest model on GitHub (read, not run)."""
+        return await asyncio.to_thread(PL.check_cloud)
+
+    @app.post("/api/model/plugin/update")
+    async def model_plugin_update():
+        """Download the newest model, check and test it, then use it. The one before is kept for Go back."""
+        return plugin_changed(await asyncio.to_thread(PL.update_from_cloud))
+
+    @app.post("/api/model/plugin/install")
+    async def model_plugin_install(body: dict = Body(...)):
+        """A model file someone sent you: checked and tested before it's used."""
+        text = body.get("source")
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError("Choose a model file (.py) first.")
+        return plugin_changed(await asyncio.to_thread(PL.install, text, "from a file"))
+
+    @app.post("/api/model/plugin/back")
+    async def model_plugin_back():
+        return plugin_changed(await asyncio.to_thread(PL.go_back))
+
+    @app.get("/api/model/plugin/file")
+    async def model_plugin_file():
+        name, text = await asyncio.to_thread(PL.source)
+        return PlainTextResponse(text, media_type="text/x-python; charset=utf-8",
+                                 headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+    @app.get("/api/model/plugin/propose")
+    async def model_plugin_propose():
+        return await asyncio.to_thread(PL.proposal)
 
     @app.post("/api/firmware/update")
     async def firmware_update():

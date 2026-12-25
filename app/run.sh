@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start the Plant Waterer dashboard (Linux or macOS). Works with the ESP32 or the GIGA version.
+# Start the Plant Waterer dashboard (Linux or macOS) for the ESP32 plant waterer.
 #   ./run.sh                     start it (finds the plant waterer on your Wi-Fi by itself)
 #   ./run.sh --sim               try it with a simulated plant waterer, no hardware needed
 #   ./run.sh --install-shortcut  add a "Plant Waterer" icon to the Desktop (and the app menu on Linux)
@@ -29,7 +29,6 @@ Icon=$HERE/waterer/static/icon.svg
 Terminal=true
 Categories=Utility;"
     mkdir -p "$HOME/.local/share/applications"
-    rm -f "$HOME/.local/share/applications/giga-waterer.desktop" "$HOME/Desktop/giga-waterer.desktop"
     printf '%s\n' "$entry" > "$HOME/.local/share/applications/plant-waterer.desktop"
     if [ -d "$HOME/Desktop" ]; then
       printf '%s\n' "$entry" > "$HOME/Desktop/plant-waterer.desktop"

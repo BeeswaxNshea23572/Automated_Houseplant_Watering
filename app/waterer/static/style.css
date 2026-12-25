@@ -348,3 +348,5 @@ ul.todo li::before { content: ""; position: absolute; left: 7px; top: 9px; width
 .calwarn { background: var(--peach, #FDEBDD); border: 1px solid #E8A87C; border-radius: 10px; padding: 10px 14px; margin-top: 8px; color: var(--ink); }
 .calwarn b + .do { margin-top: 4px; }
 .tabs button.dot::after { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #E07B39; margin-left: 6px; vertical-align: middle; }
+a.button { display: inline-block; text-decoration: none; padding: 8px 14px; border-radius: 10px; border: 1.5px solid var(--teal, #0E7C7B); color: var(--teal, #0E7C7B); font: inherit; cursor: pointer; }
+a.button:hover { background: rgba(14, 124, 123, 0.08); }
