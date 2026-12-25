@@ -26,35 +26,42 @@
     <p id="setupStatus" class="hint"></p>
 
     <div id="setupForm" class="setupform" hidden>
-      <p><b id="setupFound">Found your plant waterer, waiting for Wi-Fi.</b> Pick the Wi-Fi it should use (your home
-        network) and type its password.</p>
+      <p><b id="setupFound">Found your plant waterer, waiting for Wi-Fi.</b> Pick the Wi-Fi your home already uses
+        and type <b>its</b> password: the one this computer uses, not a new one.</p>
       <div class="grid2">
-        <label>Wi-Fi network <select id="wNet"></select></label>
+        <label>Your home Wi-Fi <select id="wNet"></select></label>
         <label id="wOtherL" hidden>Network name <input id="wOther" type="text" maxlength="32" autocomplete="off"></label>
-        <label>Wi-Fi password <input id="wPass" type="password" maxlength="63" autocomplete="off"></label>
+        <label>Its password <input id="wPass" type="password" maxlength="63" autocomplete="off"></label>
       </div>
       <label class="check"><input id="wShow" type="checkbox"> Show password</label>
-      <div class="row"><button id="wSend">Connect the plant waterer</button><span id="wMsg" class="msg"></span></div>
-      <p class="hint">Use the 2.4 GHz network: if your router shows two names, pick the one <i>not</i> ending in 5G.</p>
+      <div class="row"><button id="wSend">Connect the plant waterer</button>
+        <button id="wCancel" class="ghost" hidden>Cancel</button><span id="wMsg" class="msg"></span></div>
+      <p class="hint">The list shows the networks the plant waterer can use (2.4 GHz). If your router has two names,
+        pick the one ending in 2G, not 5G: this computer can stay on the 5G one.</p>
     </div>
 
     <div id="setupSent" class="setupform" hidden>
-      <p><b>Wi-Fi saved.</b> The plant waterer is joining <b id="sentSsid"></b>. Now put this computer back on
-        <b id="sentSsid2"></b> (Wi-Fi menu). This page finds the plant waterer by itself within a minute.</p>
+      <p id="sentManual"><b>Wi-Fi saved.</b> The plant waterer is joining <b id="sentSsid"></b>. Now put this computer
+        back on your home Wi-Fi (Wi-Fi menu). This page finds the plant waterer by itself within a minute.</p>
+      <p id="sentAuto" hidden><b>Wi-Fi saved.</b> The plant waterer is joining <b id="sentSsid2"></b>, and this computer
+        is back on your Wi-Fi. It shows up here within a minute, and its blue light stops blinking.</p>
     </div>
 
     <ol id="setupSteps" class="steps">
       <li><b>Plug in the plant waterer's power adapter.</b> If it already knows this Wi-Fi, it shows up here by itself
         in about a minute: nothing else to do.</li>
-      <li>If it's new, its <b>blue light blinks slowly</b>: it's waiting for Wi-Fi. On <b>this computer</b>, open the
-        Wi-Fi menu and join <b>Plant-Waterer-Setup</b> (password <code>plantsetup</code>). This page then lets you
-        pick your home Wi-Fi.
-        <span class="hint">Or use a phone: join the same network and the setup page opens by itself
-        (or go to 192.168.4.1 on an ESP32, 192.168.3.1 on a GIGA).</span></li>
-      <li>Put this computer back on your home Wi-Fi. The app finds the plant waterer by itself; its blue light
-        stops blinking once it's connected.</li>
+      <li>If it's new, or your Wi-Fi changed, its <b>blue light blinks slowly</b>: it's waiting for Wi-Fi.
+        <span class="autoOnly">Click <b>Set up its Wi-Fi</b>. This computer joins the plant waterer's own Wi-Fi for
+        a minute (its internet pauses), you pick your home Wi-Fi, and it switches back by itself.</span>
+        <span class="manualOnly">On <b>this computer</b>, open the Wi-Fi menu and join <b>Plant-Waterer-Setup</b>
+        (password <code>plantsetup</code>). This page then lets you pick your home Wi-Fi.</span>
+        <span class="hint">Or use a phone: join <b>Plant-Waterer-Setup</b> (password <code>plantsetup</code>) and the
+        setup page opens by itself (or go to 192.168.4.1 on an ESP32, 192.168.3.1 on a GIGA).</span></li>
+      <li class="manualOnly">Put this computer back on your home Wi-Fi. The app finds the plant waterer by itself; its
+        blue light stops blinking once it's connected.</li>
     </ol>
-    <div class="row"><button id="setupFind" class="ghost">Look for it now</button><span id="setupMsg" class="msg"></span></div>
+    <div class="row"><button id="setupAuto" class="autoOnly">Set up its Wi-Fi</button>
+      <button id="setupFind" class="ghost">Look for it now</button><span id="setupMsg" class="msg"></span></div>
   </section>
 
   <section class="hero">
@@ -246,9 +253,11 @@
       <p class="hint" id="sWifiNow"></p>
       <button type="button" id="wifiForget" class="ghost">Move the board to a different Wi-Fi (or prepare it as a gift)</button>
       <p class="hint">This wipes the Wi-Fi saved on the board. It restarts with the blue light blinking, ready for the
-        setup steps at the top of this page (join <b>Plant-Waterer-Setup</b> on this computer or a phone). Watering keeps working meanwhile.</p>
+        setup box at the top of this page (<b>Set up its Wi-Fi</b>, or join <b>Plant-Waterer-Setup</b> on a phone). Watering keeps working meanwhile.</p>
     </fieldset>
     <fieldset><legend>Soil sensor calibration</legend>
+      <p class="hint">Only the soil sensor needs calibrating. The <b>DHT22</b> (temperature and humidity) is calibrated
+        at the factory, to about ±0.5 °C and ±2–5 % humidity, so there's nothing to set for it.</p>
       <div class="grid3">
         <label>In air <input id="sAir" type="number"></label>
         <label>In water <input id="sWater" type="number"></label>

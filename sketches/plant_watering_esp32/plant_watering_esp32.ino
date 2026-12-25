@@ -50,7 +50,7 @@
 #define API_KEY "plants"
 #endif
 
-const char* FW = "giga-waterer/esp32-1.2";   // "giga-waterer" lets the app recognise it
+const char* FW = "giga-waterer/esp32-1.3";   // "giga-waterer" lets the app recognise it
 const char* HOSTNAME = "plantwaterer";        // http://plantwaterer.local
 const uint16_t OTA_PORT = 3232;               // Wi-Fi uploads (ArduinoOTA)
 
@@ -61,10 +61,11 @@ const int IN2     = 26;
 const int DHT_PIN = 4;
 const int LED     = 2;    // the board's blue LED
 
-// ---- Settings (the app overwrites these when it connects) ----
-// Soil readings are scaled to 0-1023 like the GIGA's, so the app's numbers fit both boards.
+// ---- Settings (the app sends these; the board saves them, so they survive a power cut) ----
+// Soil readings are scaled to 0-1023 like the GIGA's. The capacitive sensor on 3.3 V reads about 640 in air
+// and 0 in water here, so the default DRY is 385 (40 % moisture), not the GIGA's 640.
 struct Config {
-  int           dry      = 640;      // readings above this = dry
+  int           dry      = 385;      // readings above this = dry
   unsigned long holdMs   = 0;        // how long soil must stay dry before watering
   unsigned long pumpMs   = 30000;    // one watering
   unsigned long soakMs   = 300000;   // wait after watering before checking again
@@ -502,7 +503,21 @@ String eventsJson(unsigned long since) {
 long clampL(long v, long lo, long hi) { return v < lo ? lo : (v > hi ? hi : v); }
 String arg(const char* key) { return server.arg(key); }   // WebServer already decodes %xx and +
 
+void loadConfig() {                        // the settings the app sent last, if any
+  prefs.begin("waterer", true);
+  if (prefs.getBytesLength("cfg") == sizeof(cfg)) prefs.getBytes("cfg", &cfg, sizeof(cfg));
+  prefs.end();
+}
+
+void saveConfig() {
+  prefs.begin("waterer", false);
+  prefs.putBytes("cfg", &cfg, sizeof(cfg));
+  prefs.end();
+}
+
 void applyConfig() {
+  Config before;
+  memcpy(&before, &cfg, sizeof(cfg));
   String v;
   if ((v = arg("dry")) != "")       cfg.dry = clampL(v.toInt(), 100, 1023);
   if ((v = arg("hold_ms")) != "")   cfg.holdMs = clampL(v.toInt(), 0, 7L * 24 * 3600000);
@@ -515,6 +530,7 @@ void applyConfig() {
     cfg.autoOn = v == "1";
     if (!cfg.autoOn && pumping && pumpSrc == 'A') stopPump();
   }
+  if (memcmp(&before, &cfg, sizeof(cfg)) != 0) saveConfig();   // only when something changed (saves flash wear)
 }
 
 void sendJson(int code, const String& body) { server.send(code, "application/json", body); }
@@ -608,6 +624,7 @@ void setup() {
   dht.begin();
   soilAvg = readSoil();
   loadWifiDetails();
+  loadConfig();
   if (netSsid.length()) startWifi(); else startSetupMode();
   server.onNotFound(handleRequest);         // every path goes through handleRequest()
   server.begin();                           // after Wi-Fi is on: starting it before can crash the ESP32

@@ -531,16 +531,16 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 </section>
 <section id="wifi">
 <div class="prog"></div><div class="progbar" style="width:1387px"></div>
-<p class="eyebrow">Step 15 of 18 · Software · Wi-Fi from a phone</p>
-<h2>Connect it to Wi-Fi from a phone or the app</h2>
+<p class="eyebrow">Step 15 of 18 · Software · Wi-Fi from the app</p>
+<h2>Connect it to your Wi-Fi from the app</h2>
 <div class="row" style="gap:56px;margin-top:24px;align-items:flex-start">
 <div class="grow stack">
 <ol class="steps">
-<li>On 12 V from Step 14, the blue LED <b>blinks slowly</b>: it’s offering its own Wi-Fi. <b>LED off?</b> It already joined the Wi-Fi you gave the script: skip to Step 16.</li>
-<li>On a phone <b>or the laptop</b>, join the Wi-Fi <b>Plant-Waterer-Setup</b>, password <b>plantsetup</b>.</li>
-<li>Phone: the setup page opens by itself (or go to <b>192.168.4.1</b>). Laptop: the Plant Waterer app shows the same form.</li>
-<li>Pick the home network: the <b>2.4 GHz</b> one, not the name ending in 5G. Type its password and press <b>Save and connect</b>.</li>
-<li>The LED goes off. Put the phone or laptop back on its normal Wi-Fi.</li>
+<li>The blue LED <b>blinks slowly</b>: it’s waiting for Wi-Fi. <b>LED off?</b> It already knows your Wi-Fi: skip to Step 16.</li>
+<li>Open the app (<span class="tt">bash run.sh</span> in the <span class="tt">app</span> folder) and click <b>Set up its Wi-Fi</b>. The laptop joins the board’s own Wi-Fi for a minute; its internet pauses.</li>
+<li>Pick your home Wi-Fi, the one ending in <b>2G</b>, not 5G. Type the password your laptop already uses for it, not a new one.</li>
+<li>Click <b>Connect the plant waterer</b>. The laptop switches back by itself; within a minute the app shows readings and the LED goes off.</li>
+<li>No laptop? On a phone, join <b>Plant-Waterer-Setup</b> (password <b>plantsetup</b>), turn off mobile data and open <b>192.168.4.1</b>.</li>
 </ol>
 <p class="note"><b>Why a setup network:</b> the board has no screen or keyboard, so it makes its own Wi-Fi for you to type your password into. Then it joins yours as <b>plantwaterer.local</b>. Watering works the whole time, even before Wi-Fi is set up.</p>
 </div>
@@ -552,7 +552,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <tr><td>Fast flash</td><td>Watered 3 times, soil still dry: refill the bag, then <b>Clear stop</b> in the app</td></tr>
 <tr><td>Off</td><td>Connected and watering normally</td></tr>
 </table></div>
-<p class="small soft">If it can’t join for about a minute (wrong password, new router), it goes back to setup mode by itself.</p>
+<p class="small soft">If it can’t join for about a minute (wrong password, new router), it goes back to setup mode by itself, and the app tells you to try again.</p>
 </div>
 </div>
 <aside>The ESP32 only does 2.4 GHz Wi-Fi. Most routers broadcast both bands; if they share one name, it will just work. The Wi-Fi details are saved on the board and survive power cuts and new uploads.</aside>
@@ -565,7 +565,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <div class="card rise" style="--i:0"><h3>1 · Open the app</h3>
 <p class="ctext">Start the app (Step 12): <span class="tt">./run.sh</span> in the <span class="tt">app</span> folder, or <b>Plant Waterer.command</b> on a Mac. It finds <b>plantwaterer.local</b> by itself; if not, press <b>Look for it now</b> on the Connect card.</p></div>
 <div class="card rise" style="--i:1"><h3>2 · Sensor test</h3>
-<p class="ctext">Press <b>Start test</b>. Note the soil reading with the sensor <b>in air</b>, then <b>in a glass of water</b> (probe end in, the top where the cable comes out kept dry). Type both into Settings → In air / In water. Check temperature and humidity look sensible.</p></div>
+<p class="ctext">Press <b>Start test</b>. Note the soil reading with the sensor <b>in air</b>, then <b>in a glass of water</b> (probe end in, the top where the cable comes out kept dry). Expect about <b>640</b> and <b>0</b> (the app starts with these); type yours into Settings → In air / In water. A 0 in water is normal. The DHT22 is factory-calibrated: just check it looks sensible.</p></div>
 <div class="card rise" style="--i:2"><h3>3 · Pump</h3>
 <p class="ctext">Put the tube in a cup. Press and hold <b>Hold to pump</b>: water should flow while you hold and stop when you let go. Runs backwards? Swap the pump wires (Step 8).</p></div>
 </div>

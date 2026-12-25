@@ -422,10 +422,13 @@ function renderSetup(j) {
   const show = !j.sim && !j.connected;
   $("setupCard").hidden = !show;
   if (!show) return;
-  const ap = j.setup_ap, sent = j.wifi_sent;
+  const ap = j.setup_ap, sent = j.wifi_sent, aw = j.auto_wifi || {};
+  $("setupCard").classList.toggle("auto", !!aw.available);
   $("setupForm").hidden = !ap;
   $("setupSent").hidden = !(sent && !ap);
   $("setupSteps").hidden = !!(ap || sent);
+  $("setupAuto").hidden = !!(ap || sent);
+  $("wCancel").hidden = !aw.active;
   if (ap) {
     $("setupFound").textContent = `Found your plant waterer (${ap.board === "giga" ? "GIGA" : "ESP32"}), waiting for Wi-Fi.`;
     const sel = $("wNet"), keep = sel.value;
@@ -437,14 +440,22 @@ function renderSetup(j) {
       for (const n of ap.networks) sel.add(new Option(`${n.ssid} (${sig(n.rssi)})${/5g/i.test(n.ssid) ? " – 5 GHz, won't work" : ""}`, n.ssid));
       sel.add(new Option("Other (type its name)…", ""));
       sel.dataset.list = want;
+      // this computer's own network, minus any 2G/5G ending: "Home_5G" here picks "Home_2G" or "Home" there
+      const base = (n) => (n || "").toLowerCase().replace(/[\s_-]*(2\.4|2|5)\s*g(hz)?$/, "").trim();
+      const mine = aw.home && ap.networks.find((n) => base(n.ssid) === base(aw.home) && !/5g/i.test(n.ssid));
       if (names.includes(keep)) sel.value = keep;
+      else if (mine) sel.value = mine.ssid;
       else { const best = ap.networks.find((n) => !/5g/i.test(n.ssid)); sel.value = best ? best.ssid : ""; }
       $("wOtherL").hidden = sel.value !== "";
     }
-    $("setupStatus").textContent = "This computer is on the plant waterer's setup network.";
+    $("setupStatus").textContent = "This computer is on the plant waterer's setup Wi-Fi for now.";
   } else if (sent) {
     $("sentSsid").textContent = $("sentSsid2").textContent = sent.ssid;
-    $("setupStatus").textContent = j.error || "Looking for the plant waterer…";
+    $("sentAuto").hidden = !sent.auto;
+    $("sentManual").hidden = !!sent.auto;
+    $("setupStatus").textContent = "Looking for the plant waterer…";
+  } else if (j.setup_fail) {
+    $("setupStatus").textContent = j.setup_fail;
   } else {
     $("setupStatus").textContent = j.configured
       ? `Can't reach the plant waterer at ${j.host} right now${j.finding ? "; looking for it on your network…" : "."} ` +
@@ -456,13 +467,28 @@ function renderSetup(j) {
 async function sendWifi() {
   const ssid = $("wNet").value || $("wOther").value.trim();
   if (!ssid) return msg($("wMsg"), "Choose your Wi-Fi network, or type its name.", true);
-  msg($("wMsg"), "Sending…");
+  const auto = !$("wCancel").hidden;
+  msg($("wMsg"), auto ? "Sending, then putting this computer back on its Wi-Fi (up to 30 s)…" : "Sending…");
+  $("wSend").disabled = true;
   try {
     await api("/api/device_wifi", { ssid, password: $("wPass").value });
     $("wPass").value = "";
     msg($("wMsg"), "");
     refreshLive();
   } catch (e) { msg($("wMsg"), e.message, true); }
+  finally { $("wSend").disabled = false; }
+}
+async function setupAuto() {
+  msg($("setupMsg"), "Joining the plant waterer's Wi-Fi (up to 30 s; this computer's internet pauses meanwhile)…");
+  $("setupAuto").disabled = true;
+  try { await api("/api/setup/start", {}); msg($("setupMsg"), ""); refreshLive(); }
+  catch (e) { msg($("setupMsg"), e.message, true); }
+  finally { $("setupAuto").disabled = false; }
+}
+async function setupCancel() {
+  msg($("wMsg"), "Putting this computer back on its Wi-Fi…");
+  try { await api("/api/setup/leave", {}); msg($("wMsg"), ""); refreshLive(); }
+  catch (e) { msg($("wMsg"), e.message, true); }
 }
 async function setupFind() {
   msg($("setupMsg"), "Looking (up to 15 s)…");
@@ -472,7 +498,7 @@ async function setupFind() {
     if (j.setup) msg($("setupMsg"), "Found it in setup mode: pick your Wi-Fi above.");
     else if (good) { msg($("setupMsg"), `Found it at ${good.host}. Connecting…`); }
     else if (j.found.length) msg($("setupMsg"), `Found a plant waterer at ${j.found[0].host}, but its key is different. Open Settings and type the App key you chose.`, true);
-    else msg($("setupMsg"), `Not found on ${j.ip || "this network"} yet. If its blue light blinks slowly, join Plant-Waterer-Setup on this computer (step 2).`, true);
+    else msg($("setupMsg"), `Not found on ${j.ip || "this network"} yet. If its blue light blinks slowly, it's waiting for Wi-Fi: see step 2.`, true);
     refreshAll();
   } catch (e) { msg($("setupMsg"), e.message, true); }
 }
@@ -527,16 +553,17 @@ function checkSensors(st, c) {
   const raw = st.soil_raw;
   stSoil.push(raw); if (stSoil.length > 10) stSoil.shift();
   const spread = stSoil.length >= 5 ? Math.max(...stSoil) - Math.min(...stSoil) : 0;
-  if (raw == null) out.push(["bad", "Soil sensor", "No reading from A0."]);
-  else if (raw <= 5) out.push(["bad", "Soil sensor", `Reads ${raw}: the AOUT wire to A0 is loose, or the sensor has no power (VCC/GND).`]);
-  else if (raw >= 1015) out.push(["bad", "Soil sensor", `Reads ${raw} (the maximum): check the AOUT wire and that VCC is on 3.3 V.`]);
+  const esp = st.board === "esp32", soilPin = esp ? "D34" : "A0", dhtPin = esp ? "D4" : "D2";
+  if (raw == null) out.push(["bad", "Soil sensor", `No reading from ${soilPin}.`]);
+  else if (raw <= 5) out.push(["warn", "Soil sensor", `Reads ${raw}. In water that's normal${esp ? " for this sensor" : ""}. Out of water, the yellow signal wire to ${soilPin} is loose, or the sensor has no power (red on +, black on −).`]);
+  else if (raw >= 1015) out.push(["bad", "Soil sensor", `Reads ${raw} (the maximum): check the yellow signal wire to ${soilPin} and that the sensor's red wire is on 3.3 V.`]);
   else if (spread > 60) out.push(["warn", "Soil sensor", `Jumping around (${spread} counts over 10 s): check the GND wire and the joint in the long cable.`]);
   else if (raw >= c.air - 25) out.push(["warn", "Soil sensor", `Reads ${raw}, close to "in air" (${c.air}): it's in air or bone-dry soil.`]);
   else if (raw <= c.water + 25) out.push(["ok", "Soil sensor", `Reads ${raw}, close to "in water" (${c.water}): soaking wet or in water.`]);
   else out.push(["ok", "Soil sensor", `Working: ${raw} (${fmt(soilPct(raw, c))} % moisture).`]);
-  if (st.temp == null || st.hum == null) out.push(["bad", "DHT22", "Not answering: check its DATA wire on D2 and its + and − wires."]);
+  if (st.temp == null || st.hum == null) out.push(["bad", "DHT22", `Not answering: check its middle (out) wire on ${dhtPin} and its + and − wires.`]);
   else if (st.temp < -10 || st.temp > 60 || st.hum <= 0 || st.hum > 100) out.push(["warn", "DHT22", `Odd values (${st.temp} °C, ${st.hum} %): check the wiring.`]);
-  else out.push(["ok", "DHT22", `Working: ${fmt(st.temp, 1)} °C, ${fmt(st.hum, 0)} % humidity.`]);
+  else out.push(["ok", "DHT22", `Working: ${fmt(st.temp, 1)} °C, ${fmt(st.hum, 0)} % humidity. Calibrated at the factory: nothing to set.`]);
   const r = st.rssi;
   if (r == null) out.push(["warn", "Wi-Fi", "No signal reading."]);
   else out.push([r > -70 ? "ok" : "warn", "Wi-Fi", `${r > -60 ? "Strong" : r > -70 ? "Good" : r > -80 ? "Weak: move it closer to the router" : "Poor: move it closer to the router"} (${r} dBm)${st.wifi ? ` on ${st.wifi}` : ""}.`]);
@@ -610,6 +637,8 @@ function wire() {
   $("scan").onclick = scanNet;
   $("setupFind").onclick = setupFind;
   $("wSend").onclick = sendWifi;
+  $("setupAuto").onclick = setupAuto;
+  $("wCancel").onclick = setupCancel;
   $("wNet").onchange = () => { $("wOtherL").hidden = $("wNet").value !== ""; };
   $("wShow").onchange = () => { $("wPass").type = $("wShow").checked ? "text" : "password"; };
   $("recDry").onclick = () => record("dry_soil");
@@ -627,7 +656,7 @@ function wire() {
     try { await navigator.clipboard.writeText(text); $("stCopy").textContent = "Copied"; setTimeout(() => { $("stCopy").textContent = "Copy"; }, 1500); } catch (e) { /* clipboard blocked */ }
   };
   $("wifiForget").onclick = async () => {
-    if (!confirm("Wipe the Wi-Fi saved on the plant waterer?\n\nIt restarts with the blue light blinking. Then join \"Plant-Waterer-Setup\" (password plantsetup) on this computer or a phone, and pick a network.")) return;
+    if (!confirm("Wipe the Wi-Fi saved on the plant waterer?\n\nIt restarts with the blue light blinking. Then click \"Set up its Wi-Fi\" at the top of this page (or join \"Plant-Waterer-Setup\" on a phone) and pick a network.")) return;
     try { await api("/api/wifi/forget", {}); msg($("sMsg"), "Done. The plant waterer is restarting into setup mode (blue light blinks)."); }
     catch (e) { msg($("sMsg"), e.message, true); }
   };

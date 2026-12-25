@@ -17,6 +17,7 @@ import time
 
 import httpx
 
+from . import hostwifi
 from . import model as M
 from .device import DeviceError, HttpDevice
 
@@ -44,6 +45,11 @@ DEFAULTS = {
     "controller": {"dry": 640, "hold_min": 0.0, "pump_s": 30.0, "soak_min": 5.0, "speed": 255,
                    "max_temp": 35.0, "max_tries": 3, "auto": True},
 }
+
+# The ESP32 + capacitive sensor on 3.3 V reads lower than the GIGA build: about 640 in air and 0 in water.
+# These replace the GIGA numbers above the first time an ESP32 answers, unless they were changed by hand.
+GIGA_CAL, GIGA_DRY = {"air": 855, "water": 317, "wet_target": 470}, 640
+ESP32_CAL, ESP32_DRY = {"air": 640, "water": 0, "wet_target": 180}, 385
 
 LIMITS = {"dry": (100, 1023), "hold_min": (0, 7 * 24 * 60), "pump_s": (1, 120), "soak_min": (1, 360),
           "speed": (60, 255), "max_temp": (5, 60), "max_tries": (1, 10)}
@@ -102,7 +108,10 @@ class Service:
         self.finding = False
         self.found_note = None
         self.setup_ap = None       # a board in Wi-Fi setup mode that this computer can see
-        self.wifi_sent = None      # the Wi-Fi we just gave it: {"ssid", "ts"}
+        self.wifi_sent = None      # the Wi-Fi we just gave it: {"ssid", "ts", "auto"}
+        self.setup_fail = None     # why giving it the Wi-Fi didn't work, shown in the setup box
+        self.auto_wifi = None      # {"prev", "home"} while the app has put this computer on Plant-Waterer-Setup
+        self.wifi_backend = None if sim else hostwifi.backend()   # can the app switch this computer's Wi-Fi?
 
     # ------------------------------------------------------------------ settings
     @property
@@ -212,8 +221,13 @@ class Service:
         if self.fail_since and real_now - self.fail_since > 60:
             log.info("plant waterer back online")
         self.connected, self.error, self.last_ok, self.fail_since = True, None, real_now, None
-        self.setup_ap, self.wifi_sent, self.found_note = None, None, None
+        self.setup_ap, self.wifi_sent, self.found_note, self.setup_fail = None, None, None, None
+        if self.auto_wifi is not None:           # connected again: don't leave this computer on the setup Wi-Fi
+            await self.setup_leave()
         self.status = st
+        if st.get("board") == "esp32":
+            self.adopt_board_defaults("esp32")
+            s = self.settings
         up = st["uptime_ms"] / 1000
 
         # which boot of the board is this? (its event numbers restart after a reset)
@@ -265,6 +279,83 @@ class Service:
         if (latest is None or now - latest["ts"] >= s["refit_hours"] * 3600) and not self.refit_running:
             await asyncio.to_thread(self.refit)
 
+    def adopt_board_defaults(self, board):
+        """Once per board type: swap GIGA default numbers still in place for the ESP32's (never hand-set ones)."""
+        if self.db.get_setting("defaults_for", None) == board:
+            return
+        s, patch = self.settings, {}
+        for k, v in GIGA_CAL.items():
+            if s[k] == v:
+                patch[k] = ESP32_CAL[k]
+        if s["controller"]["dry"] == GIGA_DRY:
+            patch["controller"] = {"dry": ESP32_DRY}
+        if patch:
+            log.info("using the ESP32 sensor defaults: %s", patch)
+            self.save_settings(patch)
+        self.db.set_setting("defaults_for", board)
+
+    async def check_wifi_sent(self):
+        """After giving it the Wi-Fi: notice when it didn't join (wrong password), instead of waiting forever."""
+        sent = self.wifi_sent
+        if not sent or self.connected:
+            return
+        age = time.time() - sent["ts"]
+        if age > 75 and self.wifi_backend == "nm" and not sent.get("checked"):
+            sent["checked"] = True
+            if await asyncio.to_thread(hostwifi.can_see_setup):
+                self.wifi_sent = None
+                self.setup_fail = (f"The plant waterer couldn't join “{sent['ssid']}”: its blue light blinks again and "
+                                   f"it's offering its setup Wi-Fi. The password was probably wrong (or that network "
+                                   f"is 5 GHz only). Click Set up its Wi-Fi and try again.")
+        elif age > 150:
+            self.wifi_sent = None
+            self.setup_fail = (f"The plant waterer hasn't shown up on “{sent['ssid']}”. If its blue light blinks slowly "
+                               f"again, it couldn't join: the password was probably wrong. Try the setup again.")
+
+    async def setup_start(self):
+        """The 'Set up its Wi-Fi' button: put this computer on Plant-Waterer-Setup and read the board's network list."""
+        if self.sim:
+            raise ValueError("Not available in simulator mode.")
+        ap = await probe_setup()
+        if ap:                                   # already on it (joined by hand)
+            self.setup_ap, self.setup_fail = ap, None
+            return {"setup": ap}
+        if not self.wifi_backend:
+            raise ValueError("The app can't switch Wi-Fi on this computer. Open the Wi-Fi menu and join "
+                             "“Plant-Waterer-Setup” (password plantsetup): this page then shows the form.")
+        if await asyncio.to_thread(hostwifi.can_see_setup) is False:
+            raise ValueError("This computer can't see the Wi-Fi “Plant-Waterer-Setup” right now. Is the plant waterer "
+                             "plugged in, with its blue light blinking slowly? Every 10 minutes it spends a minute "
+                             "retrying its old Wi-Fi (light off): wait until it blinks, then try again.")
+        prev, home = await asyncio.to_thread(hostwifi.current)
+        self.setup_fail, self.wifi_sent = None, None
+        try:
+            await asyncio.to_thread(hostwifi.join_setup)
+        except hostwifi.WifiError as e:
+            raise ValueError(f"{e}. Is the plant waterer's blue light blinking slowly? If not, wait until it blinks, "
+                             f"then try again.") from e
+        self.auto_wifi = {"prev": prev, "home": home}
+        for _ in range(20):
+            ap = await probe_setup()
+            if ap:
+                break
+            await asyncio.sleep(1)
+        if not ap:
+            await self.setup_leave()
+            raise ValueError("This computer joined Plant-Waterer-Setup, but the plant waterer didn't answer. "
+                             "It's back on your Wi-Fi now: try again.")
+        self.setup_ap = ap
+        self.next_find = time.time() + 5
+        return {"setup": ap}
+
+    async def setup_leave(self):
+        """Put this computer back on the Wi-Fi it was on before setup_start()."""
+        a, self.auto_wifi = self.auto_wifi, None
+        self.setup_ap = None
+        if a is not None:
+            await asyncio.to_thread(hostwifi.leave_setup, a["prev"])
+        return {"ok": True}
+
     async def auto_find(self):
         """Find the board by itself: by name (plantwaterer.local), then by scanning this network. Also notices a
         board waiting in Wi-Fi setup mode when this computer has joined its Plant-Waterer-Setup network."""
@@ -274,6 +365,7 @@ class Service:
         self.finding = True
         self.next_find = time.time() + 30
         try:
+            await self.check_wifi_sent()
             self.setup_ap = await probe_setup()
             if self.setup_ap:
                 self.next_find = time.time() + 5      # watch closely while it's being set up
@@ -326,12 +418,18 @@ class Service:
                              f"Is this computer still on Plant-Waterer-Setup?") from e
         if r.status_code != 200 or "Saved" not in r.text:
             raise ValueError("The plant waterer didn't accept those details. Check the password and try again.")
-        self.setup_ap = None
-        self.wifi_sent = {"ssid": ssid, "ts": time.time()}
-        self.found_note = (f"Wi-Fi saved. Now reconnect this computer to “{ssid}”: the app finds the plant waterer "
-                           f"by itself within a minute.")
+        self.setup_ap, self.setup_fail = None, None
+        auto = self.auto_wifi is not None
+        self.wifi_sent = {"ssid": ssid, "ts": time.time(), "auto": auto}
+        if auto:                                 # the board restarts now; take this computer back to its Wi-Fi
+            await self.setup_leave()
+            self.found_note = (f"Wi-Fi saved. The plant waterer is joining “{ssid}” and this computer is back on its "
+                               f"Wi-Fi: the plant waterer shows up here within a minute.")
+        else:
+            self.found_note = (f"Wi-Fi saved. Now reconnect this computer to “{ssid}”: the app finds the plant "
+                               f"waterer by itself within a minute.")
         self.next_find = time.time() + 15
-        return {"ok": True, "ssid": ssid}
+        return {"ok": True, "ssid": ssid, "auto": auto}
 
     def calibrate(self, point):
         """Record the soil reading right now as the dry or just-watered baseline."""

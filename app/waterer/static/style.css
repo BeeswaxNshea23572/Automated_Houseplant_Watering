@@ -174,3 +174,6 @@ a { color: var(--accent); }
 .setupform { background: var(--panel); border: 1px solid var(--line, #d9e2dc); border-radius: 12px; padding: 12px 14px; margin: 8px 0; }
 .setupform select { width: 100%; }
 [hidden] { display: none !important; }
+
+/* setup box: the "Set up its Wi-Fi" button where the app can switch this computer's Wi-Fi, by-hand steps elsewhere */
+#setupCard.auto .manualOnly, #setupCard:not(.auto) .autoOnly { display: none; }

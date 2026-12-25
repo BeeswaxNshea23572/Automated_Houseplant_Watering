@@ -25,6 +25,9 @@ def create_app(service):
         service.task = asyncio.create_task(service.run_forever())
         yield
         service.task.cancel()
+        if service.auto_wifi is not None:      # closed mid-setup: put this computer back on its own Wi-Fi
+            with contextlib.suppress(Exception):
+                await service.setup_leave()
         if service.device:
             await service.device.close()
 
@@ -60,6 +63,9 @@ def create_app(service):
                       "dry_soil": s["dry_soil"], "wet_soil": s["wet_soil"], "suggest_dry": service.suggest_dry()},
             "configured": bool(s["device_host"]) or service.sim, "finding": service.finding,
             "host": s["device_host"], "setup_ap": service.setup_ap, "wifi_sent": service.wifi_sent,
+            "setup_fail": service.setup_fail,
+            "auto_wifi": {"available": bool(service.wifi_backend), "active": service.auto_wifi is not None,
+                          "home": (service.auto_wifi or {}).get("home")},
             "board": (service.status or {}).get("board", "giga") if service.connected and not service.sim else None,
             "rec": service.recommendation(), "recent": recent,
             "last_watering": ws[-1] if ws else None,
@@ -160,6 +166,16 @@ def create_app(service):
     @app.get("/api/scan")
     async def do_scan():
         return await service.find_now()
+
+    @app.post("/api/setup/start")
+    async def setup_start():
+        """Put this computer on the plant waterer's setup Wi-Fi and return the networks it can see."""
+        return await service.setup_start()
+
+    @app.post("/api/setup/leave")
+    async def setup_leave():
+        """Cancel: put this computer back on its own Wi-Fi."""
+        return await service.setup_leave()
 
     @app.post("/api/device_wifi")
     async def device_wifi(body: dict = Body(...)):

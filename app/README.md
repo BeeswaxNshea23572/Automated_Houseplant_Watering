@@ -37,10 +37,10 @@ Everyday use is just this: **plug in the plant waterer's 12 V adapter and start 
 The browser opens on the dashboard. If the board isn't connected yet, a **Connect your plant waterer** card at the top shows where things stand:
 
 - **It's already on your Wi-Fi:** nothing to do. The app finds it within a few seconds, first by name (`plantwaterer.local`, ESP32), then by scanning your network. The header pill says **ESP32 connected** (or **GIGA connected**).
-- **It's new, or on a different Wi-Fi** (its blue light blinks slowly): on **this computer**, join the Wi-Fi **Plant-Waterer-Setup** (password `plantsetup`). The card turns into a form listing the networks the plant waterer can see: pick your home Wi-Fi (the 2.4 GHz one, not the name ending in 5G), type its password, press **Connect the plant waterer**. Then put the computer back on your home Wi-Fi; the app finds the board by itself within a minute.
+- **It's new, or your Wi-Fi changed** (its blue light blinks slowly): click **Set up its Wi-Fi** on the card. The app puts this computer on the plant waterer's own Wi-Fi (**Plant-Waterer-Setup**) for a minute, so its internet pauses, and shows the networks the plant waterer can see. Pick your home Wi-Fi (the one ending in 2G, not 5G; the computer can stay on 5G), type the password this computer already uses for it, and press **Connect the plant waterer**. The app puts the computer back on its own Wi-Fi and finds the board within a minute. If the password was wrong, the board goes back to setup mode and the app says so. This works on Linux (NetworkManager) and macOS; elsewhere the card asks you to join Plant-Waterer-Setup (password `plantsetup`) in the Wi-Fi menu yourself, then shows the same form.
 - **Or from a phone:** join Plant-Waterer-Setup on the phone; the setup page opens by itself (or go to **http://192.168.4.1** on an ESP32, **http://192.168.3.1** on a GIGA).
 
-The Wi-Fi details are saved on the board and survive power cuts and new uploads. If it can't join (wrong password, new router), it goes back to setup mode by itself after about a minute. To move it to another network on purpose: **Settings → Move the board to a different Wi-Fi**.
+The Wi-Fi details are saved on the board and survive power cuts and new uploads; so do the watering settings the app sends, so it keeps watering the same way with the app closed. If it can't join (wrong password, new router), it goes back to setup mode by itself after about a minute. To move it to another network on purpose: **Settings → Move the board to a different Wi-Fi**.
 
 **macOS:** the first time, macOS may ask whether Terminal (or Python) may "find devices on your local network". Choose **Allow**, or the app can't reach the plant waterer. (Changed your mind? System Settings → Privacy & Security → Local Network.)
 
@@ -93,7 +93,8 @@ It finds the board (through the running app, then `plantwaterer.local`, then a n
 
 - Wiring: soil AOUT → **GPIO34**, DHT22 → **GPIO4**, L298N IN1 → **GPIO25**, IN2 → **GPIO26**, sensors on **3V3**/GND. Power the ESP32's **VIN from the L298N's 5V screw** (5V-enable jumper on), **never 12 V**, so the 12 V adapter alone runs everything. The ESP32 build deck (`decks/esp32-watering`) shows the wiring (Step 9) and the USB testing setup (Step 13).
 - Upload and connect: `bash app/setup-giga.sh --esp32` over USB (add `--gift` for a gift build). This installs the "esp32 by Espressif Systems" core if needed. If the upload hangs at "Connecting…", hold the BOOT button. After that first USB upload, add `--wifi` to upload over Wi-Fi instead.
-- Wi-Fi from a phone: join **Plant-Waterer-Setup** (password `plantsetup`); the setup page pops up by itself, or open **http://192.168.4.1**. Choose the 2.4 GHz network.
+- Wi-Fi: the app's **Set up its Wi-Fi** button (section 2), or from a phone: join **Plant-Waterer-Setup** (password `plantsetup`); the setup page pops up by itself, or open **http://192.168.4.1**. Choose the 2.4 GHz network.
+- Calibration: with the capacitive sensor on 3.3 V the ESP32 reads about **640 in air** and **0 in water** (0 in water is normal). The app switches to these numbers, and DRY 385, the first time it sees an ESP32, unless you've changed them. The DHT22 is calibrated at the factory: nothing to set.
 - On your Wi-Fi the board is **plantwaterer.local**; the app looks for that name first (with its own mDNS lookup, so it works on Linux without Avahi), then scans.
 - Readings are scaled to 0–1023, but re-check the in-air/in-water numbers with the Sensor test and record new baselines.
 
