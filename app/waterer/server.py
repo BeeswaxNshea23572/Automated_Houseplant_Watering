@@ -3,6 +3,7 @@
 import asyncio
 import contextlib
 import csv
+import hashlib
 import io
 import os
 import signal
@@ -10,7 +11,7 @@ import time
 
 import plotly
 from fastapi import Body, FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import model as M
@@ -46,7 +47,16 @@ def create_app(service):
 
     @app.get("/")
     async def index():
-        return FileResponse(os.path.join(HERE, "static", "index.html"))
+        """The page, with each script and style sheet's address tagged by its contents, so a browser
+        that saved an older version (before an update) always loads the new one."""
+        static = os.path.join(HERE, "static")
+        with open(os.path.join(static, "index.html"), encoding="utf-8") as f:
+            page = f.read()
+        for name in ("style.css", "app.js"):
+            with open(os.path.join(static, name), "rb") as f:
+                tag = hashlib.sha1(f.read()).hexdigest()[:10]
+            page = page.replace(f'"/static/{name}"', f'"/static/{name}?v={tag}"')
+        return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
 
     @app.get("/plotly.min.js")
     async def plotly_js():
