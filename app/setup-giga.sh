@@ -7,21 +7,26 @@
 #                                     the new owner sets Wi-Fi from their phone)
 #   add --esp32 to any of these for the ESP32 board instead of the GIGA,
 #   e.g.  bash setup-giga.sh --esp32 --gift
+#   bash setup-giga.sh --esp32 --wifi   (ESP32 only: upload over Wi-Fi, no USB cable;
+#                                         needs one USB upload of this sketch first)
 set -euo pipefail
 
 say()  { printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m%s\033[0m\n' "$*"; }
 die()  { printf '\n\033[1;31mStopped: %s\033[0m\n' "$*"; exit 1; }
 
-UPLOAD=1; GIFT=0; BOARD=giga
+UPLOAD=1; GIFT=0; BOARD=giga; OTA=0
 for a in "$@"; do
   case "$a" in
     --no-upload) UPLOAD=0 ;;
     --gift) GIFT=1 ;;
     --esp32) BOARD=esp32 ;;
-    *) die "unknown option $a (use --no-upload, --gift, --esp32)" ;;
+    --wifi) OTA=1 ;;
+    *) die "unknown option $a (use --no-upload, --gift, --esp32, --wifi)" ;;
   esac
 done
+[ "$OTA" = 1 ] && [ "$BOARD" != esp32 ] && die "Wi-Fi uploads are for the ESP32: add --esp32"
+[ "$OTA" = 1 ] && [ "$UPLOAD" = 0 ] && die "--wifi is for uploading; leave out --no-upload"
 if [ "$BOARD" = esp32 ]; then
   BNAME=ESP32
   SKETCH_NAME=plant_watering_esp32; FQBN=esp32:esp32:esp32; CORE=esp32:esp32
@@ -51,6 +56,8 @@ KEY="plants"
 REUSE=n
 if [ "$GIFT" = 1 ]; then
   REUSE=y      # gift build: no Wi-Fi details at all
+elif [ "$OTA" = 1 ] && [ ! -f "$SECRETS" ]; then
+  REUSE=y      # Wi-Fi upload with nothing baked in: the board keeps the Wi-Fi it saved
 elif [ "$UPLOAD" = 1 ] && [ -f "$SECRETS" ]; then
   SAVED="$(sed -n 's/^#define WIFI_SSID *"\(.*\)"/\1/p' "$SECRETS")"
   read -r -p "Use the saved Wi-Fi settings (network: $SAVED)? [Y/n]: " A
@@ -109,8 +116,87 @@ find_port() {
   printf '%s' "$p"
 }
 
+# ---------------------------------------------------------------- finding the board on the network
+scan_net() {
+  local me net
+  me="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}')" || true
+  [ -z "$me" ] && me="$(ipconfig getifaddr en0 2>/dev/null || true)"
+  [ -n "$me" ] || return 0
+  net="${me%.*}"
+  seq 1 254 | xargs -P 64 -I{} sh -c 'r=$(curl -s -m 2 "http://'"$net"'.{}/status?k='"$KEY"'" 2>/dev/null); case "$r" in *giga-waterer*|*"wrong key"*) echo "'"$net"'.{}";; esac' | head -1 || true
+}
+app_up()        { curl -s -o /dev/null -m 3 http://127.0.0.1:8765/api/settings 2>/dev/null; }
+app_connected() { curl -s -m 3 http://127.0.0.1:8765/api/live 2>/dev/null | grep -q '"connected":true'; }
+app_get()       { curl -s -m 3 http://127.0.0.1:8765/api/settings 2>/dev/null \
+                    | python3 -c 'import json,sys; print(json.load(sys.stdin)["settings"].get(sys.argv[1], ""))' "$1" 2>/dev/null || true; }
+is_board()      { curl -s -m 3 "http://$1/status?k=$KEY" 2>/dev/null | grep -q giga-waterer; }
+find_board() {     # the running app's address, then plantwaterer.local, then a scan
+  local h
+  if app_connected; then
+    h="$(app_get device_host)"
+    if [ -n "$h" ] && is_board "$h"; then printf '%s' "$h"; return; fi
+  fi
+  h="$(python3 -c 'import socket; print(socket.gethostbyname("plantwaterer.local"))' 2>/dev/null)" || true
+  if [ -n "$h" ] && is_board "$h"; then printf '%s' "$h"; return; fi
+  scan_net
+}
+arduino_data() {   # where arduino-cli keeps board packages
+  local d
+  d="$(arduino-cli config get directories.data 2>/dev/null)" || true
+  [ -d "$d" ] || d="$(arduino-cli config dump 2>/dev/null | awk '$1=="data:"{print $2; exit}')"
+  [ -d "$d" ] || d="$HOME/.arduino15"
+  [ -d "$d" ] || d="$HOME/Library/Arduino15"
+  printf '%s' "$d"
+}
+gift_note() {
+  SETUP_IP=192.168.3.1; [ "$BOARD" = esp32 ] && SETUP_IP=192.168.4.1
+  echo "Give the new owner docs/gift-quickstart.html (print it) and the giga-waterer folder."
+  echo "They plug in the power adapter, join the Wi-Fi \"Plant-Waterer-Setup\" (password plantsetup);"
+  echo "the setup page opens by itself on most phones, or they open http://$SETUP_IP."
+}
+
+# ---------------------------------------------------------------- upload over Wi-Fi (ESP32)
 IP=""
-if [ "$UPLOAD" = 1 ]; then
+if [ "$UPLOAD" = 1 ] && [ "$OTA" = 1 ]; then
+  if app_connected; then K2="$(app_get api_key)"; [ -n "$K2" ] && KEY="$K2"; fi   # the key the board uses now
+  say "Looking for the ESP32 on your Wi-Fi"
+  IP="$(find_board)"
+  [ -n "$IP" ] || die "the ESP32 isn't answering on this network. Is it plugged in, with its blue light off? Is the laptop on the same Wi-Fi? The first upload of this sketch has to go over USB (build deck Step 13)."
+  echo "Found it at $IP"
+  BUILD="$SKETCH"
+  if [ "$GIFT" = 1 ]; then          # build from a copy with no arduino_secrets.h
+    BUILD="$(mktemp -d)/$SKETCH_NAME"; mkdir -p "$BUILD"; cp "$SKETCH/$SKETCH_NAME.ino" "$BUILD/"
+  fi
+  OUT="$(mktemp -d)"
+  say "Compiling the Wi-Fi sketch"
+  arduino-cli compile -b "$FQBN" --output-dir "$OUT" "$BUILD" \
+    || die "the sketch didn't compile. Copy the red error lines above and send them to Claude."
+  ESPOTA="$(find "$(arduino_data)/packages/esp32/hardware/esp32" -name espota.py 2>/dev/null | sort -V | tail -1)"
+  [ -n "$ESPOTA" ] || die "can't find espota.py in the ESP32 board package. Upload once over USB (leave out --wifi)."
+  say "Uploading over Wi-Fi to $IP (the pump stops; the board restarts when it's done)"
+  python3 "$ESPOTA" -i "$IP" -p 3232 -a "$KEY" -r -f "$OUT/$SKETCH_NAME.ino.bin" \
+    || die "the Wi-Fi upload didn't go through. Check the board is on and the app sees it, and the key in Settings is right. On a Mac, allow incoming connections for Python if asked. A board still running an older sketch needs one USB upload first (build deck Step 13)."
+
+  if [ "$GIFT" = 1 ]; then
+    say "Gift build uploaded: no Wi-Fi details inside"
+    echo "Wiping the Wi-Fi saved on the ESP32..."
+    WIPED=0
+    for _ in $(seq 1 15); do
+      sleep 3
+      if curl -s -m 3 "http://$IP/wifi?forget=1&k=$KEY" 2>/dev/null | grep -q '"ok": *true'; then WIPED=1; break; fi
+    done
+    if [ "$WIPED" = 1 ]; then echo "Done: it's restarting into setup mode (blue light blinks slowly)."
+    else echo "It didn't come back on your Wi-Fi, so it had none saved: it's in setup mode now (blue light blinks slowly)."; fi
+    gift_note
+    exit 0
+  fi
+
+  say "Waiting for the ESP32 to restart and rejoin Wi-Fi"
+  sleep 5
+  for _ in $(seq 1 30); do is_board "$IP" && break; sleep 2; done
+fi
+# ---------------------------------------------------------------- upload over USB
+if [ "$UPLOAD" = 1 ] && [ "$OTA" = 0 ]; then
   say "Looking for the board on USB (close the Arduino IDE's Serial Monitor if it's open)"
   [ "$BOARD" = esp32 ] && warn "ESP32 on USB: the red VIN wire must be parked in 3e, moved with the 12 V adapter out (build deck Step 13)."
   PORT="$(find_port)"
@@ -139,11 +225,8 @@ if [ "$UPLOAD" = 1 ]; then
 
   if [ "$GIFT" = 1 ]; then
     say "Gift build uploaded: no Wi-Fi details inside"
-    SETUP_IP=192.168.3.1; [ "$BOARD" = esp32 ] && SETUP_IP=192.168.4.1
     echo "Soon the board's blue light blinks slowly: it's waiting to be set up."
-    echo "Give the new owner docs/gift-quickstart.html (print it) and the giga-waterer folder."
-    echo "They join the Wi-Fi \"Plant-Waterer-Setup\" (password plantsetup); the setup page opens"
-    echo "by itself on most phones, or they open http://$SETUP_IP."
+    gift_note
     echo
     echo "If the $BNAME had Wi-Fi saved from its setup page, wipe it first: start the app, then"
     echo "Settings -> \"Move the board to a different Wi-Fi\". (The script did this for you if the app was running.)"
@@ -179,15 +262,6 @@ if [ "$UPLOAD" = 1 ]; then
   fi
 fi
 
-# ---------------------------------------------------------------- or search the network for it
-scan_net() {
-  local me net
-  me="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}')" || true
-  [ -z "$me" ] && me="$(ipconfig getifaddr en0 2>/dev/null || true)"
-  [ -n "$me" ] || return 0
-  net="${me%.*}"
-  seq 1 254 | xargs -P 64 -I{} sh -c 'r=$(curl -s -m 2 "http://'"$net"'.{}/status?k='"$KEY"'" 2>/dev/null); case "$r" in *giga-waterer*|*"wrong key"*) echo "'"$net"'.{}";; esac' | head -1 || true
-}
 if [ -z "$IP" ]; then
   say "Searching your network for the $BNAME (up to 2 minutes)"
   for _ in 1 2 3 4; do
@@ -214,6 +288,11 @@ case "$REPLY_TXT" in
 esac
 
 # ---------------------------------------------------------------- start the app, connected
+if [ "$OTA" = 1 ] && app_up; then
+  say "Done: the new sketch is running on the ESP32 at $IP"
+  echo "The app is already open and picks the board up again by itself: http://localhost:8765"
+  exit 0
+fi
 say "Starting the dashboard"
 cd "$APP"
 pkill -f "python -m waterer" 2>/dev/null || true

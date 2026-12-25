@@ -69,11 +69,21 @@ It asks for your Wi-Fi name and password and bakes them into the upload; with `-
 
 **Manually, in the Arduino IDE:** open `sketches/plant_watering_esp32` (board **ESP32 Dev Module**, core **esp32 by Espressif Systems**) or `sketches/plant_watering_wifi` (board **Arduino Giga R1**), install the **DHT sensor library** by Adafruit, and upload. With no `arduino_secrets.h` the board starts in setup mode; to bake Wi-Fi in instead, copy `arduino_secrets.example.h` to `arduino_secrets.h` and fill it in (that file is in `.gitignore`, so it's never committed). Both boards only join **2.4 GHz** networks.
 
+### Uploading over Wi-Fi (ESP32)
+
+After one USB upload of the current sketch, new versions can go over Wi-Fi while the board runs on the 12 V adapter alone, lid closed, VIN wire where it belongs:
+
+```bash
+bash app/setup-giga.sh --esp32 --wifi
+```
+
+It finds the board (through the running app, then `plantwaterer.local`, then a network scan), compiles, sends the new version, waits for the board to restart and leaves the app running. The upload password is the app key (`plants` unless you changed it), so changing the key also protects uploads. The pump stops while it uploads; if an upload fails, the old program keeps running. If a new version can't join Wi-Fi, recover it with one USB upload. You don't see the board's serial messages this way; the app's **Sensor test** panel shows the same live readings.
+
 **Recommended:** in your router's settings, give the board a fixed address ("DHCP reservation"), so it never changes.
 
 ## Giving it as a gift
 
-1. Plug the board into your laptop and run `bash app/setup-giga.sh --esp32 --gift` (or `--gift` alone for a GIGA). It uploads a build with **no Wi-Fi details inside** (your password isn't given away) and, if the app is running, wipes any Wi-Fi saved on the board.
+1. Run `bash app/setup-giga.sh --esp32 --wifi --gift` (ESP32 over Wi-Fi), or plug the board in by USB and leave out `--wifi` (`--gift` alone for a GIGA). It uploads a build with **no Wi-Fi details inside** (your password isn't given away) and wipes any Wi-Fi saved on the board (over USB, only if the app is running).
 2. Print **`docs/gift-quickstart.html`** and put it in the box. It walks the new owner through the phone setup, starting the app, and the lights.
 3. Give them the `giga-waterer` folder (USB stick or the zip). They run `./run.sh` in `giga-waterer/app`, and optionally `./run.sh --install-shortcut` for a Desktop icon (Ubuntu and Mac).
 
@@ -82,7 +92,7 @@ It asks for your Wi-Fi name and password and bakes them into the upload; with `-
 `sketches/plant_watering_esp32` answers the app exactly like the GIGA sketch, and the app treats both the same.
 
 - Wiring: soil AOUT → **GPIO34**, DHT22 → **GPIO4**, L298N IN1 → **GPIO25**, IN2 → **GPIO26**, sensors on **3V3**/GND. Power the ESP32's **VIN from the L298N's 5V screw** (5V-enable jumper on), **never 12 V**, so the 12 V adapter alone runs everything. The ESP32 build deck (`decks/esp32-watering`) shows the wiring (Step 9) and the USB testing setup (Step 13).
-- Upload and connect: `bash app/setup-giga.sh --esp32` (add `--gift` for a gift build). This installs the "esp32 by Espressif Systems" core if needed. If the upload hangs at "Connecting…", hold the BOOT button.
+- Upload and connect: `bash app/setup-giga.sh --esp32` over USB (add `--gift` for a gift build). This installs the "esp32 by Espressif Systems" core if needed. If the upload hangs at "Connecting…", hold the BOOT button. After that first USB upload, add `--wifi` to upload over Wi-Fi instead.
 - Wi-Fi from a phone: join **Plant-Waterer-Setup** (password `plantsetup`); the setup page pops up by itself, or open **http://192.168.4.1**. Choose the 2.4 GHz network.
 - On your Wi-Fi the board is **plantwaterer.local**; the app looks for that name first (with its own mDNS lookup, so it works on Linux without Avahi), then scans.
 - Readings are scaled to 0–1023, but re-check the in-air/in-water numbers with the Sensor test and record new baselines.
@@ -129,3 +139,5 @@ After every forward run of 3 s or more, the app waits the **check time** (defaul
 | "wrong key" | The key in Settings must match `API_KEY` in `arduino_secrets.h` |
 | Find my plant waterer finds nothing | Some routers block devices from seeing each other ("AP isolation"). Turn it off or type the address |
 | No desktop pop-ups on Linux | `sudo apt install libnotify-bin` |
+| Wi-Fi upload: "No response from the ESP" | The board must be on and connected in the app, on the same network as the laptop. The board connects back to the laptop to fetch the file, so a firewall must allow it (on a Mac, allow incoming connections for Python when asked). A board still running a sketch from before Wi-Fi uploads needs one USB upload first |
+| Wi-Fi upload: "Authentication Failed" | The password is the app key: the key in Settings must match the board's |

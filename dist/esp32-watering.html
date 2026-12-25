@@ -484,27 +484,27 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 </section>
 <section id="upload">
 <div class="prog"></div><div class="progbar" style="width:1202px"></div>
-<p class="eyebrow">Step 13 of 18 · Software · testing on USB, for now</p>
-<h2>Upload and test on USB</h2>
+<p class="eyebrow">Step 13 of 18 · Software · first upload on USB</p>
+<h2>Upload over USB, once</h2>
 <div class="cols2" style="gap:56px;margin-top:24px">
-<div class="card"><h3>Set up for USB testing</h3>
+<div class="card"><h3>Set up for USB</h3>
 <ol class="steps" style="font-size:22px">
 <li>Unplug the 12 V adapter.</li>
 <li>Move the red VIN wire from <span class="tt">8e</span> to <span class="tt">3e</span>, an empty strip. The black stays on GND.</li>
 <li>Red and black in one plug? Move the plug to <span class="tt">3e</span>/<span class="tt">4e</span> and add a black jumper <span class="tt">4c</span> → <span class="tt">9c</span> once, so the black still reaches GND.</li>
 <li>Plug the ESP32 into the laptop. Then the 12 V adapter can go back in to run the pump.</li>
 </ol></div>
-<div class="card"><h3>Each test round</h3>
+<div class="card"><h3>Upload</h3>
 <ol class="steps" style="font-size:22px">
 <li>In a terminal in the <span class="tt">app</span> folder: <span class="tt">bash setup-giga.sh --esp32</span></li>
 <li>It compiles, uploads, shows the board’s messages, then opens the app already connected. The first run installs the tools (a few minutes) and asks for your Wi-Fi.</li>
-<li>Changed the code? Run it again. Just reconnect: add <span class="tt">--no-upload</span>.</li>
+<li>Test on USB as long as you like: run it again after each change. <span class="tt">--no-upload</span> just reconnects.</li>
 <li>Your calibration and history stay in the app between uploads.</li>
 </ol></div>
 </div>
-<div class="why mt"><h3>Why park VIN</h3><p class="ctext">USB powers the ESP32 now, so the L298N’s 5 V must not reach VIN too. With the black still on GND, the adapter can run the pump while USB powers the board, so you can test everything. Move the VIN wire only with the adapter out.</p></div>
+<div class="why mt"><h3>After this, new code goes over Wi-Fi</h3><p class="ctext">This upload adds Wi-Fi uploading. Once it runs on the 12 V adapter alone (Step 14), send each new version with <span class="tt">bash setup-giga.sh --esp32 --wifi</span>: no cable, no moving the VIN wire, lid closed. The pump stops while it uploads; a failed upload leaves the old program running.</p></div>
 <p class="note" style="margin-top:16px"><b>Stuck on “Connecting…”?</b> Hold the <b>BOOT</b> button until the upload starts. <b>No port shows up?</b> Try another cable: many are charge-only.</p>
-<aside>Arduino IDE instead: install esp32 by Espressif Systems and the Adafruit DHT sensor library, open sketches/plant_watering_esp32, board ESP32 Dev Module, Upload. Tools → Serial Monitor at 115200 shows its messages; close it before the script uploads.</aside>
+<aside>Why park VIN: USB powers the ESP32, so the L298N’s 5 V must not reach VIN too; with the black on GND the adapter can still run the pump. Move the VIN wire only with the adapter out. Arduino IDE instead: install esp32 by Espressif Systems and the Adafruit DHT sensor library, open sketches/plant_watering_esp32, board ESP32 Dev Module, Upload. Tools → Serial Monitor at 115200 shows its messages; close it before the script uploads.</aside>
 </section>
 <section id="firstPower">
 <div class="prog"></div><div class="progbar" style="width:1294px"></div>
@@ -527,7 +527,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <p class="note"><b>Resets when the pump starts?</b> The blue LED starts its slow blink again each time. See Step 18.</p>
 </div>
 </div>
-<aside>This is how it runs for good: the 12 V adapter alone, and the app finds it over Wi-Fi. Back to USB testing? Repeat Step 13’s setup. ESP32 dark on the adapter? The VIN wire is still in 3e.</aside>
+<aside>This is how it runs for good: the 12 V adapter alone, and the app finds it over Wi-Fi. New code from now on: bash setup-giga.sh --esp32 --wifi, no cable. ESP32 dark on the adapter? The VIN wire is still in 3e.</aside>
 </section>
 <section id="wifi">
 <div class="prog"></div><div class="progbar" style="width:1387px"></div>
@@ -583,8 +583,8 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <div class="cols2" style="gap:56px;margin-top:24px">
 <div class="card"><h3>Before you wrap it</h3>
 <ol class="steps" style="font-size:23px">
-<li>Upload with <span class="tt">bash setup-giga.sh --esp32 --gift</span>: no Wi-Fi details inside.</li>
-<li>Or, if it’s already on your Wi-Fi: app → Settings → <b>Move the board to a different Wi-Fi (or prepare it as a gift)</b>.</li>
+<li>Send the gift build: <span class="tt">bash setup-giga.sh --esp32 --wifi --gift</span>. It leaves your Wi-Fi out of the code and wipes the Wi-Fi saved on the board.</li>
+<li>Without <span class="tt">--wifi</span> it goes over USB (Step 13’s setup); keep the app running so it can wipe the saved Wi-Fi.</li>
 <li>Print <span class="tt">docs/gift-quickstart.html</span> (2 pages) and put it in the box.</li>
 <li>Tag the red VIN wire: <b>before USB, adapter out and move me to 3e</b>.</li>
 </ol></div>
@@ -612,6 +612,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <tr><td>ESP32 dark on the adapter</td><td>Red VIN wire still parked in <b>3e</b>? Adapter out, move it back to <b>8e</b>, plug in again.</td></tr>
 <tr><td>Pump doesn’t run</td><td>12 V adapter plugged in? ENA cap on? IN1 on D25, IN2 on D26? Pump wires tight in OUT1/OUT2? On USB: is the black still on GND (Step 13)?</td></tr>
 <tr><td>ESP32 restarts when the pump starts</td><td>Add a 12 V → 5 V buck converter for VIN, or check the GND wire between L298N and ESP32.</td></tr>
+<tr><td>Wi-Fi upload fails</td><td>Board connected in the app, laptop on the same Wi-Fi? Mac: allow Python’s incoming connections. Older sketch on the board: one USB upload first (Step 13).</td></tr>
 <tr><td>Setup page doesn’t open</td><td>Go to <b>192.168.4.1</b> by hand. Turn off mobile data while setting up.</td></tr>
 <tr><td>App can’t find it</td><td>Laptop on the same Wi-Fi? Settings → <b>Find my plant waterer</b>. On a Mac, allow Local Network access when asked. LED blinking slowly means it needs Wi-Fi setup again.</td></tr>
 </table>

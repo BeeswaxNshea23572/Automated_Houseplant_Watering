@@ -14,6 +14,12 @@
 // in flash, survives power cuts and re-uploads. On your Wi-Fi it is also
 // http://plantwaterer.local
 //
+// Wi-Fi uploads: once this sketch is on the board (one USB upload), new versions
+// can go over Wi-Fi while it runs on the 12 V adapter alone:
+//   bash app/setup-giga.sh --esp32 --wifi
+// The password is the app key (API_KEY, "plants" unless you changed it). The pump
+// stops while it uploads; if an upload fails, the old program keeps running.
+//
 // Wiring
 //   Soil sensor  VCC -> 3V3, GND -> GND, AOUT -> GPIO34
 //   DHT22        +   -> 3V3, -   -> GND, out  -> GPIO4
@@ -28,6 +34,7 @@
 #include <WebServer.h>
 #include <DNSServer.h>
 #include <ESPmDNS.h>
+#include <ArduinoOTA.h>
 #include <Preferences.h>
 #include <DHT.h>
 #if __has_include("arduino_secrets.h")
@@ -43,8 +50,9 @@
 #define API_KEY "plants"
 #endif
 
-const char* FW = "giga-waterer/esp32-1.1";   // "giga-waterer" lets the app recognise it
+const char* FW = "giga-waterer/esp32-1.2";   // "giga-waterer" lets the app recognise it
 const char* HOSTNAME = "plantwaterer";        // http://plantwaterer.local
+const uint16_t OTA_PORT = 3232;               // Wi-Fi uploads (ArduinoOTA)
 
 // ---- Pins ----
 const int SOIL    = 34;   // ADC1 (ADC2 pins stop working while Wi-Fi is on)
@@ -103,7 +111,7 @@ Preferences prefs;
 String netSsid, netPass, apiKey;
 const char* AP_NAME = "Plant-Waterer-Setup";
 const char* AP_PASS = "plantsetup";
-bool setupMode = false, everConnected = false, mdnsOn = false;
+bool setupMode = false, everConnected = false, mdnsOn = false, otaOn = false;
 unsigned long wifiStart = 0, lostSince = 0, setupSince = 0;
 String apOptions;          // <option>s for the setup page, from the last scan
 String apJson;             // the same networks as JSON, for the laptop app
@@ -317,6 +325,30 @@ void startSetupMode() {
   Serial.println(WiFi.softAPIP());
 }
 
+// ---------------------------------------------------------------- Wi-Fi uploads
+void startOta() {
+  ArduinoOTA.setHostname(HOSTNAME);
+  ArduinoOTA.setPort(OTA_PORT);
+  ArduinoOTA.setPassword(apiKey.c_str());   // the same key as the app
+  ArduinoOTA.setMdnsEnabled(false);         // wifiTick() advertises it with the rest
+  ArduinoOTA.onStart([]() {
+    stopPump();                             // never leave the pump running while the loop is paused
+    motorOff();
+    Serial.println("Wi-Fi upload starting (pump off)");
+  });
+  ArduinoOTA.onProgress([](unsigned int done, unsigned int total) {
+    digitalWrite(LED, (done / 16384) % 2);  // the blue LED flickers while it uploads
+  });
+  ArduinoOTA.onEnd([]() { Serial.println("Wi-Fi upload done, restarting"); });
+  ArduinoOTA.onError([](ota_error_t e) {
+    Serial.print("Wi-Fi upload failed (error ");
+    Serial.print((int)e);
+    Serial.println("); the old program keeps running");
+  });
+  ArduinoOTA.begin();
+  otaOn = true;
+}
+
 void wifiTick() {
   unsigned long now = millis();
   if (setupMode) {
@@ -334,7 +366,12 @@ void wifiTick() {
     }
     everConnected = true;
     lostSince = 0;
-    if (!mdnsOn && MDNS.begin(HOSTNAME)) { MDNS.addService("http", "tcp", 80); mdnsOn = true; }
+    if (!otaOn) startOta();
+    if (!mdnsOn && MDNS.begin(HOSTNAME)) {
+      MDNS.addService("http", "tcp", 80);
+      MDNS.enableArduino(OTA_PORT, true);  // lets the Arduino IDE list it as a network port
+      mdnsOn = true;
+    }
   } else {
     if (everConnected && !lostSince) lostSince = now;
     // never joined since power-on: wrong password or a new home -> setup after ~1 minute.
@@ -582,5 +619,6 @@ void loop() {
   controlTick();
   server.handleClient();
   wifiTick();
+  if (otaOn && !setupMode) ArduinoOTA.handle();
   ledTick();
 }
