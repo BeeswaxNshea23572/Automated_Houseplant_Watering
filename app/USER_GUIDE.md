@@ -126,7 +126,8 @@ To stop all automatic watering, choose **Off** and click **Save plan**.
 
 - **Connect:** the steps for a new plant waterer, **Reconnect**, **Check the Wi-Fi**, and, folded away, **Move it to a different Wi-Fi**, **Address and key**, and **Wipe its Wi-Fi**.
 - **Notifications:** desktop pop-ups for problems and score reminders, on or off.
-- **Run in the background:** start the app when you log in, with no window.
+- **Run in the background:** start the app when you log in, with no window, always at http://localhost:8765. If it stops or stops answering, it starts again by itself, and this box tells you when it last stopped unexpectedly and why.
+- **Desktop icon:** **Add the icon** puts **Plant Waterer** on your Desktop and in your apps. Double-click it to open the app: it opens the running copy, starts the background copy again if it had stopped, or starts the app with no window. **Remove the icon** takes it away.
 - **This app:** **Update automatically from GitHub** is on to start with: every 6 hours the app checks GitHub's main branch, and if there's a new version it updates itself and its model, waiting until nothing is pumping, then restarts. Untick it to update only when you click **Check for updates**, then **Update the app**. Your data, calibration and model stay in `~/.giga-waterer` and are never touched; a copy of the database is saved in `~/.giga-waterer/backups` first. An orange dot on the **1 Setup** tab means a new version is ready.
 - **Plant waterer program:** the version on the board and the newest one; **Update the plant waterer** sends it over Wi-Fi. After updating the app, check here: a new app often brings a new program for the board.
 - **Data:** how many days of readings to keep (up to 90) and how far back the model looks.
@@ -198,6 +199,7 @@ Start with **Home → Status**: it lists the problem and a button to fix it.
 | "Wrong key" | **1 Setup → Connect → Address and key**: the key must match the plant waterer's (`plants` unless you changed it). |
 | Check the Wi-Fi finds nothing | Your computer and the plant waterer must be on the same network, not a guest network. Some routers stop devices seeing each other ("AP isolation" or "client isolation"): turn that off in the router. |
 | The ESP32 restarts when the pump starts | The 5 V supply dips: see the build deck's last step ("Fix problems"). |
+| The page says **This page lost the app**, or http://localhost:8765 doesn't open | Double-click the **Plant Waterer** icon: it starts the app again, or the background copy if that had stopped. Then look at **1 Setup → Run in the background** for why it stopped. No icon yet? In the `app` folder run `bash run.sh`. |
 | Mac: can't find it, though a phone can see it | **System Settings → Privacy & Security → Local Network**: turn on Terminal (and Python). |
 | No desktop pop-ups on Linux | `sudo apt install libnotify-bin`, and check **1 Setup → Notifications** is on. |
 | Schedule options are greyed out | The plant waterer's program is old: **1 Setup → Plant waterer program → Update**. |

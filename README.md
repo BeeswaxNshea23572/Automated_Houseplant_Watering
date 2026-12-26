@@ -37,7 +37,7 @@ No plant waterer yet? `bash run.sh --sim` runs the app with a pretend one.
 - **Watering plans:** off until you choose one; then on a schedule, when the soil is dry, or both. Suggestions for your pot size and kind of plant (succulents, snake plant, leafy houseplants, moisture lovers, herbs).
 - **Records** soil moisture, temperature, humidity and every watering, plus your 1–5 scores of how the plant looks, and **learns** which watering keeps it healthy. The model is a **plugin**: it updates from GitHub, and you can share yours as a pull request or a file.
 - **Charts** from the last hour to 90 days, and a **CSV download** for any date range.
-- **Updates itself** from GitHub's main branch, automatically unless you turn it off (**1 Setup → This app**), keeping all your data, and **updates the board's program over Wi-Fi**. It can **run in the background** from login.
+- **Updates itself** from GitHub's main branch, automatically unless you turn it off (**1 Setup → This app**), keeping all your data, and **updates the board's program over Wi-Fi**. It can **run in the background** from login (restarting itself if it ever stops) and has an optional **Desktop icon**.
 
 ## What's in this repository
 

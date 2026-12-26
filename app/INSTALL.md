@@ -84,7 +84,9 @@ bash run.sh --sim
 
 ## Starting it next time
 
-Open Terminal and run the same two commands:
+**The easy way:** add the Desktop icon once (below), then double-click **Plant Waterer**.
+
+**Or** open Terminal and run the same two commands:
 
 ```bash
 cd ~/Documents/Automated_Houseplant_Watering-main/app
@@ -96,15 +98,15 @@ bash run.sh
 
 It starts in a few seconds and needs no internet.
 
-**Or make a Desktop icon,** once:
+**To add the Desktop icon,** once: in the app, **1 Setup → Desktop icon → Add the icon**. (Or in Terminal, in the `app` folder: `bash run.sh --install-shortcut`.)
 
-```bash
-bash run.sh --install-shortcut
-```
+From then on, double-click **Plant Waterer** on your Desktop, or find it in your apps, instead of using Terminal:
+- **Linux:** it's in the apps menu (press the Super key and type *Plant*) and on the Desktop. If the Desktop icon asks, right-click it and choose **Allow Launching**. If your desktop shows no icons, pin it to the dock from the apps menu.
+- **macOS:** it's in your **Applications** folder (and Launchpad and Spotlight) and on the Desktop.
 
-This adds a **Plant Waterer** icon to the Desktop (on Linux, also to the app menu). On Linux, if the icon asks, right-click it and choose **Allow Launching**.
+The icon opens the app if it's already running, starts the background copy again if it had stopped, or else starts the app with no terminal window (to stop that one: **1 Setup → This app → Quit the app**). If you move the app folder or download it again, the icon follows the next time you start the app.
 
-**Or let it run all the time** in the background: in the app, **1 Setup → Run in the background**. It then starts when you log in, with no window. Open it any time at **http://localhost:8765** (bookmark it). **Why:** the app only records readings while it runs, so for complete history, leave it running.
+**And let it run all the time** in the background: in the app, **1 Setup → Run in the background**. It then starts when you log in, with no window, always at **http://localhost:8765** (bookmark it). If it ever stops or stops answering, it starts again by itself within a few minutes, and **1 Setup → Run in the background** says when and why. **Why:** the app only records readings while it runs, so for complete history, leave it running.
 
 ## Updating to a new version
 
@@ -138,7 +140,8 @@ Add these after `bash run.sh`:
 | `--no-browser` | Don't open the browser. |
 | `--host 0.0.0.0` | Let a phone on the same Wi-Fi open the app at `http://<this computer's address>:8765`. |
 | `--data /some/folder` | Keep the data somewhere other than `~/.giga-waterer`. |
-| `--install-shortcut` | Add the Desktop icon, then stop. |
+| `--install-shortcut` | Add the Desktop icon, then stop. `--remove-shortcut` removes it. |
+| `--open` | What the Desktop icon runs: open the running app, or start it with no terminal window. |
 
 ## Your data, backups and uninstalling
 
@@ -146,7 +149,7 @@ Add these after `bash run.sh`:
 - **To get it in a spreadsheet:** **Data → Download your data** (a CSV for any date range).
 - **Back up:** copy `~/.giga-waterer` while the app is closed.
 - **Uninstall:**
-  1. In the app, untick **1 Setup → Run in the background**, if you ticked it.
+  1. In the app, untick **1 Setup → Run in the background**, if you ticked it, and click **1 Setup → Desktop icon → Remove the icon**.
   2. Delete the app folder.
   3. To remove your data too, delete `~/.giga-waterer`.
 

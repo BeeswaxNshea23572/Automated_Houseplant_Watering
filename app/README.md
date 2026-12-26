@@ -31,6 +31,7 @@ The first start takes about a minute and needs internet. Then the app opens in y
 | `INSTALL.md`, `USER_GUIDE.md`, `TECHNICAL.md` | The guides. |
 | `run.sh` | Starts the app (Linux and macOS). |
 | `Plant Waterer.command` | macOS: double-click to start the app. |
+| `open.sh` | What the Desktop icon runs (**1 Setup → Desktop icon**): opens the app, starting it if needed. |
 | `upload-sketch.sh` | Uploads the board's program by USB (first upload or recovery only). |
 | `requirements.txt` | The Python libraries the app uses; `run.sh` installs them. |
 | `waterer/` | The app itself (Python and the web page). |

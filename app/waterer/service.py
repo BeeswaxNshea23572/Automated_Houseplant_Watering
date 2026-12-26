@@ -21,6 +21,7 @@ import time
 import httpx
 
 from . import background as BG
+from . import runlog
 from . import health as H
 from . import plugins
 from . import updater as U
@@ -1189,16 +1190,19 @@ class Service:
     def background_state(self):
         st = BG.status()
         st["this_is_background"] = self.background_proc
+        st["this_port"] = self.port
+        st.update(runlog.report(self.data_dir))
         return st
 
     def set_background(self, on):
         if self.sim:
             raise ValueError("Not in simulator mode.")
         if on:
-            st = BG.enable(self.port)
+            st = BG.enable(BG.PORT, self.data_dir)
         else:
             st = BG.disable()
         st["this_is_background"] = self.background_proc
+        st.update(runlog.report(self.data_dir))
         return st
 
     # ------------------------------------------------------------------ pump commands

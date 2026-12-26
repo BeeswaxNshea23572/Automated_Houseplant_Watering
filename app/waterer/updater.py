@@ -297,6 +297,8 @@ def restart_args():
 
 def restart():
     """Replace this process with a fresh copy of the (updated) app: same port, same options."""
+    from . import runlog
+    runlog.stop(clean=True, reason="restarted to update")     # not an unexpected stop
     os.chdir(APP_DIR)
     logging.shutdown()
     os.execv(sys.executable, restart_args())

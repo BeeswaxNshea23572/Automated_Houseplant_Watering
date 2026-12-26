@@ -14,7 +14,8 @@ For tinkerers: how the app and the board work, uploading the board's program by 
 | Drying model | `waterer/model.py` | How fast the pot dries, from temperature, humidity, season and soil level, for the "next watering" estimate. |
 | Export | `waterer/export.py` | The Data tab's CSV download. |
 | Wi-Fi switching | `waterer/hostwifi.py` | Moves the computer onto the setup Wi-Fi and back: NetworkManager (`nmcli`) on Linux, `networksetup` on macOS. |
-| Background | `waterer/background.py` | Start at login: a systemd user service on Linux, a LaunchAgent on macOS. |
+| Background | `waterer/background.py`, `waterer/runlog.py` | Start at login: a systemd user service on Linux, a LaunchAgent on macOS; the self-check and the record of unexpected stops. |
+| Desktop icon | `waterer/shortcut.py`, `open.sh` | The icon on the Desktop and in the apps menu, and what it runs. |
 | Web app | `waterer/server.py`, `waterer/static/` | The dashboard: FastAPI on `localhost:8765`, plain HTML, CSS and JavaScript, Plotly charts. |
 | Database | `~/.giga-waterer/waterer.db` | SQLite: readings, waterings, scores, calibrations, settings. (The folder keeps the name from the project's first version, so updates never have to move your data.) |
 
@@ -109,10 +110,28 @@ After every forward run of 3 s or more (except runs caught in a measuring jug), 
 
 **1 Setup → Run in the background** writes:
 
-- **Linux:** `~/.config/systemd/user/plant-waterer.service` (a systemd user service).
-- **macOS:** `~/Library/LaunchAgents/com.plantwaterer.app.plist`, with its log in `~/.giga-waterer/background.log`.
+- **Linux:** `~/.config/systemd/user/plant-waterer.service` (a systemd user service: `Restart=always`, `RestartSec=5`, `StartLimitIntervalSec=0`, so systemd never gives up).
+- **macOS:** `~/Library/LaunchAgents/com.plantwaterer.app.plist` (`KeepAlive`), with anything it prints before logging starts in `~/.giga-waterer/background-crash.log`.
 
-The background copy waits while a copy you started yourself holds the port, and takes over as soon as that one stops.
+- **Always port 8765.** The background copy waits while another copy of this app holds 8765 (one you started yourself), and takes over as soon as that one stops. If a different program holds 8765, it uses the next free port. An older version's unit with another port is rewritten when the new version starts, and on Linux systemd moves it to 8765.
+- **Self-check** (`waterer/runlog.py`). systemd and launchd only restart a program that exits, not one that hangs. So the background copy asks itself for `/api/ping` every minute; after 3 missed answers in a row (about 4 minutes) it writes a stack dump of every thread to the log and exits with code 3, and is started again. A computer that was asleep resets the count.
+- **`~/.giga-waterer/run.json`:** when this background run started, when it last answered, and whether it stopped cleanly. SIGTERM (log-out, shutdown, turning it off) and an update restart count as clean. A run that didn't stop cleanly is shown under **Run in the background** for 14 days, with its reason if known.
+- **`~/.giga-waterer/app.log`:** everything the app logs, from every copy (about 3 MB kept: `app.log`, `.1`, `.2`). On Linux the background copy's log also goes to the journal: `journalctl --user -u plant-waterer`.
+
+## The Desktop icon
+
+**1 Setup → Desktop icon** (`waterer/shortcut.py`, or `run.sh --install-shortcut` / `--remove-shortcut`):
+
+- **Linux:** `~/.local/share/applications/plant-waterer.desktop` and the same file in the Desktop folder (`xdg-user-dir DESKTOP`), marked executable and trusted (`gio`). Its icon is `waterer/static/icon-256.png`.
+- **macOS:** `~/Applications/Plant Waterer.app` (an `Info.plist`, a shell script, `icon.icns`; `LSUIElement`, so no Dock icon) and a symlink to it on the Desktop. It's made on the computer, so Gatekeeper doesn't stop it.
+
+Both run `app/open.sh`, which runs `python -m waterer --open` (or `run.sh --open` if the libraries aren't set up yet). `--open`, and plain `run.sh` too, looks for a copy of this app on ports 8765-8784 (`GET /api/ping`):
+
+1. **A copy is running:** open it. If it's the background copy and it runs an older version or another app folder, the unit is pointed at this folder and the background copy restarted first.
+2. **Nothing answers, background is on:** restart the background copy (`systemctl --user restart` / `launchctl kickstart -k`) and open it when it answers.
+3. **Otherwise:** `--open` starts a copy with no terminal (`--here`, a new session) and opens it; `run.sh` starts it in the terminal as before. **1 Setup → This app → Quit the app** stops a copy that isn't the background one.
+
+The icon records its app folder (`X-Plant-Waterer-Folder=`); a copy started from another folder rewrites it.
 
 ## Linux and macOS
 

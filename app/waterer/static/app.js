@@ -456,7 +456,7 @@ function appDown() {
   $("sxConn").className = "sxconn bad";
   $("statusCard").classList.add("bad");
   $("sxItems").replaceChildren(sxItem("bad", "The app isn't running",
-    "Start it again: in its folder run bash run.sh (Linux), or double-click Plant Waterer.command (Mac). This page reconnects by itself.",
+    "Start it again: double-click the Plant Waterer icon (or in its folder run bash run.sh). This page reconnects by itself.",
     "This page is drawn by the app on this computer; it stopped, or the terminal window running it was closed. The plant waterer keeps watering meanwhile."));
   document.querySelector(".hero").classList.add("stale");
 }
@@ -1324,11 +1324,12 @@ async function loadSetup() {
   $("simBox").hidden = !j.sim;
   renderFirmware();
   if (LIVE) renderWifiBox(LIVE);
-  for (const id of ["connMsg", "notifyMsg", "dataMsg", "scanMsg", "fwMsg", "bgMsg"]) msg($(id), "");
+  for (const id of ["connMsg", "notifyMsg", "dataMsg", "scanMsg", "fwMsg", "bgMsg", "scMsg"]) msg($(id), "");
   api("/api/wifi/networks").then((n) => {
     $("wcList").innerHTML = n.networks.map((x) => `<option value="${x.ssid.replace(/"/g, "&quot;")}">${x.band === "5" ? "5 GHz: won't work" : "2.4 GHz"}</option>`).join("");
   }).catch(() => {});
   refreshBackground();
+  refreshShortcut();
 }
 function renderWifiBox(j) {
   const s = j.status, stale = isStale(j), el = $("wifiNow");
@@ -1385,11 +1386,41 @@ async function refreshBackground() {
   let t;
   if (LIVE && LIVE.sim) t = "Not available in simulator mode.";
   else if (!st.supported) t = "This computer has no way to run it in the background (it needs systemd on Linux, or a Mac).";
-  else if (!st.on) t = "Off: the app runs only while its window (terminal) is open.";
-  else if (st.this_is_background) t = "On: this is the background copy. It starts by itself when you log in.";
+  else if (!st.on) t = "Off: the app runs only until you quit it, log out or turn off the computer.";
+  else if (st.this_is_background) t = `On: this is the background copy, at http://localhost:${st.this_port}${st.started ? `, running since ${fmtDate(st.started)}` : ""}. It starts by itself when you log in.`;
   else t = "On. The background copy takes over as soon as this copy stops: close the terminal window, or click the button.";
   $("bgState").textContent = t;
+  const u = st.unexpected;
+  $("bgStop").hidden = !(st.on && u);
+  if (u) $("bgStop").textContent = `Last time, the background copy stopped unexpectedly at ${fmtDate(u.last_seen)}, and started again `
+    + (u.restarted - u.last_seen < 300 ? "by itself straight away. " : `at ${fmtDate(u.restarted)}. `)
+    + (u.reason ? `Why: ${u.reason}.` : "Why: not recorded. The computer may have lost power, or the app crashed; the details are in ~/.giga-waterer/app.log.");
   $("bgHand").hidden = !(st.on && !st.this_is_background);
+  $("appQuit").hidden = !!(LIVE && (LIVE.background_proc || LIVE.sim));
+}
+async function refreshShortcut() {
+  let st;
+  try { st = await api("/api/shortcut"); } catch (e) { $("scState").textContent = e.message; return; }
+  const sim = LIVE && LIVE.sim;
+  $("scAdd").textContent = st.installed && !st.this_folder ? "Point the icon at this app" : "Add the icon";
+  $("scAdd").hidden = st.installed && st.this_folder;
+  $("scRemove").hidden = !st.installed;
+  $("scAdd").disabled = !!sim;
+  $("scState").textContent = sim ? "Not in the simulator: start the real app to add its icon."
+    : st.installed ? `The icon is ${st.where.join(" and ")}.${st.this_folder ? "" : " It opens another copy of the app folder."}`
+    + (st.mac ? "" : " If the Desktop icon asks, right-click it and choose Allow Launching. If your desktop shows no icons, press the Super key, type Plant, and pin it to the dock.")
+    : `It goes ${st.will_go.join(" and ")}.`;
+}
+async function setShortcut(on) {
+  msg($("scMsg"), on ? "Adding it…" : "Removing it…");
+  try { await api("/api/shortcut", { on }); msg($("scMsg"), on ? "Done." : "Removed."); }
+  catch (e) { msg($("scMsg"), e.message, true); }
+  refreshShortcut();
+}
+async function quitApp() {
+  if (!confirm("Quit the app?\n\nIt stops logging readings until you open it again with the Plant Waterer icon. The plant waterer keeps watering by itself.")) return;
+  try { await api("/api/app/quit", {}); msg($("appMsg"), "Stopped. To open it again, double-click the Plant Waterer icon."); }
+  catch (e) { msg($("appMsg"), e.message, true); }
 }
 async function setBackground() {
   const on = $("bgOn").checked;
@@ -1404,7 +1435,14 @@ async function setBackground() {
 }
 async function handOver() {
   try { await api("/api/background/handover", {}); msg($("bgMsg"), "Handing over: this page reconnects in a few seconds, and you can close the terminal."); }
-  catch (e) { msg($("bgMsg"), e.message, true); }
+  catch (e) { msg($("bgMsg"), e.message, true); return; }
+  if (location.port !== "8765") {          // the background copy always uses 8765: follow it there
+    for (let i = 0; i < 40; i++) {
+      await new Promise((r) => setTimeout(r, 1500));
+      try { await fetch("http://localhost:8765/api/ping", { mode: "no-cors", cache: "no-store" }); location.href = "http://localhost:8765/#setup"; return; }
+      catch (e) { /* not yet */ }
+    }
+  }
 }
 
 
@@ -1524,6 +1562,9 @@ function wire() {
   $("saveData").onclick = () => saveSome({ retention_days: +$("sKeep").value, lookback_days: +$("sLook").value }, $("dataMsg"));
   $("bgOn").onchange = setBackground;
   $("bgHand").onclick = handOver;
+  $("scAdd").onclick = () => setShortcut(true);
+  $("scRemove").onclick = () => setShortcut(false);
+  $("appQuit").onclick = quitApp;
   $("wifiForget").onclick = async () => {
     if (!confirm("Wipe the Wi-Fi saved on the plant waterer?\n\nIt restarts with the blue light blinking. Then click \"Set up its Wi-Fi\" on this tab (or join \"Plant-Waterer-Setup\" on a phone) and pick a network.")) return;
     try { await api("/api/wifi/forget", {}); msg($("wcMsg"), "Done. The plant waterer is restarting into setup mode (blue light blinks)."); }

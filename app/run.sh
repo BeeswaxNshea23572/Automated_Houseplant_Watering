@@ -2,7 +2,8 @@
 # Start the Plant Waterer dashboard (Linux or macOS) for the ESP32 plant waterer.
 #   ./run.sh                     start it (finds the plant waterer on your Wi-Fi by itself)
 #   ./run.sh --sim               try it with a simulated plant waterer, no hardware needed
-#   ./run.sh --install-shortcut  add a "Plant Waterer" icon to the Desktop (and the app menu on Linux)
+#   ./run.sh --install-shortcut  add a "Plant Waterer" icon to the Desktop and the apps menu
+#                                (the same as 1 Setup -> Desktop icon in the app; --remove-shortcut removes it)
 # On a Mac you can also double-click "Plant Waterer.command" in this folder.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -11,34 +12,6 @@ OS="$(uname)"
 
 say() { printf '%s\n' "$*"; }
 die() { say ""; say "  $*"; say ""; exit 1; }
-
-if [ "${1:-}" = "--install-shortcut" ]; then
-  if [ "$OS" = Darwin ]; then
-    f="$HOME/Desktop/Plant Waterer.command"
-    printf '#!/bin/bash\ncd "%s" && exec ./run.sh\n' "$HERE" > "$f"
-    chmod +x "$f"
-    say "Added \"Plant Waterer\" to your Desktop. Double-click it to start the app."
-    say "(The first time, macOS may ask: right-click it, choose Open, then Open again.)"
-  else
-    entry="[Desktop Entry]
-Type=Application
-Name=Plant Waterer
-Comment=Plant watering dashboard
-Exec=bash -c \"cd '$HERE' && ./run.sh\"
-Icon=$HERE/waterer/static/icon.svg
-Terminal=true
-Categories=Utility;"
-    mkdir -p "$HOME/.local/share/applications"
-    printf '%s\n' "$entry" > "$HOME/.local/share/applications/plant-waterer.desktop"
-    if [ -d "$HOME/Desktop" ]; then
-      printf '%s\n' "$entry" > "$HOME/Desktop/plant-waterer.desktop"
-      chmod +x "$HOME/Desktop/plant-waterer.desktop"
-      gio set "$HOME/Desktop/plant-waterer.desktop" metadata::trusted true 2>/dev/null || true
-    fi
-    say "Added \"Plant Waterer\" to your app menu and Desktop. (If the Desktop icon asks, choose \"Allow Launching\".)"
-  fi
-  exit 0
-fi
 
 # ---- find Python 3.9 or newer
 need_python() {

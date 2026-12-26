@@ -16,6 +16,8 @@ from . import export as X
 from . import health as H
 from . import model as M
 from . import plugins as PL
+from . import runlog
+from . import shortcut as SC
 from . import updater as U
 from .device import DeviceError
 from .service import caps
@@ -30,6 +32,8 @@ def create_app(service):
         service.task = asyncio.create_task(service.run_forever())
         service.auto_task = asyncio.create_task(service.auto_update_forever())
         yield
+        if service.background_proc:
+            runlog.stop(clean=True)              # quit, logged out, shut down or turned off: not unexpected
         service.task.cancel()
         service.auto_task.cancel()
         if service.auto_wifi is not None:      # closed mid-setup: put this computer back on its own Wi-Fi
@@ -255,6 +259,30 @@ def create_app(service):
     @app.post("/api/background")
     async def set_background(body: dict = Body(...)):
         return await asyncio.to_thread(service.set_background, bool(body.get("on")))
+
+    @app.get("/api/ping")
+    async def ping():
+        """Is this the plant waterer app, which version, and from which folder (the desktop icon asks)."""
+        return {"app": "plant-waterer", "version": U.current_version(), "app_dir": U.APP_DIR,
+                "background": service.background_proc, "sim": service.sim, "pid": os.getpid()}
+
+    @app.post("/api/app/quit")
+    async def app_quit():
+        """Stop this copy (one started by the desktop icon or in a terminal)."""
+        if service.background_proc:
+            raise ValueError("This is the background copy: to stop it, untick Run in the background.")
+        asyncio.get_running_loop().call_later(0.8, os.kill, os.getpid(), signal.SIGINT)
+        return {"ok": True}
+
+    @app.get("/api/shortcut")
+    async def shortcut_state():
+        return await asyncio.to_thread(SC.status)
+
+    @app.post("/api/shortcut")
+    async def shortcut_set(body: dict = Body(...)):
+        if service.sim:
+            raise ValueError("Not in the simulator: start the real app to add its icon.")
+        return await asyncio.to_thread(SC.install if body.get("on") else SC.remove)
 
     @app.post("/api/background/handover")
     async def handover():
