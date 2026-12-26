@@ -18,12 +18,17 @@
 // http://plantwaterer.local
 //
 // Updates over Wi-Fi: once this sketch is on the board (one USB upload), new versions
-// go over Wi-Fi while it runs on the 12 V adapter alone: the app's Settings ->
-// "Update the plant waterer", or  bash app/setup-giga.sh --esp32 --wifi
+// go over Wi-Fi while it runs on the 12 V adapter alone: the app's 1 Setup ->
+// "Update the plant waterer".
 // The laptop sends the file to POST /update, so its firewall needn't let anything in.
 // The key is the app key (API_KEY, "plants" unless you changed it). The pump stops
 // while it updates; if an update fails, the old program keeps running.
 // (ArduinoOTA on port 3232 is there too, for the Arduino IDE's network port.)
+//
+// Calibration copy (1.7): the app also keeps its calibration here (soil sensor and
+// pump rate), so a new laptop, or the person you give it to, loads it instead of
+// calibrating again. The board only stores it; it survives power cuts, updates and
+// wiping the Wi-Fi.
 //
 // Wiring
 //   Soil sensor  VCC -> 3V3, GND -> GND, AOUT -> GPIO34
@@ -56,7 +61,7 @@
 #define API_KEY "plants"
 #endif
 
-const char* FW = "giga-waterer/esp32-1.6";   // "giga-waterer" lets the app recognise it
+const char* FW = "giga-waterer/esp32-1.7";   // "giga-waterer" lets the app recognise it
 const char* HOSTNAME = "plantwaterer";        // http://plantwaterer.local
 const uint16_t OTA_PORT = 3232;               // Wi-Fi uploads (ArduinoOTA)
 
@@ -352,6 +357,39 @@ void setWifiFail(const String& ssid) {
   prefs.end();
 }
 
+// ---------------------------------------------------------------- calibration copy (1.7)
+const size_t CAL_MAX = 3000;               // bytes of JSON from the app
+unsigned long calTs = 0;                   // when it was calibrated (Unix seconds, from the app); 0 = never
+
+void loadCalTs() {
+  prefs.begin("waterer", true);
+  calTs = prefs.getULong("calts", 0);
+  prefs.end();
+}
+
+void handleCalib() {                       // GET /calib: the stored copy. POST /calib?ts=..: store the app's.
+  if (server.method() == HTTP_POST) {
+    String body = server.arg("plain");
+    body.trim();
+    unsigned long ts = strtoul(arg("ts").c_str(), nullptr, 10);
+    if (ts == 0 || body.length() < 2 || body.length() > CAL_MAX || body[0] != '{' || body[body.length() - 1] != '}') {
+      sendJson(400, "{\"error\":\"send the calibration as JSON (at most 3000 bytes), with ?ts=\"}");
+      return;
+    }
+    prefs.begin("waterer", false);
+    bool ok = prefs.putString("cal", body) == body.length();
+    if (ok) ok = prefs.putULong("calts", ts) > 0;
+    prefs.end();
+    if (ok) calTs = ts;
+    sendJson(ok ? 200 : 500, ok ? "{\"ok\":true,\"calib_ts\":" + String(calTs) + "}" : String("{\"error\":\"couldn't save it\"}"));
+  } else {
+    prefs.begin("waterer", true);
+    String body = prefs.getString("cal", "");
+    prefs.end();
+    sendJson(200, "{\"calib_ts\":" + String(calTs) + ",\"calib\":" + (body.length() ? body : String("null")) + "}");
+  }
+}
+
 void restart() {
   Serial.println("Restarting...");
   delay(300);
@@ -582,6 +620,7 @@ String statusJson() {
   s += ",\"wifi\":\"" + jsonEsc(netSsid) + "\"";
   s += ",\"wifi_fail\":\"" + jsonEsc(wifiFail) + "\"";
   s += ",\"clock\":" + String(clockOk() ? "true" : "false");
+  s += ",\"calib_ts\":" + String(calTs);
   int64_t left = scheduleLeftMs();
   s += ",\"next_ms\":" + String(left < 0 ? -1L : (long)(left > 2000000000LL ? 2000000000LL : left));
   s += ",\"cfg\":{";
@@ -769,6 +808,8 @@ void handleRequest() {
     state = soilAvg > cfg.dry ? DRY_WAIT : WET;
     drySince = millis();
     sendJson(200, statusJson());
+  } else if (path == "/calib") {          // the app's calibration copy (1.7)
+    handleCalib();
   } else if (path == "/wifi") {           // /wifi?forget=1: wipe the saved Wi-Fi and restart into setup mode
     String ssid = arg("ssid");             // /wifi?ssid=..&pass=..: try another Wi-Fi; back to this one if it fails
     ssid.trim();
@@ -793,7 +834,7 @@ void handleRequest() {
       sendJson(200, "{\"wifi\":\"" + jsonEsc(netSsid) + "\"}");
     }
   } else {
-    sendJson(404, "{\"error\":\"try /status /events /config /hold /run /stop /reset /wifi /update\"}");
+    sendJson(404, "{\"error\":\"try /status /events /config /hold /run /stop /reset /calib /wifi /update\"}");
   }
 }
 
@@ -809,6 +850,7 @@ void setup() {
   soilAvg = readSoil();
   loadWifiDetails();
   loadConfig();
+  loadCalTs();
   loadSchedule();
   if (netSsid.length()) startWifi(); else startSetupMode();
   server.on("/update", HTTP_POST, handleUpdateDone, handleUpdateUpload);

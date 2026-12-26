@@ -76,6 +76,8 @@ Then, under the steps, click **Use it** next to the suggested **Dry at** number.
 
 **Calibrate again** when you move the sensor to another pot, change the soil, or replace the sensor. It's worth recording **Watered soil** again after other waterings too: the model learns from it.
 
+**Where it's saved:** on this computer, and a copy on the plant waterer itself (its program 1.7 or later). Each time you record or change something, the app saves it here first, then copies it over the plant waterer's. The line under **Your calibration** says where it's saved. **Why:** another computer, or whoever you give the plant waterer to, loads the calibration from the board the first time it connects, so they don't have to redo it.
+
 **The temperature and humidity sensor (DHT22) needs no calibration:** it's calibrated at the factory. Just check it reads something sensible for the room.
 
 **Check the wiring** (at the bottom of the tab) shows the live readings once a second, with a check for each sensor. Use it if a number looks wrong.
@@ -91,6 +93,8 @@ Then, under the steps, click **Use it** next to the suggested **Dry at** number.
    - **Or measure it here:** prime the tube (hold Forward until water comes out, then empty the jug), pick a mark on the jug, click **Start**, then **Reached** when the water gets to the mark.
 
 **Why the rate matters:** it turns every pump time in the app into mL, and every amount you ask for into pumping time. The app shows mL next to seconds everywhere.
+
+Your pump measurements are saved on this computer and copied to the plant waterer with the soil calibration.
 
 ### Home: the planter and the watering plan
 
@@ -161,6 +165,14 @@ What goes with a healthy plant, from your scores: recommendations (what to try n
 
 **Readings are kept for 90 days** (change it on 1 Setup → Data); scores, waterings, calibrations and settings are kept for good. Download them regularly if you want a longer record.
 
+**Where it's kept:**
+
+| Where | What |
+|---|---|
+| This computer, in `~/.giga-waterer` | Everything: readings, waterings, plant scores, calibration, settings, the model and alerts. |
+| The plant waterer | Its Wi-Fi, its key, the watering settings the app sent, and a copy of the calibration (program 1.7 or later). These survive power cuts. |
+| Online | Nothing. The app only checks GitHub for updates. |
+
 **To download a spreadsheet (CSV):**
 
 1. Go to the **Data** tab, **Download your data** box.
@@ -209,8 +221,9 @@ Start with **Home → Status**: it lists the problem and a button to fix it.
 ## 7. Giving it as a gift
 
 1. Print **`docs/quick-start.html`** (in the main folder; one page) and put it in the box: plug in, download the app, install it, and the app does the rest. It also has the safety rules and what the lights mean.
-2. Remove your Wi-Fi from the plant waterer: **1 Setup → Connect → Wipe its Wi-Fi**. It then starts in setup mode for its new owner.
-3. Give them this folder (or the GitHub link) and **INSTALL.md**.
+2. **Send your calibration with it:** check **2 Calibrate → Your calibration** says *Saved on this computer and on the plant waterer*. If it says *this computer only*, update the plant waterer's program first (**1 Setup → Plant waterer program**). **Why:** their app loads your soil sensor and pump calibration from the board the first time it connects. They only need to calibrate again if they move the sensor to a different pot or soil, and that then replaces the copy.
+3. Remove your Wi-Fi from the plant waterer: **1 Setup → Connect → Wipe its Wi-Fi**. It then starts in setup mode for its new owner. The calibration copy stays on it.
+4. Give them this folder (or the GitHub link) and **INSTALL.md**.
 
 ## 8. Connecting by USB (only when needed)
 

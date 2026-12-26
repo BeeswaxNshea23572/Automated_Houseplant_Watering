@@ -3,6 +3,8 @@
 Both expose the same async methods: status, events, config, hold, run, stop, reset.
 """
 
+import copy
+import json
 import math
 import random
 import time
@@ -51,11 +53,15 @@ class HttpDevice:
         h = self.host
         return h if h.startswith("http") else f"http://{h}"
 
-    async def _get(self, path, **params):
+    async def _get(self, path, _body=None, **params):
         if self.key:
             params["k"] = self.key
         try:
-            r = await self.client.get(self.base + path, params=params)
+            if _body is None:
+                r = await self.client.get(self.base + path, params=params)
+            else:
+                r = await self.client.post(self.base + path, params=params, content=_body,
+                                           headers={"Content-Type": "application/json"})
         except httpx.HTTPError as e:
             raise DeviceError(f"can't reach the plant waterer at {self.host}: {e.__class__.__name__}") from e
         if r.status_code == 403:
@@ -92,6 +98,14 @@ class HttpDevice:
 
     async def reset(self):
         return await self._get("/reset")
+
+    async def calib_get(self):
+        """The calibration copy kept on the board (esp32-1.7 and later): {"calib_ts", "calib"}."""
+        return await self._get("/calib")
+
+    async def calib_put(self, ts, data):
+        """Store this app's calibration on the board, replacing its copy."""
+        return await self._get("/calib", _body=json.dumps(data, separators=(",", ":")), ts=int(ts))
 
     async def wifi_forget(self):
         """Wipe the board's saved Wi-Fi; it restarts into setup mode."""
@@ -177,6 +191,7 @@ class SimBoard:
                     "run_max_ms": 900000}
         self.last_auto = 0              # ms: last automatic watering (the schedule counts from it)
         self.wifi = "simulated"
+        self.calib, self.calib_ts = None, 0      # the app's calibration copy (esp32-1.7)
         self.state = WET
         self.dry_since = 0
         self.soak_start = 0
@@ -287,6 +302,7 @@ class SimBoard:
             "pumping": self.pumping, "pump_src": self.src, "pump_dir": self.dir,
             "pump_left_ms": max(0, self.pump_until - now) if self.pumping else 0,
             "last_seq": self.seq, "rssi": -55, "wifi": self.wifi, "wifi_fail": "", "clock": True,
+            "calib_ts": self.calib_ts,
             "next_ms": (max(0, self.last_auto + self.cfg["every_min"] * 60000 - now) if self.cfg["every_min"] else -1),
             "cfg": dict(self.cfg),
         }
@@ -338,6 +354,15 @@ class SimBoard:
         self.state = DRY_WAIT if self.soil > self.cfg["dry"] else WET
         self.dry_since = self.ms()
         return self._status()
+
+    async def calib_get(self):
+        return {"calib_ts": self.calib_ts, "calib": copy.deepcopy(self.calib)}
+
+    async def calib_put(self, ts, data):
+        if len(json.dumps(data, separators=(",", ":"))) > 3000:
+            raise DeviceError("the plant waterer answered 400")
+        self.calib, self.calib_ts = copy.deepcopy(data), int(ts)
+        return {"ok": True, "calib_ts": self.calib_ts}
 
     async def wifi_forget(self):
         return {"ok": True, "sim": True}

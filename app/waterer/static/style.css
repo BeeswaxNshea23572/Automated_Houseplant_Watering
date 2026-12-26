@@ -350,3 +350,9 @@ ul.todo li::before { content: ""; position: absolute; left: 7px; top: 9px; width
 .tabs button.dot::after { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #E07B39; margin-left: 6px; vertical-align: middle; }
 a.button { display: inline-block; text-decoration: none; padding: 8px 14px; border-radius: 10px; border: 1.5px solid var(--teal, #0E7C7B); color: var(--teal, #0E7C7B); font: inherit; cursor: pointer; }
 a.button:hover { background: rgba(14, 124, 123, 0.08); }
+.copyline { font-size: .85rem; color: var(--soft); margin: 10px 0 0; padding-left: 22px; position: relative; }
+.copyline::before { content: ""; position: absolute; left: 0; top: .15em; width: 15px; height: 15px; background: currentColor; opacity: .75;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='12' height='9' rx='2'/%3E%3Cpath d='M9 13v3m-3 0h6M16 8h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-1'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='12' height='9' rx='2'/%3E%3Cpath d='M9 13v3m-3 0h6M16 8h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-1'/%3E%3C/svg%3E") center/contain no-repeat; }
+.copyline.ok { color: var(--ok, #2E7D5B); }
+.copyline.ok .soft { color: var(--soft); }

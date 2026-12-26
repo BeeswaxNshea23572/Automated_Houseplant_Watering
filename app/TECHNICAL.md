@@ -6,7 +6,7 @@ For tinkerers: how the app and the board work, uploading the board's program by 
 
 | Part | Where | What it does |
 |---|---|---|
-| Board program (sketch) | `sketches/plant_watering_esp32` | Reads the sensors, waters on its own once a plan is saved (watering is off on a new board), and serves a small HTTP API on port 80 (`/status /events /config /hold /run /stop /reset /wifi /update`, key in `k`). In setup mode it offers the **Plant-Waterer-Setup** Wi-Fi with a setup page. |
+| Board program (sketch) | `sketches/plant_watering_esp32` | Reads the sensors, waters on its own once a plan is saved (watering is off on a new board), and serves a small HTTP API on port 80 (`/status /events /config /hold /run /stop /reset /calib /wifi /update`, key in `k`). In setup mode it offers the **Plant-Waterer-Setup** Wi-Fi with a setup page. |
 | Bundled program | `app/firmware/` | The compiled ESP32 program the app offers on **1 Setup → Plant waterer program** (no Wi-Fi details inside). Rebuild with `bash tools/build_firmware.sh`. |
 | Service | `waterer/service.py` | Finds the board (setup Wi-Fi, `plantwaterer.local`, then a scan of the network), polls it every 3 s (one retry before "not connected"), saves a reading each minute, checks every watering, sends the plan, raises alerts. |
 | Device | `waterer/device.py` | Talks to the board over HTTP; also the simulator used by `--sim`. |
@@ -88,6 +88,16 @@ After changing the ESP32 sketch, rebuild the file the app ships with: `bash tool
 - **Readings:** scaled to 0–1023. With the capacitive sensor on 3.3 V it reads about **640 in air** and **0 in water**. The first time the app sees an ESP32 it switches to these numbers (and Dry at 385) unless you've changed them.
 - **Name:** `plantwaterer.local` on your Wi-Fi. The app does its own mDNS lookup, so it works on Linux without Avahi.
 - **Wi-Fi:** 2.4 GHz only. Wi-Fi power saving is off (esp32-1.6), so it answers the app promptly.
+- **Saved on the board** (flash, survives power cuts and program updates): the Wi-Fi name and password, the app key, the watering settings the app sent, when it last watered on a schedule, and a copy of the calibration (esp32-1.7). Only the last 16 pump runs and the current readings are in memory, lost when the power goes off; the app has already saved them.
+
+## The calibration copy on the board
+
+From board program **esp32-1.7**, the board keeps a copy of the app's calibration, so another computer (or whoever you give the plant waterer to) loads it instead of calibrating again. The board only stores it.
+
+- **`/status`** includes `calib_ts`: when the copy was made (Unix seconds, from the app), 0 for none. Older programs leave it out, and the app then shows "Saved on this computer only" with a pointer to the update.
+- **`GET /calib`** returns `{"calib_ts", "calib"}`. **`POST /calib?ts=...`** with a JSON body (at most 3000 bytes) replaces it. It's kept in the `waterer` Preferences namespace (`cal`, `calts`); wiping the Wi-Fi doesn't touch it.
+- **What's in it** (`Service.calib_payload`): the soil settings (`air`, `water`, `wet_target`, `dry_soil`, `wet_soil`), the latest reading of each of the four baselines (with its time, spread, sample count, temperature and humidity), and the newest 20 pump-rate measurements. About 400–900 bytes.
+- **The rule** (`Service.sync_calib`, on every status poll): the app keeps `calib_ts`, the time its own calibration last changed (recording a baseline, Dry or Watered soil, saving or deleting a pump measurement, or typing the numbers). If it's newer than the board's, the app sends its copy, replacing the board's. If the board's is newer (made from another computer), the app loads it: the numbers are replaced, and readings and pump measurements it doesn't have yet are added. Nothing recorded on the computer is deleted. Databases from before this version take their `calib_ts` from the newest calibration record. A failed copy is retried a minute later.
 
 ## Safety built into the board
 
@@ -126,8 +136,8 @@ After every forward run of 3 s or more (except runs caught in a measuring jug), 
 
 **1 Setup → Desktop icon** (`waterer/shortcut.py`, or `run.sh --install-shortcut` / `--remove-shortcut`):
 
-- **Linux:** `~/.local/share/applications/plant-waterer.desktop` and the same file in the Desktop folder (`xdg-user-dir DESKTOP`), marked executable and trusted (`gio`). Its icon is `waterer/static/icon-256.png`.
-- **macOS:** `~/Applications/Plant Waterer.app` (an `Info.plist`, a shell script, `icon.icns`; `LSUIElement`, so no Dock icon) and a symlink to it on the Desktop. It's made on the computer, so Gatekeeper doesn't stop it.
+- **Linux:** `~/.local/share/applications/plant-waterer.desktop` and the same file in the Desktop folder (`xdg-user-dir DESKTOP`), marked executable and trusted (`gio`). Its icon is `waterer/static/app-icon-256.png`.
+- **macOS:** `~/Applications/Plant Waterer.app` (an `Info.plist`, a shell script, `app-icon.icns` as `icon.icns`; `LSUIElement`, so no Dock icon) and a symlink to it on the Desktop. It's made on the computer, so Gatekeeper doesn't stop it.
 
 Both run `app/open.sh`, which runs `python -m waterer --open` (or `run.sh --open` if the libraries aren't set up yet). `--open`, and plain `run.sh` too, looks for a copy of this app on ports 8765-8784 (`GET /api/ping`):
 

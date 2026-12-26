@@ -33,7 +33,7 @@ No plant waterer yet? `bash run.sh --sim` runs the app with a pretend one.
 
 - **Finds the plant waterer** on your Wi-Fi by itself, and puts a new one on your Wi-Fi from the laptop (or a phone).
 - **Status box:** anything that needs you (lost connection, paused watering, a watering that didn't wet the soil), each with what to do, why, and a button to fix it.
-- **Calibrates the soil sensor** in four guided steps, and knows the pump's rate (this kit: 200 mL in 140 s), so you water by the mL.
+- **Calibrates the soil sensor** in four guided steps, and knows the pump's rate (this kit: 200 mL in 140 s), so you water by the mL. A copy of the calibration is kept on the board, so it goes with the plant waterer if you give it away.
 - **Watering plans:** off until you choose one; then on a schedule, when the soil is dry, or both. Suggestions for your pot size and kind of plant (succulents, snake plant, leafy houseplants, moisture lovers, herbs).
 - **Records** soil moisture, temperature, humidity and every watering, plus your 1–5 scores of how the plant looks, and **learns** which watering keeps it healthy. The model is a **plugin**: it updates from GitHub, and you can share yours as a pull request or a file.
 - **Charts** from the last hour to 90 days, and a **CSV download** for any date range.

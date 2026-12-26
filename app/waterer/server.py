@@ -87,7 +87,7 @@ def create_app(service):
             "auto_wifi": {"available": bool(service.wifi_backend), "active": service.auto_wifi is not None,
                           "home": (service.auto_wifi or {}).get("home")},
             "board": (service.status or {}).get("board", "esp32") if service.connected and not service.sim else None,
-            "caps": caps(service.status) if service.connected else None,
+            "caps": caps(service.status) if service.connected else None, "calib_copy": service.calib_state(),
             "wifi_note": service.wifi_note, "wifi_changing": service.wifi_change is not None,
             "plan": s["plan"], "plant": s["plant"], "flow": service.flow(), "flow_run": service.flow_run,
             "last_response": (service.db.q("SELECT ts, score FROM responses ORDER BY ts DESC LIMIT 1") or [None])[0],

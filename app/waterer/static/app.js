@@ -24,6 +24,7 @@ function msg(el, text, err) {
 }
 const fmt = (v, d = 0) => (v === null || v === undefined || Number.isNaN(v)) ? "–" : Number(v).toFixed(d);
 const fmtTime = (ts) => new Date(ts * 1000).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" });
+const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[ch]);
 const fmtDate = (ts) => new Date(ts * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 const toDate = (ts) => new Date(ts * 1000);
 function dur(h) {
@@ -405,6 +406,7 @@ async function refreshLive() {
   if (LIVE && LIVE.app_version && j.app_version && j.app_version !== LIVE.app_version) { location.reload(); return; }   // updated: load the new page
   LIVE = j;
   renderSetup(j);
+  renderCalibCopy(j);
   $("bgBadge").hidden = !j.background_proc;
   const conn = $("conn");
   conn.textContent = j.connected ? (j.sim ? "Simulator running" : "ESP32 connected") : (j.error || "not connected");
@@ -815,6 +817,22 @@ function calChecks() {
       "The app sets “Dry at” between the two, so they need a clear gap."]);
   $("calWarn").hidden = !out.length;
   $("calWarn").innerHTML = out.map(([t, d, w]) => `<b>${t}</b><p class="do">${d}</p><p class="why"><b>Why:</b> ${w}</p>`).join("");
+}
+// where the calibration is kept: this computer, and a copy on the plant waterer (board program 1.7 and later)
+function renderCalibCopy(j) {
+  const c = j.calib_copy;
+  if (!c) return;
+  let ok = false, h;
+  if (c.note) h = `${c.note.text} It was calibrated ${fmtDate(c.note.ts)}. <span class="soft">Why: the plant waterer keeps a copy, so a new computer doesn't need calibrating again.</span>`;
+  if (c.error) h = `<span class="bad">Couldn't copy the calibration to the plant waterer (${esc(c.error)}). The app tries again every minute.</span>`;
+  else if (c.on_board === false)
+    h = `Saved on this computer only. To keep a copy on the plant waterer too, update its program on <b>1 Setup</b>. <span class="soft">Why: then a new computer, or whoever you give it to, gets this calibration without redoing it.</span>`;
+  else if (c.on_board === null)
+    h = c.local_ts ? `Saved on this computer. A copy goes onto the plant waterer when it's connected.` : "";
+  else if (!c.local_ts && !c.board_ts) h = `When you calibrate, it's saved on this computer and a copy on the plant waterer.`;
+  else if (!c.same) h = `Saving a copy on the plant waterer…`;
+  else if (!c.note) { ok = true; h = `Saved on this computer and on the plant waterer. <span class="soft">Why: if you give it away or use another computer, the app loads this calibration from the board.</span>`; }
+  for (const id of ["calCopy", "flowCopy"]) { $(id).innerHTML = h || ""; $(id).classList.toggle("ok", ok); $(id).hidden = !h; }
 }
 async function refreshBaselines() {
   BASE = await api("/api/baselines");

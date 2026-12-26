@@ -61,6 +61,7 @@ DEFAULTS = {
     "plan": {"mode": "off", "water_ml": 0, "every_days": 7.0},   # off: it waters only when you tell it
 }
 NESTED = ("controller", "plant", "plan")
+CAL_KEYS = ("air", "water", "wet_target", "dry_soil", "wet_soil")   # the soil sensor calibration settings
 
 FIRMWARE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "firmware")
 
@@ -107,7 +108,8 @@ def caps(status):
     """What the connected board can do."""
     cfg = (status or {}).get("cfg") or {}
     return {"schedule": "every_min" in cfg, "wifi_change": "wifi_fail" in (status or {}),
-            "run_max_s": int(cfg.get("run_max_ms", 120000)) / 1000}
+            "run_max_s": int(cfg.get("run_max_ms", 120000)) / 1000,
+            "calib": "calib_ts" in (status or {})}    # keeps a copy of the calibration (esp32-1.7)
 
 
 def same_cfg(want, have):
@@ -179,6 +181,9 @@ class Service:
         self.port = 8765
         self.flow_run = None       # a flow calibration run in progress: {"ts", "speed"}
         self.health_cache = None
+        self.calib_note = None     # {"ts", "text"}: the calibration was loaded from the board, shown on Calibrate
+        self.calib_err = None      # why the last copy to or from the board didn't work
+        self.calib_next = 0.0      # after a failure, try again from this time (time.time())
         self._plan_off_by_default()
 
     def _plan_off_by_default(self):
@@ -207,6 +212,7 @@ class Service:
     def save_settings(self, patch):
         cur = self.settings
         old_host, old_key = cur["device_host"], cur["api_key"]
+        old_cal = [cur[k] for k in CAL_KEYS]
         ctrl_patch = patch.pop("controller", None) or {}
         plant_patch = patch.pop("plant", None) or {}
         plan_patch = patch.pop("plan", None) or {}
@@ -240,6 +246,8 @@ class Service:
             elif k == "every_days":
                 cur["plan"]["every_days"] = max(1 / 24, min(30.0, float(v or 7)))
         self.db.set_setting("settings", cur)
+        if [cur[k] for k in CAL_KEYS] != old_cal:
+            self.calib_changed()
         if not self.sim and (cur["device_host"] != old_host or cur["api_key"] != old_key or
                              (self.device is None and cur["device_host"])):
             self.device = HttpDevice(cur["device_host"], cur["api_key"]) if cur["device_host"] else None
@@ -426,6 +434,7 @@ class Service:
         if not same_cfg(want, st.get("cfg", {})):
             async with self.lock:
                 self.status = await self.device.config(**want)
+        await self.sync_calib(self.status)
 
         # save readings
         self.recent.append({"ts": now, "soil": st["soil"], "soil_raw": st.get("soil_raw"), "temp": st["temp"],
@@ -833,6 +842,7 @@ class Service:
         entries.append({"ts": now, "point": point, "value": value, "n": len(vals),
                         "temp": self.status.get("temp"), "hum": self.status.get("hum")})
         self.db.set_setting("calib_log", entries[-200:])
+        self.calib_changed()
         return {"point": point, "value": value, "samples": len(vals), "suggest": self.suggest_dry()}
 
     def suggest_dry(self):
@@ -1077,6 +1087,7 @@ class Service:
             speed = self.settings["controller"]["speed"]
         fid = self.db.add_flow(self.clock.now(), secs, ml, int(speed))
         self.save_settings({"controller": self.plan_to_controller()})   # pump time follows the new rate
+        self.calib_changed()
         self.health_cache = None
         return {"id": fid, "flow": self.flow()}
 
@@ -1096,6 +1107,8 @@ class Service:
 
     def flow_delete(self, fid):
         self.db.x("DELETE FROM flow_cal WHERE id=?", (int(fid),))
+        self.save_settings({"controller": self.plan_to_controller()})
+        self.calib_changed()
         self.health_cache = None
         return {"flow": self.flow()}
 
@@ -1145,9 +1158,108 @@ class Service:
         patch = {"water": {"water": round(value)}, "air": {"air": round(value)},
                  "dry_soil": {"dry_soil": round(value)}, "wet_soil": {"wet_soil": round(value), "wet_target": round(value)}}[kind]
         self.save_settings(patch)
+        self.calib_changed()
         self.health_cache = None
         return {"kind": kind, "value": value, "sd": sd, "n": len(vals), "temp": temp, "hum": hum, "ts": now,
                 "suggest": self.suggest_dry()}
+
+    # ------------------------------------------------------------------ the calibration copy on the board
+    # The board (esp32-1.7 and later) keeps a copy of the calibration, so a new computer, or the person you give
+    # the plant waterer to, gets it without calibrating again. Changes made here are saved here and then copied
+    # over the board's. A copy on the board that is newer than this computer's (made from another computer) is
+    # loaded instead. Loading only adds: no reading or pump measurement saved here is deleted.
+    def calib_ts(self):
+        """When this computer's calibration last changed (its clock), 0 = never calibrated."""
+        ts = self.db.get_setting("calib_ts", None)
+        if ts is None:                           # before 2026.12.29: from what's been recorded
+            rows = [r["ts"] for r in self.db.baselines()] + [r["ts"] for r in self.db.flows()] + \
+                   [e["ts"] for e in (self.db.get_setting("calib_log", []) or [])]
+            ts = float(max(rows)) if rows else 0.0
+            self.db.set_setting("calib_ts", ts)
+        return float(ts)
+
+    def calib_changed(self):
+        self.db.set_setting("calib_ts", max(self.clock.now(), self.calib_ts() + 1))
+        self.calib_note, self.calib_err, self.calib_next = None, None, 0.0
+
+    def calib_payload(self):
+        s = self.settings
+        r1 = lambda v: None if v is None else round(float(v), 1)
+        latest = {}
+        for b in self.db.baselines():
+            latest[b["kind"]] = b
+        data = {"v": 1, "app": U.current_version(), "soil": {k: s[k] for k in CAL_KEYS},
+                "base": [[b["kind"], round(b["ts"]), r1(b["value"]), r1(b["sd"]), b["n"], r1(b["temp"]), r1(b["hum"])]
+                         for b in latest.values()],
+                "flow": [[round(f["ts"]), r1(f["secs"]), r1(f["ml"]), f["speed"], f["dir"]] for f in self.db.flows()][-20:]}
+        while len(json.dumps(data, separators=(",", ":"))) > 2900 and data["flow"]:
+            data["flow"] = data["flow"][1:]
+        return data
+
+    def calib_adopt(self, data, ts):
+        """Load a copy from the board: its numbers, plus any readings and pump measurements not here yet."""
+        if not isinstance(data, dict):
+            raise ValueError("the copy on the plant waterer isn't one this app can read")
+        num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+        soil = data.get("soil") or {}
+        patch = {k: soil[k] for k in CAL_KEYS if num(soil.get(k))}
+        have = {(b["kind"], round(b["ts"])) for b in self.db.baselines()}
+        for row in data.get("base") or []:
+            kind, bts, value, sd, n, temp, hum = (list(row) + [None] * 7)[:7]
+            if kind in self.BASELINES and num(bts) and num(value) and (kind, round(bts)) not in have:
+                self.db.add_baseline(bts, kind, value, sd, n, temp, hum, "copied from the plant waterer")
+        have = {round(f["ts"]) for f in self.db.flows()}
+        added = 0
+        for row in data.get("flow") or []:
+            fts, secs, ml, speed, direction = (list(row) + [None] * 5)[:5]
+            if num(fts) and num(secs) and num(ml) and secs > 0 and ml > 0 and round(fts) not in have:
+                self.db.add_flow(fts, secs, ml, int(speed or 255), -1 if (direction or 1) < 0 else 1)
+                added += 1
+        if patch:
+            self.save_settings(patch)
+        if added:
+            self.save_settings({"controller": self.plan_to_controller()})
+        self.db.set_setting("calib_ts", float(ts))
+        self.health_cache = None
+
+    async def sync_calib(self, st):
+        """Called with each status: copy the calibration to the board, or load the board's if it's newer."""
+        board_ts = st.get("calib_ts")
+        if board_ts is None or self.device is None or time.time() < self.calib_next:
+            return
+        board_ts, local = int(board_ts), self.calib_ts()
+        if board_ts == int(local):
+            return
+        try:
+            if board_ts > local:
+                async with self.lock:
+                    got = await self.device.calib_get()
+                if int(got.get("calib_ts") or 0) == board_ts and got.get("calib"):
+                    self.calib_adopt(got["calib"], board_ts)
+                    self.calib_note = {"ts": board_ts, "text": "Loaded the calibration kept on the plant waterer."}
+                    log.info("calibration loaded from the plant waterer (made %s)", time.strftime("%Y-%m-%d %H:%M", time.localtime(board_ts)))
+                    return
+                if local <= 0:                   # it says it has one but sent none: nothing to load or send
+                    self.calib_next = time.time() + 300
+                    return
+            async with self.lock:
+                await self.device.calib_put(int(local), self.calib_payload())
+            st["calib_ts"] = int(local)
+            self.calib_err = None
+            log.info("calibration copied to the plant waterer")
+        except (DeviceError, ValueError, TypeError, KeyError) as e:
+            self.calib_err = str(e)
+            self.calib_next = time.time() + 60
+            log.warning("couldn't copy the calibration to or from the plant waterer: %s", e)
+
+    def calib_state(self):
+        st = self.status if self.connected else None
+        board_ts = (st or {}).get("calib_ts")
+        local = self.calib_ts()
+        return {"local_ts": local or None, "board_ts": board_ts or None,
+                "on_board": None if st is None else board_ts is not None,
+                "same": board_ts is not None and int(board_ts) == int(local),
+                "note": self.calib_note, "error": self.calib_err}
 
     def baselines_state(self):
         rows = self.db.baselines()
