@@ -97,6 +97,10 @@ After changing the ESP32 sketch, rebuild the file the app ships with: `bash tool
 - **It won't water above the max temperature**, and it **pauses** after the max tries in a row leave the soil dry: blue light flashing fast, and a Status item. **Resume watering** restarts it; it also resumes by itself when the soil gets wet. With the plan Off it never pauses (esp32-1.6).
 - **Scheduled waterings** wait while the sensor's watering or soaking is under way. The board remembers when it last watered, once it knows the time from the internet, so a power cut doesn't reset the schedule.
 
+## Alerts
+
+`alerts` table (`waterer/db.py`): **one open alert per kind**. When a kind that's already showing is raised again, that row gets `count + 1`, `last_ts` and the newest title and message, and a hidden row (`acked = 2`) keeps the pump run's `ref` so the same run is never raised twice. A desktop notification is sent only for a new alert. **Dismiss** sets `acked = 1`; the next time it happens, it's a new alert. Databases from older versions get the two columns, and their open repeats are merged into the first one, the first time the new version opens them.
+
 ## The "soil didn't get wetter" alert
 
 After every forward run of 3 s or more (except runs caught in a measuring jug), the app waits the **check time** (30 min by default), then compares the soil reading before and after. If it dropped by less than the bigger of the **smallest drop** (8 by default) and a quarter of what the model expects for that pump time, you get a Status item, a desktop pop-up (`notify-send` on Linux, Notification Center on macOS) and, if you allowed it, a browser notification.

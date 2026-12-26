@@ -70,7 +70,26 @@ class DB:
         self.con.row_factory = sqlite3.Row
         with self.lock:
             self.con.executescript(SCHEMA)
+            self._migrate()
             self.con.commit()
+
+    def _migrate(self):
+        """Changes for databases made by older versions of the app."""
+        cols = {r[1] for r in self.con.execute("PRAGMA table_info(alerts)")}
+        if "count" not in cols:                  # one alert per problem: repeats are counted, not added
+            self.con.execute("ALTER TABLE alerts ADD COLUMN count INTEGER NOT NULL DEFAULT 1")
+            self.con.execute("ALTER TABLE alerts ADD COLUMN last_ts REAL")
+            # merge the open alerts older versions raised again and again: keep the first, with the newest text
+            for (kind,) in self.con.execute("SELECT kind FROM alerts WHERE acked=0 GROUP BY kind HAVING COUNT(*)>1").fetchall():
+                rows = self.con.execute("SELECT id, ts, title, message FROM alerts WHERE kind=? AND acked=0 ORDER BY ts",
+                                        (kind,)).fetchall()
+                first, last = rows[0], rows[-1]
+                self.con.execute("UPDATE alerts SET count=?, last_ts=?, title=?, message=? WHERE id=?",
+                                 (len(rows), last[1], last[2], last[3], first[0]))
+                self.con.executemany("UPDATE alerts SET acked=2 WHERE id=?", [(r[0],) for r in rows[1:]])
+            # wording from before the water container had a stopper
+            self.con.execute("UPDATE alerts SET message=replace(message, 'Check the water bag has water,', "
+                             "'Check the water container has water and its black stopper is in,') WHERE acked=0")
 
     # -- generic helpers
     def q(self, sql, args=()):
@@ -180,10 +199,23 @@ class DB:
 
     # -- alerts
     def add_alert(self, ts, kind, title, message, ref=None):
-        if ref is not None and self.q("SELECT id FROM alerts WHERE kind=? AND ref=?", (kind, ref)):
-            return None                                  # already raised for this pump run
-        return self.x("INSERT INTO alerts(ts, kind, title, message, ref) VALUES(?,?,?,?,?)",
-                      (ts, kind, title, message, ref))
+        """Raise an alert. One open alert per kind: if this problem is already showing, it's counted there
+        (newest details, the time it was last seen) instead of adding another. Returns the new alert's id,
+        or None if it was a repeat (so no second desktop pop-up)."""
+        with self.lock:
+            if ref is not None and self.q("SELECT id FROM alerts WHERE kind=? AND ref=?", (kind, ref)):
+                return None                              # already raised for this pump run
+            open_ = self.q("SELECT id FROM alerts WHERE kind=? AND acked=0 ORDER BY ts LIMIT 1", (kind,))
+            if open_:
+                self.con.execute("UPDATE alerts SET count=count+1, last_ts=?, title=?, message=? WHERE id=?",
+                                 (ts, title, message, open_[0]["id"]))
+                # kept (hidden) so this pump run isn't raised twice
+                self.con.execute("INSERT INTO alerts(ts, kind, title, message, ref, acked) VALUES(?,?,?,?,?,2)",
+                                 (ts, kind, title, message, ref))
+                self.con.commit()
+                return None
+            return self.x("INSERT INTO alerts(ts, kind, title, message, ref) VALUES(?,?,?,?,?)",
+                          (ts, kind, title, message, ref))
 
     def alerts(self, include_acked=False, limit=50):
         where = "" if include_acked else "WHERE acked=0"
@@ -202,6 +234,6 @@ class DB:
     def prune(self, before_ts):
         with self.lock:
             for table, col in (("readings", "ts"), ("waterings", "ts_end"), ("models", "ts"),
-                               ("adjustments", "ts"), ("alerts", "ts")):
+                               ("adjustments", "ts"), ("alerts", "COALESCE(last_ts, ts)")):
                 self.con.execute(f"DELETE FROM {table} WHERE {col}<?", (before_ts,))
             self.con.commit()

@@ -18,8 +18,8 @@ import subprocess
 
 APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LAUNCHER = os.path.join(APP_DIR, "open.sh")
-ICON_PNG = os.path.join(APP_DIR, "waterer", "static", "icon-256.png")
-ICON_ICNS = os.path.join(APP_DIR, "waterer", "static", "icon.icns")
+ICON_PNG = os.path.join(APP_DIR, "waterer", "static", "app-icon-256.png")
+ICON_ICNS = os.path.join(APP_DIR, "waterer", "static", "app-icon.icns")
 NAME = "Plant Waterer"
 DESKTOP_FILE = "plant-waterer.desktop"
 BUNDLE_ID = "com.plantwaterer.launcher"
@@ -197,11 +197,32 @@ def remove():
     return status()
 
 
+def _out_of_date():
+    """An installed icon that differs from what this version would make (a new picture, or a moved folder)."""
+    for path, _ in _places():
+        if not (os.path.lexists(path) and _ours(path)):
+            continue
+        if not _points_here(path):
+            return True
+        try:
+            if _mac():
+                if path.endswith(".app") and not os.path.islink(path):
+                    with open(os.path.join(path, "Contents", "Resources", "icon.icns"), "rb") as f, open(ICON_ICNS, "rb") as g:
+                        if f.read() != g.read() or _text(path) != _launcher_script():
+                            return True
+            elif _text(path) != _desktop_entry():
+                return True
+        except OSError:
+            return True
+    return False
+
+
 def refresh_if_moved():
-    """At start: if there's an icon and it opens another app folder (moved, or downloaded again), point it here."""
+    """At start: if there's an icon and it opens another app folder (moved, or downloaded again), or this version
+    has a new picture for it, make it again."""
     try:
         st = status()
-        if st["installed"] and not st["this_folder"]:
+        if st["installed"] and _out_of_date():
             install()
             return True
     except (OSError, RuntimeError, subprocess.SubprocessError):

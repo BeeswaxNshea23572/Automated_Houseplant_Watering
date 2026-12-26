@@ -106,7 +106,7 @@ To stop all automatic watering, choose **Off** and click **Save plan**.
 ### Home
 
 - **Instructions:** the one-time setup, with ticks, and what to do regularly.
-- **Status:** whether the plant waterer is connected, and anything that needs you, each with a button to fix it: **Reconnect**, **Check the Wi-Fi**, **Resume watering**, **Dismiss**.
+- **Status:** whether the plant waterer is connected, and anything that needs you, each with a button to fix it: **Reconnect**, **Check the Wi-Fi**, **Resume watering**, **Dismiss**. Each problem shows once: if it happens again before you click **Dismiss**, the same card shows the newest details and "First seen …, N times, last …", and there's no second pop-up.
 - **How does the plant look today?** Score the plant from 1 (poor) to 5 (thriving), with a note if you like, then click **Save**. Do this **at most once every 2 days, at least once every 2 weeks**, and whenever a change is clear.
   **Why:** the **Model** tab learns from these scores which watering keeps your plant healthy. It needs at least 5.
 - **Planter** and **Watering plan:** section 3.

@@ -185,7 +185,9 @@ function renderStatus(j) {
     const extra = a.kind === "lockout" ? [["Resume watering", resumeWatering]] : a.kind === "offline" ? [["Reconnect", () => reconnect()]] :
       a.kind === "reminder" ? [["Score it now", goToday]] : a.kind === "no_wetting" ? [["Open Pump", () => showTab("pump")]] : [];
     const it = sxItem(a.kind === "reminder" ? "info" : "warn", a.title, doText, why, [...extra, dismiss]);
-    it.querySelector(".sxbody").insertAdjacentHTML("beforeend", `<span class="when">${fmtDate(a.ts)}</span>`);
+    const n = a.count || 1;
+    it.querySelector(".sxbody").insertAdjacentHTML("beforeend", `<span class="when">First seen ${fmtDate(a.ts)}`
+      + (n > 1 && a.last_ts ? ` · ${n} times, last ${fmtDate(a.last_ts)}` : "") + "</span>");
     items.push(it);
     if (!seenAlerts.has(a.id)) {
       seenAlerts.add(a.id);
