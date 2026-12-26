@@ -9,6 +9,36 @@
 <script src="/plotly.min.js"></script>
 </head>
 <body>
+<svg class="sprite" aria-hidden="true" focusable="false"><defs>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11"/><circle cx="5" cy="18" r="1.3"/></symbol>
+<symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2.2-5.5 4 11 2.3-5.5H21"/></symbol>
+<symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 21v-7"/><path d="M12 14c0-4.2 3-7.2 8-7.2 0 5-3 7.2-8 7.2z"/><path d="M12 13.5c0-3-2.5-5.6-7-5.6 0 4 2.5 5.6 7 5.6z"/></symbol>
+<symbol id="i-pot" viewBox="0 0 24 24"><path d="M5.5 11h13l-1.5 8.4A1.8 1.8 0 0 1 15.2 21H8.8A1.8 1.8 0 0 1 7 19.4z"/><path d="M4 8h16v3H4z"/><path d="M12 8V5.5m0 0C11 3.6 9.3 3 7.8 3.3c.3 1.8 2 2.8 4.2 2.2zm0 0c1-1.9 2.7-2.5 4.2-2.2-.3 1.8-2 2.8-4.2 2.2z"/></symbol>
+<symbol id="i-plan" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M12 12.6s-2.3 2.5-2.3 4a2.3 2.3 0 0 0 4.6 0c0-1.5-2.3-4-2.3-4z"/></symbol>
+<symbol id="i-can" viewBox="0 0 24 24"><path d="M5 10h9v8.5A2.5 2.5 0 0 1 11.5 21h-4A2.5 2.5 0 0 1 5 18.5z"/><path d="M14 13l5.5-4.5 2 1.2"/><path d="M7.2 10V8.2a2.3 2.3 0 0 1 4.6 0V10"/><path d="M19 13.5v1.2M21 13v1.4M17.3 15.5v1"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5.5-7"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 8.8a14 14 0 0 1 19 0M5.6 12.2a9.5 9.5 0 0 1 12.8 0M8.7 15.5a5 5 0 0 1 6.6 0"/><circle cx="12" cy="19" r="1.3"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.6 2.2H4.4z"/><path d="M10 20.6a2 2 0 0 0 4 0"/></symbol>
+<symbol id="i-loop" viewBox="0 0 24 24"><path d="M20 11A8 8 0 0 0 5.6 6.4L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.4 4.6L20 16"/><path d="M20 20.5V16h-4.5"/></symbol>
+<symbol id="i-desktop" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><rect x="6" y="7.3" width="4.6" height="4.6" rx="1.2"/></symbol>
+<symbol id="i-update" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 16.5V8M8.5 11.3L12 7.8l3.5 3.5"/></symbol>
+<symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></symbol>
+<symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.6" rx="7.5" ry="2.8"/><path d="M4.5 5.6v12.8c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V5.6"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></symbol>
+<symbol id="i-gauge" viewBox="0 0 24 24"><path d="M3.6 17.5a9 9 0 1 1 16.8 0"/><path d="M12 14.5l4.2-5"/><circle cx="12" cy="14.5" r="1.5"/><path d="M6.4 12.6l1.1.5M12 6.4v1.2M17.6 12.6l-1.1.5"/></symbol>
+<symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 2.5v4.5M15 2.5v4.5"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v4.5"/></symbol>
+<symbol id="i-hand" viewBox="0 0 24 24"><path d="M9 12V4.6a1.6 1.6 0 0 1 3.2 0V11"/><path d="M12.2 10.2a1.6 1.6 0 0 1 3.2 0V12"/><path d="M15.4 11a1.6 1.6 0 0 1 3.2 0v4a6 6 0 0 1-6 6h-.7a6 6 0 0 1-4.7-2.3l-2.6-3.3a1.6 1.6 0 0 1 2.4-2.1L9 15.5"/></symbol>
+<symbol id="i-jug" viewBox="0 0 24 24"><path d="M6 4h11l-1 15.8A1.6 1.6 0 0 1 14.4 21.3H8.6A1.6 1.6 0 0 1 7 19.8z"/><path d="M16.8 7.5h1.7A1.5 1.5 0 0 1 20 9v3a1.5 1.5 0 0 1-1.5 1.5h-2"/><path d="M8.2 9h3M8.4 13h4M8.6 17h3"/></symbol>
+<symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.8.6 1.1 1.4 1.1 2.2h5c0-.8.3-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+<symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 17l5.5-5.5 4 3L20 7"/><path d="M15 7h5v5"/></symbol>
+<symbol id="i-bars" viewBox="0 0 24 24"><path d="M4 3.5v17"/><rect x="4" y="5.5" width="12" height="3.6" rx="1.2"/><rect x="4" y="10.7" width="7" height="3.6" rx="1.2"/><rect x="4" y="15.9" width="15" height="3.6" rx="1.2"/></symbol>
+<symbol id="i-map" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></symbol>
+<symbol id="i-scatter" viewBox="0 0 24 24"><path d="M3 3v18h18"/><circle cx="8" cy="15.5" r="1.4"/><circle cx="11.5" cy="10.5" r="1.4"/><circle cx="15.5" cy="13" r="1.4"/><circle cx="18.5" cy="6.5" r="1.4"/></symbol>
+<symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M10 4a2 2 0 0 1 4 0v1h4a1 1 0 0 1 1 1v4h-1a2 2 0 0 0 0 4h1v4a1 1 0 0 1-1 1h-4v-1a2 2 0 0 0-4 0v1H6a1 1 0 0 1-1-1v-4h1a2 2 0 0 0 0-4H5V6a1 1 0 0 1 1-1h4z"/></symbol>
+<symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9.3h18M3 14.7h18M9 9.3V20"/></symbol>
+<symbol id="i-steps" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 12h3M14 12h3"/></symbol>
+</defs></svg>
 <header>
   <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2c-1.6 2.2-2.4 3.4-2.4 4.4a2.4 2.4 0 0 0 4.8 0c0-1-.8-2.2-2.4-4.4z" fill="var(--accent)"/><path d="M16 18v-8" stroke="var(--leaf)" stroke-width="1.8" stroke-linecap="round"/><path d="M16 13c1-4 5-6 9-5-1 4-5 6-9 5z" fill="var(--leaf)"/><path d="M16 15c-1-4-5-6-9-5 1 4 5 6 9 5z" fill="var(--leaf)"/><rect x="8" y="17" width="16" height="3.2" rx="1" fill="var(--pot)"/><path d="M9.5 20.2h13L21 29H11z" fill="var(--pot)"/></svg>
   <h1>Plant Waterer</h1>
@@ -75,7 +105,7 @@
     </section>
     <div class="cols">
       <section class="card">
-        <h2>Water by hand</h2>
+        <h2><span class="hic" aria-hidden="true"><svg><use href="#i-can"/></svg></span>Water by hand</h2>
         <p class="do">Need water now? Type how much and click <b>Water now</b>: it waters once.</p>
         <p class="why"><b>Why:</b> for a hot day or a thirsty plant, without changing the plan. The amount turns into pumping time with the pump's rate (3 Pump).</p>
         <div class="row"><label class="inline"><input id="nowMl" type="number" min="5" max="5000" step="10" placeholder="e.g. 200"> mL</label>
@@ -88,7 +118,7 @@
     </div>
 
     <section class="card wide">
-      <div class="head"><h2>History</h2>
+      <div class="head"><h2><span class="hic" aria-hidden="true"><svg><use href="#i-chart"/></svg></span>History</h2>
         <div class="seg" id="range"><button data-h="1">1 h</button><button data-h="24">24 h</button><button data-h="168" class="on">7 days</button><button data-h="720">30 days</button><button data-h="2160">90 days</button></div>
       </div>
       <p class="do">Point at the chart to read values; pick a time range on the right. To see small changes in the soil reading, pick <b>Scale to max</b>.</p>
@@ -98,7 +128,7 @@
     </section>
 
     <section class="card" id="exportCard">
-      <h2>Download your data</h2>
+      <h2><span class="hic" aria-hidden="true"><svg><use href="#i-download"/></svg></span>Download your data</h2>
       <p class="do">Pick the start and end (or a quick range), choose what to include, then click <b>Download CSV</b>.</p>
       <p class="why"><b>Why:</b> a spreadsheet (Excel, Numbers, LibreOffice, Google Sheets) opens it as a table: one row per reading (saved every minute) and one per watering and plant score, with the date, the time and the units in the column headings. The <b>Record</b> column says what each row is, so you can filter it.</p>
       <div class="row exrange">
@@ -138,7 +168,7 @@
     <div class="intro"><b>Step 1 of 3 · Connect.</b> Get the header to say <b>ESP32 connected</b>, then set how the app should tell you things.
       <span class="soft">Why: everything else needs readings from the plant waterer.</span></div>
     <section class="card" id="wifiCard">
-      <h2>Connect</h2>
+      <h2><span class="hic" aria-hidden="true"><svg><use href="#i-wifi"/></svg></span>Connect</h2>
       <p id="wifiNow" class="sxconn"></p>
       <div id="setupCard" hidden>
         <p id="setupStatus" class="hint"></p>
@@ -214,7 +244,7 @@
 
     <div class="cols">
       <section class="card">
-        <h2>Notifications</h2>
+        <h2><span class="hic" aria-hidden="true"><svg><use href="#i-bell"/></svg></span>Notifications</h2>
         <p class="do">Leave this on to get a pop-up on this computer when the plant waterer needs you.</p>
         <p class="why"><b>Why:</b> an empty water container, lost Wi-Fi or paused watering need a person; the same messages show in Status, at the top of Home.</p>
         <label class="check"><input id="sNotify" type="checkbox"> Notifications on</label>
@@ -229,7 +259,7 @@
       </section>
 
       <section class="card">
-        <h2>Run in the background</h2>
+        <h2><span class="hic" aria-hidden="true"><svg><use href="#i-loop"/></svg></span>Run in the background</h2>
         <p class="do">Tick this to keep the app running with no window open, starting when you log in.</p>
         <p class="why"><b>Why:</b> the plant waterer waters by itself either way, but only a running app logs readings, sends notifications and learns. Open it any time with the <b>Desktop icon</b> (below), or at <a href="http://localhost:8765">http://localhost:8765</a> (bookmark it). If it ever stops, it starts again by itself, and this box says when and why.</p>
         <label class="check"><input id="bgOn" type="checkbox"> Run in the background</label>
@@ -239,7 +269,7 @@
       </section>
 
       <section class="card" id="scBox">
-        <h2>Desktop icon</h2>
+        <h2><span class="hic" aria-hidden="true"><svg><use href="#i-desktop"/></svg></span>Desktop icon</h2>
         <p class="do">Click <b>Add the icon</b>. From then on, double-click <b>Plant Waterer</b> on your Desktop, or find it in your apps, to open this page.</p>
         <p class="why"><b>Why:</b> no terminal needed. The icon opens the app if it's running, starts the background copy again if it had stopped, or else starts the app with no window. Close the browser tab whenever you like: the app keeps running.</p>
         <p id="scState" class="hint"></p>
@@ -247,7 +277,7 @@
       </section>
 
       <section class="card" id="appBox">
-        <h2>This app</h2>
+        <h2><span class="hic" aria-hidden="true"><svg><use href="#i-update"/></svg></span>This app</h2>
         <p class="do">Leave <b>Update automatically</b> ticked: the app and its model then keep up to date by themselves. Untick it to update only when you click <b>Check for updates</b>.</p>
         <p class="hint" id="appText">Version …</p>
         <label class="check"><input id="autoUpd" type="checkbox"> Update automatically from GitHub (the main branch)</label>
@@ -257,14 +287,14 @@
       </section>
 
       <section class="card" id="fwBox" hidden>
-        <h2>Plant waterer program</h2>
+        <h2><span class="hic" aria-hidden="true"><svg><use href="#i-chip"/></svg></span>Plant waterer program</h2>
         <p class="hint" id="fwText"></p>
         <div class="row"><button type="button" id="fwUpdate">Update the plant waterer</button><span id="fwMsg" class="msg"></span></div>
         <p class="why"><b>Why:</b> new versions add features and fixes. It goes over Wi-Fi in about a minute, with nothing to change in the firewall; if anything goes wrong the old program keeps running, and your Wi-Fi, key and settings stay on the board.</p>
       </section>
 
       <section class="card">
-        <h2>Data</h2>
+        <h2><span class="hic" aria-hidden="true"><svg><use href="#i-db"/></svg></span>Data</h2>
         <p class="do">The defaults are fine. To get your data in a spreadsheet, use <b>Download your data</b> on the Data tab.</p>
         <p class="why"><b>Why:</b> raw readings are kept for up to 90 days; scores, calibrations and baselines are kept for good.</p>
         <div class="grid2">
@@ -285,6 +315,7 @@
     <div class="intro"><b>Step 2 of 3 · Calibrate the soil sensor.</b> Record four readings, in order. Do it once, and again if you move the sensor to another pot.
       <span class="soft">Why: the sensor gives a number, not "wet" or "dry"; these readings tell the app what the numbers mean for your sensor and soil.</span></div>
     <section class="card wizard">
+      <h2><span class="hic" aria-hidden="true"><svg><use href="#i-steps"/></svg></span>Record the four readings</h2>
       <ol class="stepper" id="wzSteps">
         <li><button data-step="0"><span>1</span> In water</button></li>
         <li><button data-step="1"><span>2</span> Dry soil</button></li>
@@ -315,7 +346,7 @@
     </section>
 
     <section class="card">
-      <h2>Your calibration</h2>
+      <h2><span class="hic" aria-hidden="true"><svg><use href="#i-gauge"/></svg></span>Your calibration</h2>
       <p class="do">Check all four are recorded. If a <b>Use it</b> button appears, click it.</p>
       <p class="why"><b>Why:</b> water and air set the ends of the scale; dry and watered soil set when to water ("Dry at"). Only the soil sensor needs this: the DHT22 is calibrated at the factory (±0.5 °C, ±2–5 % humidity).</p>
       <div class="base4">
@@ -346,7 +377,7 @@
     </section>
 
     <details class="card wide">
-      <summary><b>Check the wiring</b> (sensor test)</summary>
+      <summary><span class="hic" aria-hidden="true"><svg><use href="#i-plug"/></svg></span><b>Check the wiring</b> (sensor test)</summary>
       <p class="do">Click <b>Start test</b>, then lift the soil sensor into the air, dip it in water, and breathe on the DHT22.</p>
       <p class="why"><b>Why:</b> each sensor should react (soil reading up in air and down in water; humidity jumps, then settles). The boxes say which wire to check if one doesn't.</p>
       <div class="row tight"><button id="stToggle">Start test</button><button id="stClear" class="ghost">Clear</button><button id="stCopy" class="ghost">Copy</button>
@@ -364,7 +395,7 @@
       <span class="soft">Why: so you can water by the millilitre instead of by seconds.</span></div>
     <div class="cols">
       <section class="card">
-        <h2>Pump by hand</h2>
+        <h2><span class="hic" aria-hidden="true"><svg><use href="#i-hand"/></svg></span>Pump by hand</h2>
         <p class="do">Press and hold a button. <b>Forward</b> waters the plant; <b>Backward</b> pulls water back into the water container.</p>
         <p class="why"><b>Why:</b> to prime the tube, empty it before moving the plant, or check the pump. It runs only while you hold (mouse, touch, or Space/Enter), at most 60 s, and stops within a second if the Wi-Fi drops.</p>
         <div class="holdrow">
@@ -379,7 +410,7 @@
         </div>
         <h3>Run for a set time or amount</h3>
         <p class="do">Pick a direction and a time, or type an amount, then click Run or Pump it. <b>Stop the pump</b> ends any run.</p>
-        <p class="why"><b>Why:</b> for a measured watering or test. The app turns seconds into mL with the pump's rate (right).</p>
+        <p class="why"><b>Why:</b> for a measured watering or test. The app turns seconds into mL with the pump's rate (Pump rate, below).</p>
         <div class="row">
           <label class="inline">Run <select id="runDir"><option value="1">forward</option><option value="-1">backward</option></select> for
             <input id="runSecs" type="number" min="1" max="900" value="5" step="1"> s</label>
@@ -393,7 +424,7 @@
       </section>
 
       <section class="card">
-        <h2>Pump rate</h2>
+        <h2><span class="hic" aria-hidden="true"><svg><use href="#i-jug"/></svg></span>Pump rate</h2>
         <div id="fcRate" class="rate">Not calibrated yet.</div>
         <p id="flowCopy" class="copyline"></p>
         <h3>Type in a measurement</h3>
@@ -436,9 +467,10 @@
 
   <!-- ============================================================== HOME -->
   <section class="tab" id="tab-home" role="tabpanel">
+    <div class="leafband big" data-leaves="30" aria-hidden="true"></div>
     <div class="hometop">
         <section class="card howoften" id="howOften">
-          <h2>Instructions</h2>
+          <h2><span class="hic" aria-hidden="true"><svg><use href="#i-list"/></svg></span>Instructions</h2>
           <h3>Setup: one time <span id="setupCount" class="hint"></span></h3>
           <p class="do">Do these in order; each gets a tick when it's done.</p>
           <p class="why"><b>Why:</b> the plant waterer needs your Wi-Fi once, and the app needs to learn what your sensor's numbers and your pump's seconds mean.</p>
@@ -460,18 +492,18 @@
               <span id="nextScore" class="nextscore"></span></li>
             <li><b>Check the water container about once a week</b>, and refill it before it runs low (then push the black stopper back in).
               <span class="why"><b>Why:</b> with an empty bag the pump runs dry and watering pauses; Status tells you if that happens.</span></li>
-            <li><b>Read Status</b> (next to this box) whenever you open the app, and do what it says.
+            <li><b>Read Status</b> (just below this box) whenever you open the app, and do what it says.
               <span class="why"><b>Why:</b> it lists anything that needs a person. With notifications on (1 Setup) you also get a pop-up.</span></li>
           </ul>
         </section>
         <section class="card status" id="statusCard">
-          <h2>Status</h2>
+          <h2><span class="hic" aria-hidden="true"><svg><use href="#i-pulse"/></svg></span>Status</h2>
           <p id="sxConn" class="sxconn"></p>
           <div id="sxItems" class="sxitems"></div>
           <p id="reconnectMsg" class="msg"></p>
         </section>
         <section class="card" id="todayCard">
-          <h2>How does the plant look today?</h2>
+          <h2><span class="hic" aria-hidden="true"><svg><use href="#i-sprout"/></svg></span>How does the plant look today?</h2>
           <p class="do">Pick a score (point at a number to see what it means), add a note if something changed, and click Save.</p>
           <p class="why"><b>Why:</b> these scores are the only way the Model tab learns which watering keeps the plant healthy.</p>
           <div class="respbox"></div>
@@ -481,7 +513,7 @@
       <span class="soft">Why: the right amount of water depends on how much soil there is.</span></div>
     <div class="cols">
       <section class="card">
-        <h2>Planter</h2>
+        <h2><span class="hic" aria-hidden="true"><svg><use href="#i-pot"/></svg></span>Planter</h2>
         <p class="do">Measure the <b>inside</b> of the planter: across the top, and how deep the soil is. Then click Save.</p>
         <p class="why"><b>Why:</b> the soil volume sets the starting amount of water, and it's one of the model's predictors.</p>
         <div class="grid2">
@@ -497,7 +529,7 @@
       </section>
 
       <section class="card" id="planCard">
-        <h2>Watering plan</h2>
+        <h2><span class="hic" aria-hidden="true"><svg><use href="#i-plan"/></svg></span>Watering plan</h2>
         <p class="do">It starts <b>Off</b>: it waters only when you tell it. To water by itself, pick when and how much, then click Save plan. Not sure how much? Click <b>Use it</b> on your kind of plant, below.</p>
         <p class="why"><b>Why:</b> the plant waterer follows this by itself, even with the app closed, so it should only start once you've chosen.</p>
         <div class="dir" role="radiogroup" aria-label="When to water">
@@ -534,27 +566,27 @@
   <!-- ============================================================== MODEL -->
   <section class="tab" id="tab-model" role="tabpanel" hidden>
     <section class="card wide">
-      <div class="head"><h2>What keeps the plant healthy</h2><span id="hSummary" class="hint"></span></div>
+      <div class="head"><h2><span class="hic" aria-hidden="true"><svg><use href="#i-bulb"/></svg></span>What keeps the plant healthy</h2><span id="hSummary" class="hint"></span></div>
       <p class="do">Read the boxes below from left to right and do what they say. <b>Use this plan</b> sets a suggested watering.</p>
       <p class="why"><b>Why:</b> the model compares your scores with the watering, temperature, humidity and soil in the 14 days before each. It finds patterns, not proof: change one thing at a time for two weeks and keep scoring.</p>
       <div id="hRecs" class="recs"></div>
     </section>
     <section class="card wide">
-      <h2>Predictors</h2>
+      <h2><span class="hic" aria-hidden="true"><svg><use href="#i-sliders"/></svg></span>Predictors</h2>
       <p class="do">Look for the biggest numbers in "Effect on health", and whether they help or hurt.</p>
       <p class="why"><b>Why:</b> the effect is how much the score (1–5) changes for one step of that predictor; the range is where 80 % of refits landed, so a range that crosses 0 means "not sure yet".</p>
       <div class="tablewrap"><table id="hPred"><thead><tr><th>Predictor</th><th class="num">Last <span id="hLook">14</span> days</th><th>Effect on health</th><th class="num">80 % range</th><th class="num">Correlation</th><th>You set it?</th></tr></thead><tbody></tbody></table></div>
     </section>
     <div class="cols2">
-      <section class="card"><h2>Health over time</h2>
+      <section class="card"><h2><span class="hic" aria-hidden="true"><svg><use href="#i-trend"/></svg></span>Health over time</h2>
         <p class="why">Scores (darker = healthier) above, water per day below, on the same dates.</p>
         <div id="hTime" class="chart tall"></div></section>
-      <section class="card"><h2>Effects</h2>
+      <section class="card"><h2><span class="hic" aria-hidden="true"><svg><use href="#i-bars"/></svg></span>Effects</h2>
         <p class="why">Right of the line helps, left hurts; the whiskers are the 80 % range.</p>
         <div id="hEffects" class="chart tall"></div></section>
     </div>
     <section class="card wide">
-      <div class="head"><h2>Health map</h2>
+      <div class="head"><h2><span class="hic" aria-hidden="true"><svg><use href="#i-map"/></svg></span>Health map</h2>
         <div class="row tight"><label class="inline">across <select id="hmX"></select></label><label class="inline">up <select id="hmY"></select></label></div>
       </div>
       <p class="do">Pick two predictors. Look for where the dark dots and shading are.</p>
@@ -563,7 +595,7 @@
       <div class="row tight"><label class="inline">What-if for <select id="hwX"></select></label></div>
     </section>
     <section class="card wide">
-      <div class="head"><h2>Every predictor at once</h2>
+      <div class="head"><h2><span class="hic" aria-hidden="true"><svg><use href="#i-scatter"/></svg></span>Every predictor at once</h2>
         <div class="row tight" id="splomPick"></div>
       </div>
       <p class="do">Tick up to four predictors to compare them in pairs.</p>
@@ -574,7 +606,7 @@
       <div id="hPar" class="chart tall"></div>
     </section>
     <section class="card wide" id="mpCard">
-      <div class="head"><h2>Model plugin</h2><span id="mpName" class="hint"></span></div>
+      <div class="head"><h2><span class="hic" aria-hidden="true"><svg><use href="#i-puzzle"/></svg></span>Model plugin</h2><span id="mpName" class="hint"></span></div>
       <p class="do">Nothing to do: the model updates itself along with the app (<b>1 Setup → This app → Update automatically</b>). To check now, click <b>Check for a newer model</b>.</p>
       <p class="why"><b>Why:</b> the model is a separate plugin, so it can improve without a new app. Your scores and readings stay as they are: a new model just learns from them again. If you prefer the old one, <b>Go back to the previous model</b>.</p>
       <p class="hint" id="mpText"></p>
@@ -590,12 +622,13 @@
       </details>
     </section>
     <details class="card wide">
-      <summary><b>Your records</b> (every score and its predictors)</summary>
+      <summary><span class="hic" aria-hidden="true"><svg><use href="#i-table"/></svg></span><b>Your records</b> (every score and its predictors)</summary>
       <p class="why">Delete a record if it was a mistake: the model refits without it.</p>
       <div class="tablewrap"><table id="hData"><thead></thead><tbody></tbody></table></div>
     </details>
   </section>
 
+  <div class="leafband" data-leaves="22" aria-hidden="true"></div>
   <footer><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M7 20h10M10 20c5.5-2.5.8-6.4 3-10M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8zM14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg> The plant waterer keeps watering even when this app is closed.</footer>
 </main>
 

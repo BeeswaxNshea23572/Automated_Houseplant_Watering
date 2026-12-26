@@ -95,10 +95,7 @@ body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-i
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cpath fill='%232F7A45' d='M10 190C40 120 90 60 190 10 170 110 110 170 10 190zM10 190C70 140 120 90 165 40'/%3E%3C/svg%3E") left -50px top 120px / 260px no-repeat; }
 .ic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tile .ic { color: var(--leaf); }
-.card h2 { display: flex; align-items: center; gap: 8px; }
-.card h2::before { content: ""; width: 16px; height: 16px; flex: none; background: var(--leaf);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 20C4 10 10 4 21 3c0 11-6 17-16 17zm0 0c4-5 8-9 13-12'/%3E%3C/svg%3E") center / contain no-repeat;
-          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 20C4 10 10 4 21 3c0 11-6 17-16 17zm0 0c4-5 8-9 13-12'/%3E%3C/svg%3E") center / contain no-repeat; }
+.card h2 { display: flex; align-items: center; gap: 12px; }
 .hero { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 12px; }
 .plantcard { background: linear-gradient(160deg, var(--tint), var(--panel) 70%); border: 1px solid var(--line); border-radius: 16px;
   padding: 10px 16px; display: grid; grid-template-columns: 140px 1fr; gap: 10px; align-items: center; }
@@ -356,3 +353,74 @@ a.button:hover { background: rgba(14, 124, 123, 0.08); }
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='12' height='9' rx='2'/%3E%3Cpath d='M9 13v3m-3 0h6M16 8h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-1'/%3E%3C/svg%3E") center/contain no-repeat; }
 .copyline.ok { color: var(--ok, #2E7D5B); }
 .copyline.ok .soft { color: var(--soft); }
+
+/* ---------------------------------------------------------------- calm layout: one column, room to breathe */
+:root { --col: 860px; --gap: 30px; }
+body { line-height: 1.58; }
+main { max-width: var(--col); padding: 30px 20px 24px; gap: var(--gap); }
+.tab { gap: var(--gap); }
+.tabs { justify-content: center; }
+.cols, .cols2, .hero, .hometop { display: flex; flex-direction: column; align-items: stretch; gap: var(--gap); }
+.hometop > *, .cols > *, .cols2 > *, .hero > * { width: auto; max-width: none; }
+.hero { gap: 14px; }
+.card .cols2 { gap: 16px; }
+.card { padding: 22px 26px 24px; border-radius: 16px; box-shadow: 0 1px 2px rgba(20, 40, 40, .04), 0 6px 22px -14px rgba(20, 50, 50, .25); }
+.card h2 { font-size: 1.16rem; margin: 0 0 14px; letter-spacing: -.005em; }
+.card h3 { margin-top: 22px; }
+.intro { padding: 14px 20px; border-radius: 14px; }
+.do { margin: 6px 0 4px; }
+.why { margin: 0 0 14px; line-height: 1.55; }
+.row { margin-top: 10px; }
+details.card > summary { display: flex; align-items: center; gap: 12px; list-style: none; cursor: pointer; }
+details.card > summary::-webkit-details-marker { display: none; }
+details.card > summary::after { content: "›"; margin-left: auto; font-size: 1.4rem; line-height: 1; color: var(--soft); transition: transform .2s; }
+details[open].card > summary::after { transform: rotate(90deg); }
+.nextrow { margin-top: -6px; }
+@media (max-width: 560px) { :root { --gap: 20px; } main { padding: 18px 12px; } .card { padding: 18px 16px 20px; } }
+
+/* section icons: one per title, matching what the section does */
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.hic { flex: none; width: 36px; height: 36px; border-radius: 11px; display: inline-grid; place-items: center;
+  color: var(--accent); background: linear-gradient(145deg, var(--tint), color-mix(in srgb, var(--tint) 55%, var(--panel)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 16%, transparent), 0 2px 6px -3px color-mix(in srgb, var(--accent) 50%, transparent); }
+.hic svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.card.status .hic { color: var(--leaf); background: color-mix(in srgb, var(--leaf) 14%, var(--panel)); }
+.card.status.bad .hic { color: var(--danger); background: var(--warn-bg); }
+#planCard .hic, #todayCard .hic, .card .hic:has(use[href="#i-pot"]), .card .hic:has(use[href="#i-sprout"]) { color: var(--leaf); background: color-mix(in srgb, var(--leaf) 13%, var(--panel)); }
+.card .hic:has(use[href="#i-can"]), .card .hic:has(use[href="#i-jug"]) { color: var(--s3); background: color-mix(in srgb, var(--s3) 12%, var(--panel)); }
+.card .hic:has(use[href="#i-hand"]), .card .hic:has(use[href="#i-plug"]), .card .hic:has(use[href="#i-chip"]) { color: var(--s2); background: color-mix(in srgb, var(--s2) 13%, var(--panel)); }
+.card .hic:has(use[href="#i-puzzle"]), .card .hic:has(use[href="#i-bulb"]) { color: var(--s4); background: color-mix(in srgb, var(--s4) 13%, var(--panel)); }
+
+/* the leaf panels: a vine whose leaves rustle in a wave every few seconds (still for reduced motion) */
+.leafband { height: 84px; border-radius: 18px; overflow: hidden; position: relative; color: var(--leaf); }
+.leafband.big { height: 132px; background:
+  radial-gradient(120% 140% at 15% 0%, color-mix(in srgb, var(--leaf) 16%, transparent), transparent 60%),
+  radial-gradient(90% 120% at 90% 100%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 65%),
+  color-mix(in srgb, var(--panel) 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--leaf) 18%, var(--line)); }
+.leafband svg { display: block; width: 100%; height: 100%; }
+.leafband .vine { fill: none; stroke: color-mix(in srgb, var(--leaf) 70%, var(--pot-dark)); stroke-width: 2.4; stroke-linecap: round; opacity: .8; }
+.leafband .tendril { fill: none; stroke: color-mix(in srgb, var(--leaf) 75%, var(--pot-dark)); stroke-width: 1.3; stroke-linecap: round; opacity: .7; }
+.leafband .lf path { stroke: color-mix(in srgb, var(--leaf) 60%, black); stroke-width: .8; }
+.leafband .lf .rib { fill: none; stroke: color-mix(in srgb, var(--leaf) 30%, white); stroke-width: 1; opacity: .55; }
+.leafband .c0 { fill: var(--leaf); }
+.leafband .c1 { fill: color-mix(in srgb, var(--leaf) 78%, black); }
+.leafband .c2 { fill: color-mix(in srgb, var(--leaf) 72%, #E8F080); }
+.leafband .bud { fill: var(--pot); opacity: .85; }
+.leafband .dew { fill: var(--accent); opacity: 0; }
+.leafband .sway { animation: rustle var(--period, 11s) ease-in-out infinite; animation-delay: var(--d, 0s); }
+.leafband .brush { animation: brush 1.1s ease-out; }
+.leafband .dew { animation: drip var(--period, 11s) ease-in infinite; animation-delay: var(--d, 0s); }
+@keyframes rustle {
+  0%, 58%, 100% { transform: rotate(0deg); }
+  63% { transform: rotate(var(--amp)); }
+  69% { transform: rotate(calc(var(--amp) * -.62)); }
+  75% { transform: rotate(calc(var(--amp) * .34)); }
+  81% { transform: rotate(calc(var(--amp) * -.14)); }
+  87% { transform: rotate(0deg); }
+}
+@keyframes brush { 0% { transform: rotate(0); } 25% { transform: rotate(var(--amp)); } 55% { transform: rotate(calc(var(--amp) * -.5)); } 80% { transform: rotate(calc(var(--amp) * .2)); } 100% { transform: rotate(0); } }
+@keyframes drip { 0%, 62% { opacity: 0; transform: translateY(0) scale(.4); } 66% { opacity: .9; transform: translateY(0) scale(1); }
+  74% { opacity: .9; transform: translateY(2px) scale(1); } 86% { opacity: 0; transform: translateY(46px) scale(.8); } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .leafband .sway, .leafband .brush, .leafband .dew { animation: none; } }
+.leafband .dew { transform-box: fill-box; transform-origin: center; }

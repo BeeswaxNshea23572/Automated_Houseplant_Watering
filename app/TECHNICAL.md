@@ -16,7 +16,7 @@ For tinkerers: how the app and the board work, uploading the board's program by 
 | Wi-Fi switching | `waterer/hostwifi.py` | Moves the computer onto the setup Wi-Fi and back: NetworkManager (`nmcli`) on Linux, `networksetup` on macOS. |
 | Background | `waterer/background.py`, `waterer/runlog.py` | Start at login: a systemd user service on Linux, a LaunchAgent on macOS; the self-check and the record of unexpected stops. |
 | Desktop icon | `waterer/shortcut.py`, `open.sh` | The icon on the Desktop and in the apps menu, and what it runs. |
-| Web app | `waterer/server.py`, `waterer/static/` | The dashboard: FastAPI on `localhost:8765`, plain HTML, CSS and JavaScript, Plotly charts. |
+| Web app | `waterer/server.py`, `waterer/static/` | The dashboard: FastAPI on `localhost:8765`, plain HTML, CSS and JavaScript, Plotly charts. One column per tab; each section title has an icon from the SVG sprite at the top of `index.html`; the leaf panels are drawn by `leafBands()` in `app.js` and stay still when the system asks for reduced motion. |
 | Database | `~/.giga-waterer/waterer.db` | SQLite: readings, waterings, scores, calibrations, settings. (The folder keeps the name from the project's first version, so updates never have to move your data.) |
 
 ## Uploading the program by USB
