@@ -59,8 +59,7 @@
 <main>
   <!-- ============================================================== DATA -->
   <section class="tab" id="tab-data" role="tabpanel" hidden>
-    <div class="intro"><b>Data.</b> The latest readings, then the history below. Nothing to do here: to water by hand, go to <b>3 Pump</b>.
-      <span class="soft">Why: to see how fast the pot dries and that each watering wets the soil. Greyed numbers mean the readings are old (not connected).</span></div>
+    <div class="intro"><b>Data.</b> The latest readings, then the history. <span class="soft">Greyed numbers are old: it isn't connected.</span></div>
 
     <section class="hero">
       <div class="plantcard">
@@ -106,26 +105,36 @@
     </section>
 
     <section class="card wide">
-      <div class="head"><h2><span class="hic" aria-hidden="true"><svg><use href="#i-chart"/></svg></span>History</h2>
-        <div class="seg" id="range"><button data-h="1">1 h</button><button data-h="24">24 h</button><button data-h="168" class="on">7 days</button><button data-h="720">30 days</button><button data-h="2160">90 days</button></div>
+      <div class="sect">
+        <div class="sl">
+          <h2><span class="hic" aria-hidden="true"><svg><use href="#i-chart"/></svg></span>History</h2>
+          <div class="seg" id="range"><button data-h="1">1 h</button><button data-h="24">24 h</button><button data-h="168" class="on">7 days</button><button data-h="720">30 days</button><button data-h="2160">90 days</button></div>
+          <div class="row"><span class="hint">Moisture axis</span><div class="seg" id="yscale"><button data-y="full" class="on">0–100 %</button><button data-y="fit">Scale to max</button></div></div>
+        </div>
+        <div class="sr">
+          <p class="do">Pick a time range; point at the chart to read values.</p>
+          <p class="why"><b>Why:</b> the soil rises after each watering (▼) and falls as it dries; the red dotted line is where it waters. <b>Scale to max</b> shows small changes.</p>
+        </div>
       </div>
-      <p class="do">Point at the chart to read values; pick a time range on the right. To see small changes in the soil reading, pick <b>Scale to max</b>.</p>
-      <p class="why"><b>Why:</b> the soil line rises after each watering (▼) and falls as the pot dries; the red dotted line is where it waters. <b>0–100 %</b> keeps the same scale every time, so pots and weeks compare; <b>Scale to max</b> stretches the moisture axis from the lowest to the highest reading in this time range (the readings themselves don't change).</p>
-      <div class="row"><span class="hint">Moisture axis</span><div class="seg" id="yscale"><button data-y="full" class="on">0–100 %</button><button data-y="fit">Scale to max</button></div></div>
       <div id="histChart" class="chart tall"></div>
     </section>
 
     <section class="card" id="exportCard">
-      <h2><span class="hic" aria-hidden="true"><svg><use href="#i-download"/></svg></span>Download your data</h2>
-      <p class="do">Pick the start and end (or a quick range), then click <b>Download CSV</b>.</p>
-      <p class="why"><b>Why:</b> a spreadsheet (Excel, Numbers, LibreOffice, Google Sheets) opens it as a table: one row per reading (saved every minute) and one per watering and plant score, with the date, the time and the units in the column headings. The <b>Record</b> column says what each row is, so you can filter it.</p>
-      <div class="row exrange">
-        <label class="inline">From <input id="exFrom" type="datetime-local" step="60"></label>
-        <label class="inline">To <input id="exTo" type="datetime-local" step="60"></label>
-        <div class="seg" id="exQuick"><button data-h="24">Last 24 h</button><button data-h="168">Last 7 days</button><button data-h="720">Last 30 days</button><button data-h="0">Everything</button></div>
+      <div class="sect">
+        <div class="sl">
+          <h2><span class="hic" aria-hidden="true"><svg><use href="#i-download"/></svg></span>Download your data</h2>
+          <div class="row tight exrange">
+            <label class="inline">From <input id="exFrom" type="datetime-local" step="60"></label>
+            <label class="inline">To <input id="exTo" type="datetime-local" step="60"></label>
+          </div>
+          <div class="row"><div class="seg" id="exQuick"><button data-h="24">Last 24 h</button><button data-h="168">Last 7 days</button><button data-h="720">Last 30 days</button><button data-h="0">Everything</button></div></div>
+          <div class="row"><button id="exGo">Download CSV</button><span id="exMsg" class="msg"></span></div>
+        </div>
+        <div class="sr">
+          <p class="do">Pick a time range, then <b>Download CSV</b>.</p>
+          <p class="why"><b>Why:</b> any spreadsheet opens it: one row per reading, watering and score.</p>
+        </div>
       </div>
-      <div class="row">
-<button id="exGo">Download CSV</button><span id="exMsg" class="msg"></span></div>
       <details>
         <summary>What's in each column</summary>
         <div class="tablewrap"><table class="excols"><thead><tr><th>Column</th><th>What it holds</th></tr></thead><tbody>
@@ -148,147 +157,198 @@
 
   <!-- ============================================================== 1 SETUP -->
   <section class="tab" id="tab-setup" role="tabpanel" hidden>
-    <div class="intro"><b>Step 1 of 3 · Connect.</b> Get the header to say <b>ESP32 connected</b>, then set how the app should tell you things.
-      <span class="soft">Why: everything else needs readings from the plant waterer.</span></div>
+    <div class="intro"><b>Step 1 of 3 · Connect.</b> Get the header to say <b>ESP32 connected</b>. <span class="soft">Why: everything else needs its readings.</span></div>
     <section class="card" id="wifiCard">
-      <h2><span class="hic" aria-hidden="true"><svg><use href="#i-wifi"/></svg></span>Connect</h2>
-      <p id="wifiNow" class="sxconn"></p>
-      <div id="setupCard" hidden>
-        <p id="setupStatus" class="hint"></p>
-        <div id="setupForm" class="setupform" hidden>
-          <p><b id="setupFound">Found your plant waterer, waiting for Wi-Fi.</b> Pick the Wi-Fi your home already uses
-            and type <b>its</b> password: the one this computer uses, not a new one.</p>
-          <div class="grid2">
-            <label>Your home Wi-Fi <select id="wNet"></select></label>
-            <label id="wOtherL" hidden>Network name <input id="wOther" type="text" maxlength="32" autocomplete="off"></label>
-            <label>Its password <input id="wPass" type="password" maxlength="63" autocomplete="off"></label>
+      <div class="sect">
+        <div class="sl">
+          <h2><span class="hic" aria-hidden="true"><svg><use href="#i-wifi"/></svg></span>Connect</h2>
+          <p id="wifiNow" class="sxconn"></p>
+          <div id="setupCard" hidden>
+            <p id="setupStatus" class="hint"></p>
+            <div id="setupForm" class="setupform" hidden>
+              <p><b id="setupFound">Found your plant waterer, waiting for Wi-Fi.</b> Pick your home Wi-Fi and type <b>its</b> password (the one this computer uses).</p>
+              <div class="grid2">
+                <label>Your home Wi-Fi <select id="wNet"></select></label>
+                <label id="wOtherL" hidden>Network name <input id="wOther" type="text" maxlength="32" autocomplete="off"></label>
+                <label>Its password <input id="wPass" type="password" maxlength="63" autocomplete="off"></label>
+              </div>
+              <label class="check"><input id="wShow" type="checkbox"> Show password</label>
+              <div class="row"><button id="wSend">Connect the plant waterer</button>
+                <span id="wMsg" class="msg"></span></div>
+              <p class="hint">Only 2.4 GHz networks are listed: if your router has two names, pick the one ending in 2G.</p>
+            </div>
+            <div id="setupSent" class="setupform" hidden>
+              <p id="sentManual"><b>Wi-Fi saved.</b> The plant waterer is joining <b id="sentSsid"></b>. Put this computer back on your home Wi-Fi; it shows up here within a minute.</p>
+              <p id="sentAuto" hidden><b>Wi-Fi saved.</b> The plant waterer is joining <b id="sentSsid2"></b>. It shows up here within a minute, and its blue light stops blinking.</p>
+            </div>
           </div>
-          <label class="check"><input id="wShow" type="checkbox"> Show password</label>
-          <div class="row"><button id="wSend">Connect the plant waterer</button>
-            <span id="wMsg" class="msg"></span></div>
-          <p class="hint">The list shows the networks the plant waterer can use (2.4 GHz). If your router has two names,
-            pick the one ending in 2G, not 5G: this computer can stay on the 5G one.</p>
+          <div class="row"><button id="reconnect2">Reconnect</button><button id="setupAuto" class="ghost autoOnly">Set up its Wi-Fi</button>
+            <button id="wifiCheck" class="ghost">Check the Wi-Fi</button><button id="wCancel" class="ghost" hidden>Cancel setup</button><span id="wcheckMsg" class="msg"></span></div>
         </div>
-
-        <div id="setupSent" class="setupform" hidden>
-          <p id="sentManual"><b>Wi-Fi saved.</b> The plant waterer is joining <b id="sentSsid"></b>. Now put this computer
-            back on your home Wi-Fi (Wi-Fi menu). This page finds the plant waterer by itself within a minute.</p>
-          <p id="sentAuto" hidden><b>Wi-Fi saved.</b> The plant waterer is joining <b id="sentSsid2"></b>, and this computer
-            is back on your Wi-Fi. It shows up here within a minute, and its blue light stops blinking.</p>
+        <div class="sr">
+          <div id="connOk">
+            <p class="do">Nothing to do while it says Connected. If it drops off, click <b>Reconnect</b>.</p>
+            <p class="why"><b>Why:</b> Reconnect finds it again, even at a new address; <b>Check the Wi-Fi</b> says what to fix.</p>
+          </div>
+          <ol id="setupSteps" class="steps" hidden>
+            <li><b>Check it has power</b>, wait a minute, then click <b>Reconnect</b>.</li>
+            <li><b>Blue light blinking slowly?</b> It needs Wi-Fi.
+              <span class="autoOnly">Click <b>Set up its Wi-Fi</b>; this computer's internet pauses for a minute.</span>
+              <span class="manualOnly">Join the Wi-Fi <b>Plant-Waterer-Setup</b> (password <code>plantsetup</code>); a form appears here. Then rejoin your home Wi-Fi.</span></li>
+            <li><b>Still not connected?</b> Click <b>Check the Wi-Fi</b> and fix each red line, from the top.</li>
+          </ol>
         </div>
-        <ol id="setupSteps" class="steps">
-          <li><b>Check it has power</b> (its 12 V adapter, or USB while testing), wait a minute, then click <b>Reconnect</b>.
-            <span class="why"><b>Why:</b> if it already knows this Wi-Fi it rejoins by itself; Reconnect also finds it if its address changed.</span></li>
-          <li><b>Is its blue light blinking slowly?</b> Then it's waiting for Wi-Fi.
-            <span class="autoOnly">Click <b>Set up its Wi-Fi</b>: this computer joins the plant waterer's own Wi-Fi for a minute (its internet pauses), you pick your home Wi-Fi, and it switches back by itself.</span>
-            <span class="manualOnly">On this computer, join the Wi-Fi called <b>Plant-Waterer-Setup</b> (password <code>plantsetup</code>); a form to pick your home Wi-Fi appears here. Then rejoin your home Wi-Fi.</span>
-            <span class="why"><b>Why:</b> it can't join a Wi-Fi it doesn't know: it's new, your router or password changed, or it was wiped. (A phone works too: join Plant-Waterer-Setup and a page opens.)</span></li>
-          <li><b>Still not connected?</b> Click <b>Check the Wi-Fi</b> and do what each red line says, from the top.
-            <span class="why"><b>Why:</b> it tests each link in turn: this computer, the plant waterer's address, its name, then your whole network.</span></li>
-        </ol>
       </div>
-      <div id="connOk">
-        <p class="do">Nothing to do while this says Connected. If it ever drops off, start here.</p>
-        <p class="why"><b>Why:</b> Reconnect makes a fresh connection (and finds it if its address changed); Check the Wi-Fi tests each link in turn and says what to fix.</p>
-      </div>
-      <div class="row"><button id="reconnect2">Reconnect</button><button id="setupAuto" class="ghost autoOnly">Set up its Wi-Fi</button>
-        <button id="wifiCheck" class="ghost">Check the Wi-Fi</button><button id="wCancel" class="ghost" hidden>Cancel setup</button><span id="wcheckMsg" class="msg"></span></div>
       <div id="wifiResults" class="checklist"></div>
       <details>
         <summary>Move it to a different Wi-Fi (or your Wi-Fi password changed)</summary>
-        <p class="do">Type the network's name and password, then click Send.</p>
-        <p class="why"><b>Why:</b> it must be a 2.4 GHz network (if your router has two names, the one ending in 2G). If it can't join within about 40 seconds, it goes back to the Wi-Fi it's on now by itself.</p>
-        <div class="grid2">
-          <label>Wi-Fi name <input id="wcSsid" type="text" maxlength="32" list="wcList" autocomplete="off"></label>
-          <label>Password <input id="wcPass" type="password" maxlength="63" autocomplete="off"></label>
+        <div class="sect">
+          <div class="sl">
+            <div class="grid2">
+              <label>Wi-Fi name <input id="wcSsid" type="text" maxlength="32" list="wcList" autocomplete="off"></label>
+              <label>Password <input id="wcPass" type="password" maxlength="63" autocomplete="off"></label>
+            </div>
+            <datalist id="wcList"></datalist>
+            <label class="check"><input id="wcShow" type="checkbox"> Show password</label>
+            <div class="row"><button id="wcSend">Send to the plant waterer</button><span id="wcMsg" class="msg"></span></div>
+            <p id="wcNote" class="note" hidden></p>
+          </div>
+          <div class="sr">
+            <p class="do">Type the Wi-Fi's name and password, then <b>Send</b>.</p>
+            <p class="why"><b>Why:</b> it needs 2.4 GHz (the name ending in 2G). If it can't join in about 40 s, it goes back to this one.</p>
+          </div>
         </div>
-        <datalist id="wcList"></datalist>
-        <label class="check"><input id="wcShow" type="checkbox"> Show password</label>
-        <div class="row"><button id="wcSend">Send to the plant waterer</button><span id="wcMsg" class="msg"></span></div>
-        <p id="wcNote" class="note" hidden></p>
       </details>
       <details>
         <summary>Address and key</summary>
-        <p class="do">Leave these alone unless the Wi-Fi check tells you to change them.</p>
-        <p class="why"><b>Why:</b> the app finds the address by itself; the key must match the one in the plant waterer's program (plants, unless you changed it).</p>
-        <label class="full">Address <input id="sHost" placeholder="e.g. 192.168.1.57"></label>
-        <div class="row"><button type="button" id="scan" class="ghost">Find my plant waterer</button><span id="scanMsg" class="msg"></span></div>
-        <label class="full">Key <input id="sKey"></label>
-        <label class="check"><input id="sAutoFind" type="checkbox"> Find it automatically if its address changes</label>
-        <div class="row"><button id="saveConn">Save</button><span id="connMsg" class="msg"></span></div>
+        <div class="sect">
+          <div class="sl">
+            <label class="full">Address <input id="sHost" placeholder="e.g. 192.168.1.57"></label>
+            <div class="row"><button type="button" id="scan" class="ghost">Find my plant waterer</button><span id="scanMsg" class="msg"></span></div>
+            <label class="full">Key <input id="sKey"></label>
+            <label class="check"><input id="sAutoFind" type="checkbox"> Find it automatically if its address changes</label>
+            <div class="row"><button id="saveConn">Save</button><span id="connMsg" class="msg"></span></div>
+          </div>
+          <div class="sr">
+            <p class="do">Leave these alone unless <b>Check the Wi-Fi</b> says to change them.</p>
+            <p class="why"><b>Why:</b> the app finds the address itself; the key must match the board's (<b>plants</b> unless you changed it).</p>
+          </div>
+        </div>
       </details>
       <details>
         <summary>Wipe it (to give it away, or start over)</summary>
-        <p class="do">Click the button. It erases everything saved on the plant waterer except the calibration: your Wi-Fi name and password, its watering plan and settings, and when it last watered. Then it restarts with its blue light blinking slowly, ready to be set up.
-          To keep using it yourself, use <b>Set up its Wi-Fi</b> at the top of this tab.</p>
-        <p class="why"><b>Why:</b> the next person starts fresh with their own app and Wi-Fi, can't see yours, and doesn't need to calibrate again: the soil sensor and pump calibration stay on it. It doesn't water until a plan is chosen again. Nothing on this computer is deleted.</p>
-        <p id="wipeOld" class="note bad" hidden>This plant waterer's program only wipes its Wi-Fi. Update it first (<b>Plant waterer program</b>, below), then wipe it, so the rest is erased too.</p>
-        <button type="button" id="wifiForget" class="ghost">Wipe the plant waterer</button>
+        <div class="sect">
+          <div class="sl">
+            <p id="wipeOld" class="note bad" hidden>Its program only wipes the Wi-Fi. Update it first (<b>Plant waterer program</b>, below), then wipe it.</p>
+            <button type="button" id="wifiForget" class="ghost">Wipe the plant waterer</button>
+          </div>
+          <div class="sr">
+            <p class="do">Erases your Wi-Fi, its plan and settings; keeps the calibration. It restarts ready to be set up.</p>
+            <p class="why"><b>Why:</b> the next person starts fresh without recalibrating. Nothing on this computer is deleted.</p>
+          </div>
+        </div>
       </details>
     </section>
 
     <div class="cols">
       <section class="card">
-        <h2><span class="hic" aria-hidden="true"><svg><use href="#i-bell"/></svg></span>Notifications</h2>
-        <p class="do">Leave this on to get a pop-up on this computer when the plant waterer needs you.</p>
-        <p class="why"><b>Why:</b> an empty water container, lost Wi-Fi or paused watering need a person; the same messages show in Status, at the top of Home.</p>
-        <label class="check"><input id="sNotify" type="checkbox"> Notifications on</label>
-        <div class="grid2">
-          <label>Remind me to score the plant every (days) <input id="sRemind" type="number" min="1" max="60"></label>
-          <label>Tell me it's offline after (minutes) <input id="sOffline" type="number" min="1" max="120"></label>
-          <label>Check a watering wet the soil after (minutes) <input id="sCheck" type="number" min="5" max="240"></label>
-          <label>Smallest change that counts as wetter <input id="sDrop" type="number" min="1" max="200"></label>
+        <div class="sect">
+          <div class="sl">
+            <h2><span class="hic" aria-hidden="true"><svg><use href="#i-bell"/></svg></span>Notifications</h2>
+            <label class="check"><input id="sNotify" type="checkbox"> Notifications on</label>
+            <div class="grid2">
+              <label>Score reminder every (days) <input id="sRemind" type="number" min="1" max="60"></label>
+              <label>Offline alert after (min) <input id="sOffline" type="number" min="1" max="120"></label>
+              <label>Check a watering after (min) <input id="sCheck" type="number" min="5" max="240"></label>
+              <label>Wetter by at least (reading) <input id="sDrop" type="number" min="1" max="200"></label>
+            </div>
+            <div class="row"><button id="saveNotify">Save</button><button type="button" id="browserNotify" class="ghost">Also allow browser notifications</button>
+              <span id="notifyMsg" class="msg"></span></div>
+          </div>
+          <div class="sr">
+            <p class="do">Leave on for a pop-up when the plant waterer needs you.</p>
+            <p class="why"><b>Why:</b> an empty container, lost Wi-Fi or paused watering needs a person. Status, on Home, shows the same.</p>
+          </div>
         </div>
-        <div class="row"><button id="saveNotify">Save</button><button type="button" id="browserNotify" class="ghost">Also allow browser notifications</button>
-          <span id="notifyMsg" class="msg"></span></div>
       </section>
 
       <section class="card">
-        <h2><span class="hic" aria-hidden="true"><svg><use href="#i-loop"/></svg></span>Run in the background</h2>
-        <p class="do">Tick this to keep the app running with no window open, starting when you log in.</p>
-        <p class="why"><b>Why:</b> the plant waterer waters by itself either way, but only a running app logs readings, sends notifications and learns. Open it any time with the <b>Desktop icon</b> (below), or at <a href="http://localhost:8765">http://localhost:8765</a> (bookmark it). If it ever stops, it starts again by itself, and this box says when and why.</p>
-        <label class="check"><input id="bgOn" type="checkbox"> Run in the background</label>
-        <p id="bgState" class="hint"></p>
-        <p id="bgStop" class="calwarn" hidden></p>
-        <div class="row"><button id="bgHand" class="ghost" hidden>Hand over to the background copy now</button><span id="bgMsg" class="msg"></span></div>
+        <div class="sect">
+          <div class="sl">
+            <h2><span class="hic" aria-hidden="true"><svg><use href="#i-loop"/></svg></span>Run in the background</h2>
+            <label class="check"><input id="bgOn" type="checkbox"> Run in the background</label>
+            <p id="bgState" class="hint"></p>
+            <p id="bgStop" class="calwarn" hidden></p>
+            <div class="row"><button id="bgHand" class="ghost" hidden>Hand over to the background copy now</button><span id="bgMsg" class="msg"></span></div>
+          </div>
+          <div class="sr">
+            <p class="do">Tick to keep the app running with no window, from when you log in.</p>
+            <p class="why"><b>Why:</b> only a running app logs readings, notifies and learns (the plant waterer waters either way). Open it at <a href="http://localhost:8765">localhost:8765</a> or with the Desktop icon.</p>
+          </div>
+        </div>
       </section>
 
       <section class="card" id="scBox">
-        <h2><span class="hic" aria-hidden="true"><svg><use href="#i-desktop"/></svg></span>Desktop icon</h2>
-        <p class="do">Click <b>Add the icon</b>. From then on, double-click <b>Plant Waterer</b> on your Desktop, or find it in your apps, to open this page.</p>
-        <p class="why"><b>Why:</b> no terminal needed. The icon opens the app if it's running, starts the background copy again if it had stopped, or else starts the app with no window. Close the browser tab whenever you like: the app keeps running.</p>
-        <p id="scState" class="hint"></p>
-        <div class="row"><button type="button" id="scAdd">Add the icon</button><button type="button" id="scRemove" class="ghost" hidden>Remove the icon</button><span id="scMsg" class="msg"></span></div>
+        <div class="sect">
+          <div class="sl">
+            <h2><span class="hic" aria-hidden="true"><svg><use href="#i-desktop"/></svg></span>Desktop icon</h2>
+            <p id="scState" class="hint"></p>
+            <div class="row"><button type="button" id="scAdd">Add the icon</button><button type="button" id="scRemove" class="ghost" hidden>Remove the icon</button><span id="scMsg" class="msg"></span></div>
+          </div>
+          <div class="sr">
+            <p class="do">Click <b>Add the icon</b>, then double-click <b>Plant Waterer</b> on your Desktop to open the app.</p>
+            <p class="why"><b>Why:</b> no terminal needed: it opens the app, or starts it again if it stopped.</p>
+          </div>
+        </div>
       </section>
 
       <section class="card" id="appBox">
-        <h2><span class="hic" aria-hidden="true"><svg><use href="#i-update"/></svg></span>This app</h2>
-        <p class="do">Leave <b>Update automatically</b> ticked: the app and its model then keep up to date by themselves. Untick it to update only when you click <b>Check for updates</b>.</p>
-        <p class="hint" id="appText">Version …</p>
-        <label class="check"><input id="autoUpd" type="checkbox"> Update automatically from GitHub (the main branch)</label>
-        <p class="hint" id="autoUpdText"></p>
-        <div class="row"><button type="button" id="appCheck" class="ghost">Check for updates</button><button type="button" id="appUpdate" hidden>Update the app</button><button type="button" id="appQuit" class="ghost" hidden>Quit the app</button><span id="appMsg" class="msg"></span></div>
-        <p class="why"><b>Why:</b> new versions add features and fixes. Automatic updates check GitHub every 6 hours, wait until nothing is pumping, then restart the app by itself; the model plugin updates the same way, unless you installed a different one from a file. Your readings, scores, calibration, settings and everything the model learned are kept: they live in <code>~/.giga-waterer</code>, not in the app folder. Before changing anything the app also saves a copy of them in <code>~/.giga-waterer/backups</code>, and keeps the old app in <code>~/.giga-waterer/app-before-update</code>.</p>
+        <div class="sect">
+          <div class="sl">
+            <h2><span class="hic" aria-hidden="true"><svg><use href="#i-update"/></svg></span>This app</h2>
+            <p class="hint" id="appText">Version …</p>
+            <label class="check"><input id="autoUpd" type="checkbox"> Update automatically from GitHub (the main branch)</label>
+            <p class="hint" id="autoUpdText"></p>
+            <div class="row"><button type="button" id="appCheck" class="ghost">Check for updates</button><button type="button" id="appUpdate" hidden>Update the app</button><button type="button" id="appQuit" class="ghost" hidden>Quit the app</button><span id="appMsg" class="msg"></span></div>
+          </div>
+          <div class="sr">
+            <p class="do">Leave <b>Update automatically</b> ticked.</p>
+            <p class="why"><b>Why:</b> it checks every 6 hours and restarts when nothing is pumping. Your data (in <code>~/.giga-waterer</code>) is kept, with a backup first.</p>
+          </div>
+        </div>
       </section>
 
       <section class="card" id="fwBox" hidden>
-        <h2><span class="hic" aria-hidden="true"><svg><use href="#i-chip"/></svg></span>Plant waterer program</h2>
-        <p class="hint" id="fwText"></p>
-        <div class="row"><button type="button" id="fwUpdate">Update the plant waterer</button><span id="fwMsg" class="msg"></span></div>
-        <p class="why"><b>Why:</b> new versions add features and fixes. It goes over Wi-Fi in about a minute, with nothing to change in the firewall; if anything goes wrong the old program keeps running, and your Wi-Fi, key and settings stay on the board.</p>
+        <div class="sect">
+          <div class="sl">
+            <h2><span class="hic" aria-hidden="true"><svg><use href="#i-chip"/></svg></span>Plant waterer program</h2>
+            <p class="hint" id="fwText"></p>
+            <div class="row"><button type="button" id="fwUpdate">Update the plant waterer</button><span id="fwMsg" class="msg"></span></div>
+          </div>
+          <div class="sr">
+            <p class="do">When a newer program is ready, click <b>Update the plant waterer</b>.</p>
+            <p class="why"><b>Why:</b> it goes over Wi-Fi in about a minute; if it fails, the old one keeps running. Settings stay.</p>
+          </div>
+        </div>
       </section>
 
       <section class="card">
-        <h2><span class="hic" aria-hidden="true"><svg><use href="#i-db"/></svg></span>Data</h2>
-        <p class="do">The defaults are fine. To get your data in a spreadsheet, use <b>Download your data</b> on the Data tab.</p>
-        <p class="why"><b>Why:</b> raw readings are kept for up to 90 days; scores, calibrations and baselines are kept for good.</p>
-        <div class="grid2">
-          <label>Keep readings for (days, max 90) <input id="sKeep" type="number" min="1" max="90"></label>
-          <label>The model looks back (days) <input id="sLook" type="number" min="3" max="60"></label>
-        </div>
-        <div class="row"><button id="saveData">Save</button><span id="dataMsg" class="msg"></span></div>
-        <div id="simBox" hidden>
-          <label class="check"><input id="simEmpty" type="checkbox"> Simulator: pretend the water container is empty (to test the alert)</label>
+        <div class="sect">
+          <div class="sl">
+            <h2><span class="hic" aria-hidden="true"><svg><use href="#i-db"/></svg></span>Data</h2>
+            <div class="grid2">
+              <label>Keep readings for (days, max 90) <input id="sKeep" type="number" min="1" max="90"></label>
+              <label>The model looks back (days) <input id="sLook" type="number" min="3" max="60"></label>
+            </div>
+            <div class="row"><button id="saveData">Save</button><span id="dataMsg" class="msg"></span></div>
+            <div id="simBox" hidden>
+              <label class="check"><input id="simEmpty" type="checkbox"> Simulator: pretend the water container is empty (to test the alert)</label>
+            </div>
+          </div>
+          <div class="sr">
+            <p class="do">The defaults are fine.</p>
+            <p class="why"><b>Why:</b> readings are kept up to 90 days; scores and calibrations for good. To download them, use the Data tab.</p>
+          </div>
         </div>
       </section>
     </div>
@@ -307,43 +367,50 @@
         <li><button data-step="2"><span>3</span> Clean and dry</button></li>
         <li><button data-step="3"><span>4</span> Watered soil</button></li>
       </ol>
-      <div class="wzbody">
-        <div class="wzinfo">
-          <h3 id="wzTitle"></h3>
-          <div id="wzText"></div>
+      <div class="wzbody sect">
+        <div class="sl">
+          <div class="wzlive">
+            <span class="lbl">Soil reading now</span>
+            <b id="wzNow">–</b>
+            <span id="wzNowSub" class="sub"></span>
+            <span id="wzEnv" class="sub"></span>
+            <button id="wzRecord" class="wide">Record (10 s)</button>
+            <p id="wzResult" class="msg"></p>
+          </div>
           <div id="wzWater" class="setupform" hidden>
             <div class="row tight"><label class="inline">Water <input id="wzMl" type="number" min="5" max="5000" step="5"> mL</label>
-              <button id="wzPump">Water it now</button><span class="hint">or</span>
-              <button id="wzHand" class="ghost">I watered by hand</button></div>
+              <button id="wzPump">Water it now</button><button id="wzHand" class="ghost">I watered by hand</button></div>
             <p id="wzWaterMsg" class="msg"></p>
           </div>
         </div>
-        <div class="wzlive">
-          <span class="lbl">Soil reading now</span>
-          <b id="wzNow">–</b>
-          <span id="wzNowSub" class="sub"></span>
-          <span id="wzEnv" class="sub"></span>
-          <button id="wzRecord" class="wide">Record (10 s)</button>
-          <p id="wzResult" class="msg"></p>
+        <div class="sr wzinfo">
+          <h3 id="wzTitle"></h3>
+          <div id="wzText"></div>
         </div>
       </div>
       <div class="row"><button id="wzBack" class="ghost">← Back</button><span class="grow"></span><button id="wzNext">Next step →</button></div>
     </section>
 
     <section class="card">
-      <h2><span class="hic" aria-hidden="true"><svg><use href="#i-gauge"/></svg></span>Your calibration</h2>
-      <p class="do">Check all four are recorded. If a <b>Use it</b> button appears, click it.</p>
-      <p class="why"><b>Why:</b> water and air set the ends of the scale; dry and watered soil set when to water ("Dry at"). Only the soil sensor needs this: the DHT22 is calibrated at the factory (±0.5 °C, ±2–5 % humidity).</p>
-      <div class="base4">
-        <div><span class="lbl">In water</span><b id="bWater">–</b><span id="bWaterSub" class="sub">not recorded</span></div>
-        <div><span class="lbl">Dry soil</span><b id="bDry">–</b><span id="bDrySub" class="sub">not recorded</span></div>
-        <div><span class="lbl">Clean and dry (air)</span><b id="bAir">–</b><span id="bAirSub" class="sub">not recorded</span></div>
-        <div><span class="lbl">Watered soil</span><b id="bWet">–</b><span id="bWetSub" class="sub">not recorded</span></div>
+      <div class="sect">
+        <div class="sl">
+          <h2><span class="hic" aria-hidden="true"><svg><use href="#i-gauge"/></svg></span>Your calibration</h2>
+          <div class="base4">
+            <div><span class="lbl">In water</span><b id="bWater">–</b><span id="bWaterSub" class="sub">not recorded</span></div>
+            <div><span class="lbl">Dry soil</span><b id="bDry">–</b><span id="bDrySub" class="sub">not recorded</span></div>
+            <div><span class="lbl">Clean and dry (air)</span><b id="bAir">–</b><span id="bAirSub" class="sub">not recorded</span></div>
+            <div><span class="lbl">Watered soil</span><b id="bWet">–</b><span id="bWetSub" class="sub">not recorded</span></div>
+          </div>
+          <div id="suggestRow" class="suggest" hidden><span id="suggestText"></span><button id="useSuggest" class="ghost">Use it</button></div>
+          <div id="calWarn" class="calwarn" hidden></div>
+          <p id="calMsg" class="msg"></p>
+          <p id="calCopy" class="copyline"></p>
+        </div>
+        <div class="sr">
+          <p class="do">Check all four are recorded. If <b>Use it</b> appears, click it.</p>
+          <p class="why"><b>Why:</b> water and air set the ends of the scale; dry and watered soil set when to water. The DHT22 needs no calibration.</p>
+        </div>
       </div>
-      <div id="suggestRow" class="suggest" hidden><span id="suggestText"></span><button id="useSuggest" class="ghost">Use it</button></div>
-      <div id="calWarn" class="calwarn" hidden></div>
-      <p id="calMsg" class="msg"></p>
-      <p id="calCopy" class="copyline"></p>
       <details>
         <summary>Every reading you've recorded</summary>
         <div class="tablewrap short"><table id="baseTable"><thead><tr><th>When</th><th>What</th><th class="num">Reading</th><th class="num">Moisture</th><th class="num">°C</th><th class="num">Humidity</th></tr></thead><tbody></tbody></table></div>
@@ -362,19 +429,24 @@
     </section>
 
       <section class="card" id="planterCard">
-        <h2><span class="hic" aria-hidden="true"><svg><use href="#i-pot"/></svg></span>Planter</h2>
-        <p class="do">Measure the <b>inside</b> of the planter: across the top, and how deep the soil is. Then click Save.</p>
-        <p class="why"><b>Why:</b> the soil volume sets how much water the <b>Watering plan</b> (on 3 Pump) suggests, and it's one of the model's predictors.</p>
-        <div class="grid2">
-          <label>Plant's name (optional) <input id="pName" type="text" maxlength="60" placeholder="e.g. pothos"></label>
-          <span></span>
-          <label>Inside diameter (cm) <input id="pDiam" type="number" min="0" step="0.5"></label>
-          <label>Soil depth (cm) <input id="pHeight" type="number" min="0" step="0.5"></label>
+        <div class="sect">
+          <div class="sl">
+            <h2><span class="hic" aria-hidden="true"><svg><use href="#i-pot"/></svg></span>Planter</h2>
+            <div class="grid2">
+              <label>Inside diameter (cm) <input id="pDiam" type="number" min="0" step="0.5"></label>
+              <label>Soil depth (cm) <input id="pHeight" type="number" min="0" step="0.5"></label>
+            </div>
+            <div class="volcalc"><span class="lbl">Soil volume</span><b id="pVol">–</b>
+              <span class="sub">π × (diameter ÷ 2)² × depth</span></div>
+            <label class="full">Not round? Soil volume (litres) <input id="pSoil" type="number" min="0" step="0.05"></label>
+            <label class="full">Plant's name (optional) <input id="pName" type="text" maxlength="60" placeholder="e.g. pothos"></label>
+            <div class="row"><button id="savePlant">Save planter</button><span id="plantMsg" class="msg"></span></div>
+          </div>
+          <div class="sr">
+            <p class="do">Measure the <b>inside</b> of the pot: across the top, and how deep the soil is. Then <b>Save planter</b>.</p>
+            <p class="why"><b>Why:</b> the soil volume sets how much water the plan on 3 Pump suggests.</p>
+          </div>
         </div>
-        <div class="volcalc"><span class="lbl">Soil volume</span><b id="pVol">–</b>
-          <span class="sub">π × (diameter ÷ 2)² × depth</span></div>
-        <label class="full">Not round? Type the soil volume (litres) <input id="pSoil" type="number" min="0" step="0.05"></label>
-        <div class="row"><button id="savePlant">Save planter</button><span id="plantMsg" class="msg"></span></div>
       </section>
       <section class="card" id="flowCard">
         <div class="sect">
@@ -438,10 +510,16 @@
       </section>
     <details class="card wide">
       <summary><span class="hic" aria-hidden="true"><svg><use href="#i-plug"/></svg></span><b>Check the wiring</b> (sensor test)</summary>
-      <p class="do">Click <b>Start test</b>, then lift the soil sensor into the air, dip it in water, and breathe on the DHT22.</p>
-      <p class="why"><b>Why:</b> each sensor should react (soil reading up in air and down in water; humidity jumps, then settles). The boxes say which wire to check if one doesn't.</p>
-      <div class="row tight"><button id="stToggle">Start test</button><button id="stClear" class="ghost">Clear</button><button id="stCopy" class="ghost">Copy</button>
-        <label class="check"><input id="stAuto" type="checkbox" checked> Autoscroll</label></div>
+      <div class="sect">
+        <div class="sl">
+          <div class="row tight"><button id="stToggle">Start test</button><button id="stClear" class="ghost">Clear</button><button id="stCopy" class="ghost">Copy</button>
+            <label class="check"><input id="stAuto" type="checkbox" checked> Autoscroll</label></div>
+        </div>
+        <div class="sr">
+          <p class="do">Click <b>Start test</b>, then lift the soil sensor into the air, dip it in water, and breathe on the DHT22.</p>
+          <p class="why"><b>Why:</b> each should react; the boxes say which wire to check if one doesn't.</p>
+        </div>
+      </div>
       <div id="stChecks" class="checks mt"></div>
       <div id="stMon" class="monitor"><table><thead><tr><th>time</th><th>soil raw</th><th>soil avg</th><th>moisture</th>
         <th>temp °C</th><th>humidity %</th><th>state</th><th>Wi-Fi dBm</th></tr></thead><tbody id="stBody"></tbody></table></div>
@@ -531,31 +609,36 @@
     <div class="leafband big" data-leaves="30" aria-hidden="true"></div>
     <div class="hometop">
         <section class="card howoften" id="howOften">
-          <h2><span class="hic" aria-hidden="true"><svg><use href="#i-list"/></svg></span>Instructions</h2>
-          <h3>Setup: one time <span id="setupCount" class="hint"></span></h3>
-          <p class="do">Do these in order; each gets a tick when it's done.</p>
-          <p class="why"><b>Why:</b> the plant waterer needs your Wi-Fi once, and the app needs to learn what your sensor's numbers and your pump's seconds mean.</p>
-          <ol class="todo" id="setupList">
-            <li data-k="wifi"><b>Connect it to your Wi-Fi</b> on <button class="linkbtn" data-go="setup">1 Setup</button>.</li>
-            <li data-k="sensor"><b>Calibrate the soil sensor</b> (4 readings) <b>and measure the planter</b> on <button class="linkbtn" data-go="calibrate">2 Calibrate</button>.
-              <span class="hint">Again only if you move it to another pot.</span></li>
-            <li data-k="pump"><b>Check the pump rate</b> on <button class="linkbtn" data-go="calibrate">2 Calibrate</button>: this kit's is 200 mL in 140 s.
-              <span class="hint">Type in or measure your own only if you change the tubing (a drip ring counts) or pump speed.</span></li>
-            <li data-k="plan"><b>Choose a watering plan</b> on <button class="linkbtn" id="goPlanBtn">3 Pump</button>.
-              <span class="hint">It needs the planter's size from 2 Calibrate. Change the plan any time; the model suggests one once it has scores.</span></li>
-          </ol>
-          <h3>Regularly</h3>
-          <ul class="todo regular">
-            <li><b>Score the plant</b> in <b>How does the plant look today?</b>: <b>at most once every 2 days</b>, <b>at least once every 2 weeks</b>, and
-              <b>whenever a change is clear</b> (new leaves, drooping, yellowing, brown tips, or a few days after you change the plan).
-              <span class="why"><b>Why:</b> plants change slowly, so scores closer than 2 days mostly repeat each other; the model compares each
-              score with the 2 weeks of watering and weather before it, so longer gaps leave stretches it can't learn from.</span>
-              <span id="nextScore" class="nextscore"></span></li>
-            <li><b>Check the water container about once a week</b>, and refill it before it runs low (then push the black stopper back in).
-              <span class="why"><b>Why:</b> with an empty bag the pump runs dry and watering pauses; Status tells you if that happens.</span></li>
-            <li><b>Read Status</b> (just below this box) whenever you open the app, and do what it says.
-              <span class="why"><b>Why:</b> it lists anything that needs a person. With notifications on (1 Setup) you also get a pop-up.</span></li>
-          </ul>
+          <div class="sect">
+            <div class="sl">
+              <h2><span class="hic" aria-hidden="true"><svg><use href="#i-list"/></svg></span>Instructions</h2>
+              <h3>Setup: one time <span id="setupCount" class="hint"></span></h3>
+              <ol class="todo" id="setupList">
+                <li data-k="wifi"><b>Connect it to Wi-Fi</b> on <button class="linkbtn" data-go="setup">1 Setup</button>.</li>
+                <li data-k="sensor"><b>Calibrate the soil sensor and measure the pot</b> on <button class="linkbtn" data-go="calibrate">2 Calibrate</button>.</li>
+                <li data-k="pump"><b>Check the pump rate</b> on <button class="linkbtn" data-go="calibrate">2 Calibrate</button> (this kit's: 200 mL in 140 s).</li>
+                <li data-k="plan"><b>Choose a watering plan</b> on <button class="linkbtn" id="goPlanBtn">3 Pump</button>.</li>
+              </ol>
+            </div>
+            <div class="sr">
+              <p class="do">Do these in order; each gets a tick.</p>
+              <p class="why"><b>Why:</b> the app learns your Wi-Fi, sensor, pot and pump once. Redo 2 Calibrate only for a new pot.</p>
+            </div>
+          </div>
+          <div class="sect">
+            <div class="sl">
+              <h3>Regularly</h3>
+              <ul class="todo regular">
+                <li><b>Score the plant</b> (below): every 2 days to 2 weeks, and when a change is clear.
+                  <span id="nextScore" class="nextscore"></span></li>
+                <li><b>Refill the water container</b> before it runs low, and push the stopper back in.</li>
+                <li><b>Read Status</b> whenever you open the app.</li>
+              </ul>
+            </div>
+            <div class="sr">
+              <p class="why"><b>Why:</b> the model learns only from scores; an empty container pauses watering; Status lists anything that needs you.</p>
+            </div>
+          </div>
         </section>
         <section class="card status" id="statusCard">
           <h2><span class="hic" aria-hidden="true"><svg><use href="#i-pulse"/></svg></span>Status</h2>
@@ -564,10 +647,16 @@
           <p id="reconnectMsg" class="msg"></p>
         </section>
         <section class="card" id="todayCard">
-          <h2><span class="hic" aria-hidden="true"><svg><use href="#i-sprout"/></svg></span>How does the plant look today?</h2>
-          <p class="do">Pick a score (point at a number to see what it means), add a note if something changed, and click Save.</p>
-          <p class="why"><b>Why:</b> these scores are the only way the Model tab learns which watering keeps the plant healthy.</p>
-          <div class="respbox"></div>
+          <div class="sect">
+            <div class="sl">
+              <h2><span class="hic" aria-hidden="true"><svg><use href="#i-sprout"/></svg></span>How does the plant look today?</h2>
+              <div class="respbox"></div>
+            </div>
+            <div class="sr">
+              <p class="do">Pick a score (point at a number to see what it means), add a note if something changed, then <b>Save</b>.</p>
+              <p class="why"><b>Why:</b> the Model tab learns only from these scores.</p>
+            </div>
+          </div>
         </section>
     </div>
   </section>
@@ -575,59 +664,98 @@
   <!-- ============================================================== MODEL -->
   <section class="tab" id="tab-model" role="tabpanel" hidden>
     <section class="card wide">
-      <div class="head"><h2><span class="hic" aria-hidden="true"><svg><use href="#i-bulb"/></svg></span>What keeps the plant healthy</h2><span id="hSummary" class="hint"></span></div>
-      <p class="do">Read the boxes below from left to right and do what they say. <b>Use this plan</b> sets a suggested watering.</p>
-      <p class="why"><b>Why:</b> the model compares your scores with the watering, temperature, humidity and soil in the 14 days before each. It finds patterns, not proof: change one thing at a time for two weeks and keep scoring.</p>
+      <div class="sect">
+        <div class="sl">
+          <h2><span class="hic" aria-hidden="true"><svg><use href="#i-bulb"/></svg></span>What keeps the plant healthy</h2>
+          <span id="hSummary" class="hint"></span>
+        </div>
+        <div class="sr">
+          <p class="do">Do what the boxes below say. <b>Use this plan</b> sets a suggested watering.</p>
+          <p class="why"><b>Why:</b> it compares each score with the 14 days of watering and weather before it. Patterns, not proof: change one thing at a time.</p>
+        </div>
+      </div>
       <div id="hRecs" class="recs"></div>
     </section>
     <section class="card wide">
-      <h2><span class="hic" aria-hidden="true"><svg><use href="#i-sliders"/></svg></span>Predictors</h2>
-      <p class="do">Look for the biggest numbers in "Effect on health", and whether they help or hurt.</p>
-      <p class="why"><b>Why:</b> the effect is how much the score (1–5) changes for one step of that predictor; the range is where 80 % of refits landed, so a range that crosses 0 means "not sure yet".</p>
+      <div class="sect">
+        <div class="sl"><h2><span class="hic" aria-hidden="true"><svg><use href="#i-sliders"/></svg></span>Predictors</h2></div>
+        <div class="sr">
+          <p class="do">Look for the biggest effects, and whether they help or hurt.</p>
+          <p class="why"><b>Why:</b> the effect is how much the score (1–5) changes per step; a range that crosses 0 means "not sure yet".</p>
+        </div>
+      </div>
       <div class="tablewrap"><table id="hPred"><thead><tr><th>Predictor</th><th class="num">Last <span id="hLook">14</span> days</th><th>Effect on health</th><th class="num">80 % range</th><th class="num">Correlation</th><th>You set it?</th></tr></thead><tbody></tbody></table></div>
     </section>
     <div class="cols2">
-      <section class="card"><h2><span class="hic" aria-hidden="true"><svg><use href="#i-trend"/></svg></span>Health over time</h2>
-        <p class="why">Scores (darker = healthier) above, water per day below, on the same dates.</p>
-        <div id="hTime" class="chart tall"></div></section>
-      <section class="card"><h2><span class="hic" aria-hidden="true"><svg><use href="#i-bars"/></svg></span>Effects</h2>
-        <p class="why">Right of the line helps, left hurts; the whiskers are the 80 % range.</p>
-        <div id="hEffects" class="chart tall"></div></section>
+      <section class="card">
+        <div class="sect">
+          <div class="sl"><h2><span class="hic" aria-hidden="true"><svg><use href="#i-trend"/></svg></span>Health over time</h2></div>
+          <div class="sr"><p class="why">Scores above (darker = healthier), water per day below.</p></div>
+        </div>
+        <div id="hTime" class="chart tall"></div>
+      </section>
+      <section class="card">
+        <div class="sect">
+          <div class="sl"><h2><span class="hic" aria-hidden="true"><svg><use href="#i-bars"/></svg></span>Effects</h2></div>
+          <div class="sr"><p class="why">Right of the line helps, left hurts; whiskers are the 80 % range.</p></div>
+        </div>
+        <div id="hEffects" class="chart tall"></div>
+      </section>
     </div>
     <section class="card wide">
-      <div class="head"><h2><span class="hic" aria-hidden="true"><svg><use href="#i-map"/></svg></span>Health map</h2>
-        <div class="row tight"><label class="inline">across <select id="hmX"></select></label><label class="inline">up <select id="hmY"></select></label></div>
+      <div class="sect">
+        <div class="sl">
+          <h2><span class="hic" aria-hidden="true"><svg><use href="#i-map"/></svg></span>Health map</h2>
+          <div class="row tight"><label class="inline">Across <select id="hmX"></select></label><label class="inline">Up <select id="hmY"></select></label></div>
+          <div class="row"><label class="inline">What-if for <select id="hwX"></select></label></div>
+        </div>
+        <div class="sr">
+          <p class="do">Pick two predictors; look for where the dark dots and shading are.</p>
+          <p class="why"><b>Why:</b> dots are your records (darker = healthier); the shading is the model's guess, the rest as in the last <span class="hLook2">14</span> days. Trust it near the dots.</p>
+        </div>
       </div>
-      <p class="do">Pick two predictors. Look for where the dark dots and shading are.</p>
-      <p class="why"><b>Why:</b> dots are your records (darker = healthier); the shading is what the model predicts for each pair, everything else as in the last <span class="hLook2">14</span> days. Trust it only near the dots.</p>
       <div class="cols2"><div id="hMap" class="chart tall"></div><div id="hWhat" class="chart tall"></div></div>
-      <div class="row tight"><label class="inline">What-if for <select id="hwX"></select></label></div>
     </section>
     <section class="card wide">
-      <div class="head"><h2><span class="hic" aria-hidden="true"><svg><use href="#i-scatter"/></svg></span>Every predictor at once</h2>
-        <div class="row tight" id="splomPick"></div>
+      <div class="sect">
+        <div class="sl">
+          <h2><span class="hic" aria-hidden="true"><svg><use href="#i-scatter"/></svg></span>Every predictor at once</h2>
+          <div class="row tight" id="splomPick"></div>
+        </div>
+        <div class="sr">
+          <p class="do">Tick up to four predictors to compare in pairs. Drag along an axis of the lines chart to pick out records.</p>
+          <p class="why"><b>Why:</b> one dot or line per record, darker = healthier, so what the healthy ones share shows.</p>
+        </div>
       </div>
-      <p class="do">Tick up to four predictors to compare them in pairs.</p>
-      <p class="why"><b>Why:</b> each small chart pairs two predictors, one dot per record, darker = healthier, so patterns between them show.</p>
       <div id="hSplom" class="chart xtall"></div>
-      <p class="do">Drag along any axis below to pick out records (for example only the healthy ones).</p>
-      <p class="why"><b>Why:</b> one line per record across every predictor and the score shows what the healthy records had in common.</p>
       <div id="hPar" class="chart tall"></div>
     </section>
     <section class="card wide" id="mpCard">
-      <div class="head"><h2><span class="hic" aria-hidden="true"><svg><use href="#i-puzzle"/></svg></span>Model plugin</h2><span id="mpName" class="hint"></span></div>
-      <p class="do">Nothing to do: the model updates itself along with the app (<b>1 Setup → This app → Update automatically</b>). To check now, click <b>Check for a newer model</b>.</p>
-      <p class="why"><b>Why:</b> the model is a separate plugin, so it can improve without a new app. Your scores and readings stay as they are: a new model just learns from them again. If you prefer the old one, <b>Go back to the previous model</b>.</p>
-      <p class="hint" id="mpText"></p>
-      <div class="row"><button type="button" id="mpCheck" class="ghost">Check for a newer model</button><button type="button" id="mpUpdate" hidden>Update the model</button>
-        <button type="button" id="mpBack" class="ghost" hidden>Go back to the previous model</button><span id="mpMsg" class="msg"></span></div>
+      <div class="sect">
+        <div class="sl">
+          <h2><span class="hic" aria-hidden="true"><svg><use href="#i-puzzle"/></svg></span>Model plugin</h2>
+          <p class="hint" id="mpName"></p>
+          <p class="hint" id="mpText"></p>
+          <div class="row"><button type="button" id="mpCheck" class="ghost">Check for a newer model</button><button type="button" id="mpUpdate" hidden>Update the model</button>
+            <button type="button" id="mpBack" class="ghost" hidden>Go back to the previous model</button><span id="mpMsg" class="msg"></span></div>
+        </div>
+        <div class="sr">
+          <p class="do">Nothing to do: it updates with the app. To check now, click <b>Check for a newer model</b>.</p>
+          <p class="why"><b>Why:</b> the model is a plugin, so it can improve without a new app; a new one relearns from your scores.</p>
+        </div>
+      </div>
       <details>
         <summary>Share this model, or use one someone sent you</summary>
-        <p class="do"><b>Send it as a pull request:</b> click <b>Propose it on GitHub</b>. GitHub opens with the file name filled in and the model's code copied: sign in, paste the code into the big box if it's empty (<b>Ctrl+V</b>, or <b>⌘V</b> on a Mac), then click <b>Propose new file</b> and <b>Create pull request</b>.</p>
-        <p class="do"><b>Send it to someone directly:</b> <b>Save the model file</b> and send them the .py file. They use <b>Install a model file</b> in their app.</p>
-        <div class="row"><button type="button" id="mpPropose" class="ghost">Propose it on GitHub</button><a class="button ghost" id="mpSave" href="/api/model/plugin/file" download>Save the model file</a>
-          <button type="button" id="mpPick" class="ghost">Install a model file…</button><input id="mpFile" type="file" accept=".py,text/x-python" hidden><span id="mpMsg2" class="msg"></span></div>
-        <p class="why"><b>Why:</b> only the model's code is shared, never your readings or scores. A model is a small program: the app checks it and tests it on made-up data before using it, but that can't make a stranger's code safe, so <b>only install model files from people you trust</b>.</p>
+        <div class="sect">
+          <div class="sl">
+            <div class="row tight"><button type="button" id="mpPropose" class="ghost">Propose it on GitHub</button><a class="button ghost" id="mpSave" href="/api/model/plugin/file" download>Save the model file</a></div>
+            <div class="row"><button type="button" id="mpPick" class="ghost">Install a model file…</button><input id="mpFile" type="file" accept=".py,text/x-python" hidden><span id="mpMsg2" class="msg"></span></div>
+          </div>
+          <div class="sr">
+            <p class="do"><b>Propose it on GitHub</b> opens a pull request with the code copied: paste it if the box is empty (<b>Ctrl+V</b>, or <b>⌘V</b>), then <b>Propose new file</b>. Or <b>Save the model file</b> and send it.</p>
+            <p class="why"><b>Why:</b> only the code is shared, never your data. A model is a program: <b>only install files from people you trust</b>.</p>
+          </div>
+        </div>
       </details>
     </section>
     <details class="card wide">

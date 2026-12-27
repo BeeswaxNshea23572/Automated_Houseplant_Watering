@@ -217,7 +217,7 @@ function renderSetup(j) {
   const show = !j.sim && !j.connected;
   $("setupCard").hidden = !show;
   $("connOk").hidden = show;
-  if (!show) { $("setupAuto").hidden = true; $("wCancel").hidden = true; return; }
+  if (!show) { $("setupAuto").hidden = true; $("wCancel").hidden = true; $("setupSteps").hidden = true; return; }
   const ap = j.setup_ap, sent = j.wifi_sent, aw = j.auto_wifi || {};
   $("wifiCard").classList.toggle("auto", !!aw.available);
   $("setupForm").hidden = !ap;
@@ -628,18 +628,15 @@ function renderLastResponse(j) {
 }
 // ------------------------------------------------------------------ calibrate: the four-step baseline wizard
 const WZ = [
-  { kind: "water", title: "1. In water", text: `<ol><li>Fill a glass with water.</li><li>Push the sensor in <b>up to the line</b>
-    on its side, no further: the top, with the electronics, must stay dry.</li><li>Wait until the reading stops changing
-    (about 10 seconds), then click <b>Record</b>.</li></ol>` },
-  { kind: "dry_soil", title: "2. Dry soil", text: `<ol><li>Wipe the sensor dry.</li><li>Push it into <b>dry soil</b>: soil
-    from this plant that hasn't been watered for a while, as deep as it sits in the pot.</li><li>Wait until the reading
-    settles, then <b>Record</b>.</li></ol><p class="hint">The humidity and temperature are saved with it: dry soil reads a
-    little wetter in humid air.</p>` },
-  { kind: "air", title: "3. Clean and dry", text: `<ol><li>Pull the sensor out and wipe it clean and dry.</li><li>Hold it in
-    the air by the top, not touching the long part.</li><li><b>Record</b>.</li></ol>` },
-  { kind: "wet_soil", title: "4. Watered soil", text: `<ol><li>Put the sensor back in the pot, where it lives.</li><li>Water the
-    plant: below, or by hand.</li><li>Wait about a minute for the water to soak down to the sensor, then <b>Record</b>.</li></ol>
-    <p class="hint">Record this after other waterings too: with the temperature and humidity it's one of the model's predictors.</p>`, water: true },
+  { kind: "water", title: "1. In water", text: `<ol><li>Push the sensor into a glass of water <b>up to the line</b> on its side;
+    keep the top dry.</li><li>When the reading stops changing, click <b>Record</b>.</li></ol>` },
+  { kind: "dry_soil", title: "2. Dry soil", text: `<ol><li>Wipe the sensor dry.</li><li>Push it into <b>dry soil</b> from this
+    plant, as deep as it sits in the pot.</li><li>When the reading settles, <b>Record</b>.</li></ol>` },
+  { kind: "air", title: "3. Clean and dry", text: `<ol><li>Wipe the sensor clean and dry.</li><li>Hold it in the air by the
+    top.</li><li><b>Record</b>.</li></ol>` },
+  { kind: "wet_soil", title: "4. Watered soil", text: `<ol><li>Put the sensor back in the pot.</li><li>Water the plant (on the
+    left, or by hand).</li><li>Wait about a minute, then <b>Record</b>.</li></ol>
+    <p class="hint">Worth recording after other waterings too: the model learns from it.</p>`, water: true },
 ];
 let wz = 0, BASE = null, wzTimer = null, wzBusy = false;
 function renderWizard() {
@@ -831,7 +828,7 @@ function renderCalibCopy(j) {
     h = c.local_ts ? `Saved on this computer. A copy goes onto the plant waterer when it's connected.` : "";
   else if (!c.local_ts && !c.board_ts) h = `When you calibrate, it's saved on this computer and a copy on the plant waterer.`;
   else if (!c.same) h = `Saving a copy on the plant waterer…`;
-  else if (!c.note) { ok = true; h = `Saved on this computer and on the plant waterer. <span class="soft">Why: if you give it away or use another computer, the app loads this calibration from the board.</span>`; }
+  else if (!c.note) { ok = true; h = `Saved on this computer and on the plant waterer. <span class="soft">Why: another computer loads it from the board.</span>`; }
   const short = (h || "").replace(/ ?<span class="soft">.*?<\/span>/, "");   // the pump rate's line: the why is already above it, on Your calibration
   for (const [id, t] of [["calCopy", h], ["flowCopy", short]]) { $(id).innerHTML = t || ""; $(id).classList.toggle("ok", ok); $(id).hidden = !t; }
 }

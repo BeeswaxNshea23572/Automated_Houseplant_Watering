@@ -118,6 +118,8 @@ The panels follow your computer's clock: **day from 6 AM to 7 PM** (sun, clouds,
 The San Pedro cactus on **Data** starts to bloom on the **3rd** of every month and is in full bloom on the **4th** (by your computer's date). Its flowers glow at night. To see the bloom on another day, add `?day=4` to the page's address, for example `http://localhost:8765/?day=4#data` (or both: `?day=4&hour=21`).
 They're only decoration. If your computer is set to reduce motion, the panels hold still.
 
+**Every box has the same layout:** its name and buttons on the left, and on the right a line on what to do and a short **Why**. Charts and tables run the full width underneath. On a phone the right-hand text drops below the buttons.
+
 ### Home
 
 - **Instructions:** the one-time setup, with ticks, and what to do regularly.

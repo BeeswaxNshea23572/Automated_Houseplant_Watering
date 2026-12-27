@@ -532,3 +532,12 @@ body[data-time="night"] .scene .mist { opacity: .45; }
   .sect { grid-template-columns: 1fr; }
   .sect .sr { padding-left: 0; border-left: 0; }
 }
+/* content under a section (charts, tables, lists) runs the full width */
+.card > .sect + :not(.sect):not(details) { margin-top: 18px; }
+details > .sect { margin-top: 10px; }
+.card > details { margin-top: 8px; }
+.sect .base4 { grid-template-columns: 1fr 1fr; }
+.sect .sl > .wzlive + .setupform { margin-top: 12px; }
+.sect .sl > .hint:last-child, .sect .sl > p:last-child { margin-bottom: 0; }
+.sect .sl > .seg { margin-top: 2px; }
+.wizard .wzbody.sect { margin-top: 4px; }
