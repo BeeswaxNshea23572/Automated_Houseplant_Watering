@@ -217,10 +217,11 @@ function renderSetup(j) {
   const show = !j.sim && !j.connected;
   $("setupCard").hidden = !show;
   $("connOk").hidden = show;
-  if (!show) { $("setupAuto").hidden = true; $("wCancel").hidden = true; $("setupSteps").hidden = true; return; }
+  if (!show) { $("setupAuto").hidden = true; $("wCancel").hidden = true; $("setupSteps").hidden = true; $("setupHelp").hidden = true; return; }
   const ap = j.setup_ap, sent = j.wifi_sent, aw = j.auto_wifi || {};
   $("wifiCard").classList.toggle("auto", !!aw.available);
   $("setupForm").hidden = !ap;
+  $("setupHelp").hidden = !ap;
   $("setupSent").hidden = !(sent && !ap);
   $("setupSteps").hidden = !!(ap || sent);
   $("setupAuto").hidden = !!(ap || sent);
@@ -241,8 +242,16 @@ function renderSetup(j) {
       const mine = aw.home && ap.networks.find((n) => base(n.ssid) === base(aw.home) && !/5g/i.test(n.ssid));
       if (names.includes(keep)) sel.value = keep;
       else if (mine) sel.value = mine.ssid;
+      else if (aw.home) sel.value = "";            // its own network isn't listed: don't pre-pick a neighbour's, ask for the name
       else { const best = ap.networks.find((n) => !/5g/i.test(n.ssid)); sel.value = best ? best.ssid : ""; }
       $("wOtherL").hidden = sel.value !== "";
+      // this computer's network has no 2.4 GHz twin in the list: say what it's called, so they know what to type under Other
+      const h = $("setupHome");
+      h.hidden = !(aw.home && !mine);
+      if (!h.hidden) {
+        h.innerHTML = `This computer was on <b></b>. Its 2.4 GHz name isn't in the list: choose <b>Other</b> and type it (often the same name ending in 2G, or with no ending).`;
+        h.querySelector("b").textContent = aw.home;
+      }
     }
     $("setupStatus").textContent = "This computer is on the plant waterer's setup Wi-Fi for now.";
   } else if (sent) {
@@ -1321,7 +1330,7 @@ function renderWifiBox(j) {
   const s = j.status, stale = isStale(j), el = $("wifiNow");
   if (j.sim) el.innerHTML = '<b class="good">Simulator</b>: no Wi-Fi involved.';
   else if (!stale) el.innerHTML = `<b class="good">Connected</b>: it's on <b class="net"></b> at <span class="mono"></span>${s && s.rssi != null ? `, signal ${s.rssi} dBm` : ""}.`;
-  else el.innerHTML = j.setup_ap ? '<b class="bad">Waiting for Wi-Fi</b> (setup mode): use the Connect box above.' :
+  else el.innerHTML = j.setup_ap ? '<b class="bad">Waiting for Wi-Fi</b> (setup mode): pick your Wi-Fi below.' :
     `<b class="bad">Not connected</b> · last reading ${ago(j.last_ok_s)}${j.host ? ` at <span class="mono"></span>` : ""}.`;
   const b = el.querySelector(".net"); if (b) b.textContent = (s && s.wifi) || "your Wi-Fi";
   const m = el.querySelector(".mono"); if (m) m.textContent = j.host || "";
@@ -1521,6 +1530,7 @@ function wire() {
   $("setupAuto").onclick = setupAuto;
   $("wCancel").onclick = setupCancel;
   $("wNet").onchange = () => { $("wOtherL").hidden = $("wNet").value !== ""; };
+  $("wNotListed").onclick = () => { $("wNet").value = ""; $("wOtherL").hidden = false; $("wOther").focus(); };
   $("wShow").onchange = () => { $("wPass").type = $("wShow").checked ? "text" : "password"; };
   $("wcShow").onchange = () => { $("wcPass").type = $("wcShow").checked ? "text" : "password"; };
   $("wcSend").onclick = wifiChange;

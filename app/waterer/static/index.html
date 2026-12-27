@@ -213,16 +213,15 @@
           <div id="setupCard" hidden>
             <p id="setupStatus" class="hint"></p>
             <div id="setupForm" class="setupform" hidden>
-              <p><b id="setupFound">Found your plant waterer, waiting for Wi-Fi.</b> Pick your home Wi-Fi and type <b>its</b> password (the one this computer uses).</p>
+              <p><b id="setupFound">Found your plant waterer, waiting for Wi-Fi.</b></p>
               <div class="grid2">
-                <label>Your home Wi-Fi <select id="wNet"></select></label>
+                <label>Your home Wi-Fi <select id="wNet"></select> <button type="button" class="linkbtn" id="wNotListed">Not in the list?</button></label>
                 <label id="wOtherL" hidden>Network name <input id="wOther" type="text" maxlength="32" autocomplete="off"></label>
                 <label>Its password <input id="wPass" type="password" maxlength="63" autocomplete="off"></label>
               </div>
               <label class="check"><input id="wShow" type="checkbox"> Show password</label>
               <div class="row"><button id="wSend">Connect the plant waterer</button>
                 <span id="wMsg" class="msg"></span></div>
-              <p class="hint">Only 2.4 GHz networks are listed: if your router has two names, pick the one ending in 2G.</p>
             </div>
             <div id="setupSent" class="setupform" hidden>
               <p id="sentManual"><b>Wi-Fi saved.</b> The plant waterer is joining <b id="sentSsid"></b>. Put this computer back on your home Wi-Fi; it shows up here within a minute.</p>
@@ -236,6 +235,12 @@
           <div id="connOk">
             <p class="do">Nothing to do while it says Connected. If it drops off, click <b>Reconnect</b>.</p>
             <p class="why"><b>Why:</b> Reconnect finds it again, even at a new address; <b>Check the Wi-Fi</b> says what to fix.</p>
+          </div>
+          <div id="setupHelp" hidden>
+            <p class="do">Pick your home Wi-Fi and type <b>its</b> password (the one this computer uses), then <b>Connect</b>.</p>
+            <p class="do">Not in the list? Choose <b>Other (type its name)</b>, at the bottom, and type the name exactly.</p>
+            <p id="setupHome" class="note" hidden></p>
+            <p class="why"><b>Why:</b> it only works on 2.4 GHz (if your router has two names, the one ending in 2G), and it lists only the names it heard when it started. To make it look again, unplug it for 5 seconds.</p>
           </div>
           <ol id="setupSteps" class="steps" hidden>
             <li><b>Check it has power</b>, wait a minute, then click <b>Reconnect</b>.</li>
