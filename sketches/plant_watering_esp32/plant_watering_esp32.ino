@@ -28,7 +28,15 @@
 // Calibration copy (1.7): the app also keeps its calibration here (soil sensor and
 // pump rate), so a new laptop, or the person you give it to, loads it instead of
 // calibrating again. The board only stores it; it survives power cuts, updates and
-// wiping the Wi-Fi.
+// the wipe.
+//
+// Wipe for the next person (1.8): the app's "Wipe the plant waterer" (/wifi?forget=1)
+// erases everything saved on the board (Wi-Fi name and password, app key, watering
+// settings and plan, when it last watered) except the calibration copy, then restarts
+// into setup mode. It erases the whole settings area of the flash, not just the entries,
+// so no old copy is left behind, including the Wi-Fi password the ESP32's Wi-Fi driver
+// kept by itself before 1.8. From 1.8 the driver keeps none (WiFi.persistent(false)):
+// this program's own record is the only copy.
 //
 // Wiring
 //   Soil sensor  VCC -> 3V3, GND -> GND, AOUT -> GPIO34
@@ -47,6 +55,7 @@
 #include <ArduinoOTA.h>
 #include <Update.h>
 #include <Preferences.h>
+#include <nvs_flash.h>
 #include <DHT.h>
 #if __has_include("arduino_secrets.h")
 #include "arduino_secrets.h"   // optional: WIFI_SSID, WIFI_PASS, API_KEY
@@ -61,7 +70,7 @@
 #define API_KEY "plants"
 #endif
 
-const char* FW = "giga-waterer/esp32-1.7";   // "giga-waterer" lets the app recognise it
+const char* FW = "giga-waterer/esp32-1.8";   // "giga-waterer" lets the app recognise it
 const char* HOSTNAME = "plantwaterer";        // http://plantwaterer.local
 const uint16_t OTA_PORT = 3232;               // Wi-Fi uploads (ArduinoOTA)
 
@@ -390,6 +399,28 @@ void handleCalib() {                       // GET /calib: the stored copy. POST 
   }
 }
 
+// Wipe for the next person: keep only the calibration copy. The Wi-Fi driver is switched off first so nothing
+// has the settings area open, then the whole area is erased (no leftovers in the flash) and the copy put back.
+void wipeForNextPerson() {
+  stopPump();
+  prefs.begin("waterer", true);
+  String cal = prefs.getString("cal", "");
+  unsigned long ts = prefs.getULong("calts", 0);
+  prefs.end();
+  WiFi.mode(WIFI_OFF);
+  delay(200);
+  bool erased = nvs_flash_erase() == ESP_OK;
+  nvs_flash_init();
+  prefs.begin("waterer", false);
+  if (!erased) prefs.clear();              // couldn't erase the area: at least delete every entry
+  if (cal.length()) { prefs.putString("cal", cal); prefs.putULong("calts", ts); }
+  prefs.putBool("set", true);               // an empty Wi-Fi on purpose: setup mode, never arduino_secrets.h
+  prefs.putString("ssid", "");
+  prefs.putString("pass", "");
+  prefs.end();
+  Serial.println(erased ? "Wiped: everything but the calibration copy" : "Wiped the entries (the area couldn't be erased)");
+}
+
 void restart() {
   Serial.println("Restarting...");
   delay(300);
@@ -621,6 +652,7 @@ String statusJson() {
   s += ",\"wifi_fail\":\"" + jsonEsc(wifiFail) + "\"";
   s += ",\"clock\":" + String(clockOk() ? "true" : "false");
   s += ",\"calib_ts\":" + String(calTs);
+  s += ",\"wipe\":2";                      // 1.8: the wipe clears everything but the calibration
   int64_t left = scheduleLeftMs();
   s += ",\"next_ms\":" + String(left < 0 ? -1L : (long)(left > 2000000000LL ? 2000000000LL : left));
   s += ",\"cfg\":{";
@@ -810,14 +842,14 @@ void handleRequest() {
     sendJson(200, statusJson());
   } else if (path == "/calib") {          // the app's calibration copy (1.7)
     handleCalib();
-  } else if (path == "/wifi") {           // /wifi?forget=1: wipe the saved Wi-Fi and restart into setup mode
+  } else if (path == "/wifi") {           // /wifi?forget=1: wipe everything but the calibration, restart into setup mode
     String ssid = arg("ssid");             // /wifi?ssid=..&pass=..: try another Wi-Fi; back to this one if it fails
     ssid.trim();
     String pass = arg("pass");
     if (arg("forget") == "1") {
-      saveWifiDetails("", "", apiKey);
-      sendJson(200, "{\"ok\":true,\"next\":\"setup mode\"}");
+      sendJson(200, "{\"ok\":true,\"next\":\"setup mode\",\"kept\":\"calibration\"}");
       delay(500);
+      wipeForNextPerson();
       restart();
     } else if (ssid.length()) {
       if (ssid.length() > 32) sendJson(400, "{\"error\":\"Wi-Fi names are at most 32 characters\"}");
@@ -841,6 +873,7 @@ void handleRequest() {
 // ----------------------------------------------------------------
 void setup() {
   Serial.begin(115200);
+  WiFi.persistent(false);                   // the Wi-Fi driver keeps no copy of the password: our record is the only one
   pinMode(IN2, OUTPUT);
   motorOff();
   pinMode(LED, OUTPUT);

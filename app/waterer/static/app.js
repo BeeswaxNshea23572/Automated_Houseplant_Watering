@@ -134,7 +134,7 @@ async function reconnect(el) {
   refreshLive();
 }
 function goWifiCheck() { showTab("setup"); $("wifiCard").scrollIntoView({ block: "start" }); wifiCheck(); }
-function goPlan() { showTab("home"); $("planCard").scrollIntoView({ block: "start" }); }
+function goPlan() { showTab("pump"); $("planCard").scrollIntoView({ block: "start" }); }
 function goToday() { showTab("home"); $("todayCard").scrollIntoView({ block: "center" }); }
 
 let lastStatusKey = null, lastMsgAt = 0;
@@ -197,7 +197,7 @@ function renderStatus(j) {
   }
   // 4. things worth knowing, not problems
   if (!stale && j.controller && !j.controller.auto && j.plan.mode !== "off") items.push(sxItem("info", "Automatic watering is off",
-    "Turn it on: choose a plan under Watering plan, below, and click Save plan.", "It waters only when you press a button until then.", [["Go to the plan", goPlan, true]]));
+    "Turn it on: choose a plan under Watering plan, on 3 Pump, and click Save plan.", "It waters only when you press a button until then.", [["Go to the plan", goPlan, true]]));
   if (!stale && j.caps && !j.caps.schedule && j.fw_update) items.push(sxItem("info", "A newer plant waterer program is ready",
     "Click Update on the Setup tab (about a minute, over Wi-Fi).", "It adds schedules and Wi-Fi changes from the app.", [["Open Setup", () => showTab("setup"), true]]));
   if (!items.length) items.push(sxItem("good", "All good",
@@ -393,8 +393,7 @@ function showTab(t) {
 function onTab(t) {
   if (t === "data") refreshHistory();
   if (t === "calibrate") { refreshBaselines(); fillCal(); renderWizard(); loadPlant(); }
-  if (t === "pump") { refreshFlow(); if (LIVE) $("cSpeed").value = LIVE.controller.speed; }
-  if (t === "home") loadPlant();
+  if (t === "pump") { refreshFlow(); if (LIVE) $("cSpeed").value = LIVE.controller.speed; loadPlant(); }
   if (t === "model") { refreshHealth(); mpLoad(); }
   if (t === "setup") { loadSetup(); appVersion(false); }
 }
@@ -452,7 +451,7 @@ async function refreshLive() {
   renderSetupList(j);
   if (TAB === "calibrate") wizardLive(j);
   if (TAB === "setup") renderWifiBox(j);
-  if (TAB === "home") renderPlanNext(j);
+  if (TAB === "pump") renderPlanNext(j);
 }
 
 function appDown() {
@@ -1046,7 +1045,7 @@ function planUi() {
     r.parentElement.title = noSched ? "Update the plant waterer's program (Setup tab) to water on a schedule" : "";
   });
   const flow = LIVE && LIVE.flow, ml = +$("planMl").value;
-  if (!flow) $("planSecs").innerHTML = "The pump isn't calibrated yet, so it runs for the <b>pump time</b> under More watering settings. Calibrate it on the Pump tab to water by the mL.";
+  if (!flow) $("planSecs").innerHTML = "The pump isn't calibrated yet, so it runs for the <b>pump time</b> under More watering settings. Set the pump rate (above) to water by the mL.";
   else if (ml > 0) {
     const secs = ml / flow.ml_per_s, max = (caps && caps.run_max_s) || 900;
     $("planSecs").innerHTML = `= ${dur(secs / 3600)} of pumping at ${fmt(flow.ml_per_min)} mL/min.` + (secs > max ? ` <span class="bad">That's longer than this board's ${fmt(max / 60)}-minute limit.</span>` : "");
@@ -1366,6 +1365,7 @@ function renderWifiBox(j) {
   const n = j.wifi_note;
   $("wcNote").hidden = !n;
   if (n) { $("wcNote").textContent = n.text; $("wcNote").className = "note" + (n.ok === false ? " bad" : ""); }
+  $("wipeOld").hidden = !(j.caps && !stale && !j.caps.wipe_all);
   if (j.caps && !j.caps.wifi_change) {
     $("wcSend").disabled = !j.setup_ap;
     $("wcMsg").textContent = j.setup_ap ? "" : "This needs the newer plant waterer program: update it below first.";
@@ -1589,8 +1589,11 @@ function wire() {
   $("scRemove").onclick = () => setShortcut(false);
   $("appQuit").onclick = quitApp;
   $("wifiForget").onclick = async () => {
-    if (!confirm("Wipe the Wi-Fi saved on the plant waterer?\n\nIt restarts with the blue light blinking. Then click \"Set up its Wi-Fi\" on this tab (or join \"Plant-Waterer-Setup\" on a phone) and pick a network.")) return;
-    try { await api("/api/wifi/forget", {}); msg($("wcMsg"), "Done. The plant waterer is restarting into setup mode (blue light blinks)."); }
+    const all = !LIVE || !LIVE.caps || LIVE.caps.wipe_all;
+    if (!confirm(all
+      ? "Wipe the plant waterer?\n\nIt erases your Wi-Fi, its watering plan and settings, and when it last watered. The soil sensor and pump calibration stay on it. Nothing on this computer is deleted.\n\nIt restarts with the blue light blinking slowly, ready for the next person."
+      : "Wipe the Wi-Fi saved on the plant waterer?\n\nIts program is older, so only the Wi-Fi is erased. Update the program first to erase the rest too.")) return;
+    try { await api("/api/wifi/forget", {}); msg($("wcMsg"), all ? "Done. The plant waterer is erased (except the calibration) and restarting into setup mode (blue light blinks slowly)." : "Done. The plant waterer is restarting into setup mode (blue light blinks)."); }
     catch (e) { msg($("wcMsg"), e.message, true); }
   };
   $("browserNotify").onclick = async () => {

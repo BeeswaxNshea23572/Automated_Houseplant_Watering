@@ -223,10 +223,12 @@
         <div class="row"><button id="saveConn">Save</button><span id="connMsg" class="msg"></span></div>
       </details>
       <details>
-        <summary>Wipe its Wi-Fi (to give it away, or start over)</summary>
-        <p class="do">Click the button, then use <b>Set up its Wi-Fi</b> at the top of this tab.</p>
-        <p class="why"><b>Why:</b> it forgets your Wi-Fi and restarts with its blue light blinking slowly, ready to be set up. Watering keeps working meanwhile.</p>
-        <button type="button" id="wifiForget" class="ghost">Wipe the plant waterer's Wi-Fi</button>
+        <summary>Wipe it (to give it away, or start over)</summary>
+        <p class="do">Click the button. It erases everything saved on the plant waterer except the calibration: your Wi-Fi name and password, its watering plan and settings, and when it last watered. Then it restarts with its blue light blinking slowly, ready to be set up.
+          To keep using it yourself, use <b>Set up its Wi-Fi</b> at the top of this tab.</p>
+        <p class="why"><b>Why:</b> the next person starts fresh with their own app and Wi-Fi, can't see yours, and doesn't need to calibrate again: the soil sensor and pump calibration stay on it. It doesn't water until a plan is chosen again. Nothing on this computer is deleted.</p>
+        <p id="wipeOld" class="note bad" hidden>This plant waterer's program only wipes its Wi-Fi. Update it first (<b>Plant waterer program</b>, below), then wipe it, so the rest is erased too.</p>
+        <button type="button" id="wifiForget" class="ghost">Wipe the plant waterer</button>
       </details>
     </section>
 
@@ -367,7 +369,7 @@
       <section class="card" id="planterCard">
         <h2><span class="hic" aria-hidden="true"><svg><use href="#i-pot"/></svg></span>Planter</h2>
         <p class="do">Measure the <b>inside</b> of the planter: across the top, and how deep the soil is. Then click Save.</p>
-        <p class="why"><b>Why:</b> the soil volume sets how much water the <b>Watering plan</b> (on Home) suggests, and it's one of the model's predictors.</p>
+        <p class="why"><b>Why:</b> the soil volume sets how much water the <b>Watering plan</b> (on 3 Pump) suggests, and it's one of the model's predictors.</p>
         <div class="grid2">
           <label>Plant's name (optional) <input id="pName" type="text" maxlength="60" placeholder="e.g. pothos"></label>
           <span></span>
@@ -394,7 +396,7 @@
 
   <!-- ============================================================== 3 PUMP -->
   <section class="tab" id="tab-pump" role="tabpanel" hidden>
-    <div class="intro"><b>Step 3 of 3 · Test and calibrate the pump.</b> Check it pumps both ways, then measure how fast it fills a jug. <b>Water by hand</b>, first, is for any time after that.
+    <div class="intro"><b>Step 3 of 3 · Test the pump, then choose a watering plan.</b> Check it pumps both ways, check the pump rate, then choose when and how much to water (<b>Watering plan</b>, last). <b>Water by hand</b>, first, is for any time after that.
       <span class="soft">Why: so you can water by the millilitre instead of by seconds.</span></div>
     <div class="cols">
       <section class="card">
@@ -475,61 +477,11 @@
             <button id="saveSpeed" class="ghost">Save speed</button><span id="speedMsg" class="msg"></span></div>
         </details>
       </section>
-    </div>
-    <div class="nextrow"><button data-go="home">Last: your watering plan, on Home →</button></div>
-  </section>
 
-  <!-- ============================================================== HOME -->
-  <section class="tab" id="tab-home" role="tabpanel">
-    <div class="leafband big" data-leaves="30" aria-hidden="true"></div>
-    <div class="hometop">
-        <section class="card howoften" id="howOften">
-          <h2><span class="hic" aria-hidden="true"><svg><use href="#i-list"/></svg></span>Instructions</h2>
-          <h3>Setup: one time <span id="setupCount" class="hint"></span></h3>
-          <p class="do">Do these in order; each gets a tick when it's done.</p>
-          <p class="why"><b>Why:</b> the plant waterer needs your Wi-Fi once, and the app needs to learn what your sensor's numbers and your pump's seconds mean.</p>
-          <ol class="todo" id="setupList">
-            <li data-k="wifi"><b>Connect it to your Wi-Fi</b> on <button class="linkbtn" data-go="setup">1 Setup</button>.</li>
-            <li data-k="sensor"><b>Calibrate the soil sensor</b> (4 readings) <b>and measure the planter</b> on <button class="linkbtn" data-go="calibrate">2 Calibrate</button>.
-              <span class="hint">Again only if you move it to another pot.</span></li>
-            <li data-k="pump"><b>Check the pump rate</b> on <button class="linkbtn" data-go="pump">3 Pump</button>: this kit's is 200 mL in 140 s.
-              <span class="hint">Type in or measure your own only if you change the tubing (a drip ring counts) or pump speed.</span></li>
-            <li data-k="plan"><b>Choose a watering plan</b>, <button class="linkbtn" id="goPlanBtn">below</button>.
-              <span class="hint">It needs the planter's size from 2 Calibrate. Change the plan any time; the model suggests one once it has scores.</span></li>
-          </ol>
-          <h3>Regularly</h3>
-          <ul class="todo regular">
-            <li><b>Score the plant</b> in <b>How does the plant look today?</b>: <b>at most once every 2 days</b>, <b>at least once every 2 weeks</b>, and
-              <b>whenever a change is clear</b> (new leaves, drooping, yellowing, brown tips, or a few days after you change the plan).
-              <span class="why"><b>Why:</b> plants change slowly, so scores closer than 2 days mostly repeat each other; the model compares each
-              score with the 2 weeks of watering and weather before it, so longer gaps leave stretches it can't learn from.</span>
-              <span id="nextScore" class="nextscore"></span></li>
-            <li><b>Check the water container about once a week</b>, and refill it before it runs low (then push the black stopper back in).
-              <span class="why"><b>Why:</b> with an empty bag the pump runs dry and watering pauses; Status tells you if that happens.</span></li>
-            <li><b>Read Status</b> (just below this box) whenever you open the app, and do what it says.
-              <span class="why"><b>Why:</b> it lists anything that needs a person. With notifications on (1 Setup) you also get a pop-up.</span></li>
-          </ul>
-        </section>
-        <section class="card status" id="statusCard">
-          <h2><span class="hic" aria-hidden="true"><svg><use href="#i-pulse"/></svg></span>Status</h2>
-          <p id="sxConn" class="sxconn"></p>
-          <div id="sxItems" class="sxitems"></div>
-          <p id="reconnectMsg" class="msg"></p>
-        </section>
-        <section class="card" id="todayCard">
-          <h2><span class="hic" aria-hidden="true"><svg><use href="#i-sprout"/></svg></span>How does the plant look today?</h2>
-          <p class="do">Pick a score (point at a number to see what it means), add a note if something changed, and click Save.</p>
-          <p class="why"><b>Why:</b> these scores are the only way the Model tab learns which watering keeps the plant healthy.</p>
-          <div class="respbox"></div>
-        </section>
-    </div>
-    <div class="intro"><b>Your watering plan.</b> Choose when and how much to water.
-      <span class="soft">Why: the right amount of water depends on how much soil there is, from the planter you measured on <button class="linkbtn" data-go="calibrate">2 Calibrate</button>.</span></div>
-    <div class="cols">
       <section class="card" id="planCard">
         <h2><span class="hic" aria-hidden="true"><svg><use href="#i-plan"/></svg></span>Watering plan</h2>
         <p class="do">It starts <b>Off</b>: it waters only when you tell it. To water by itself, pick when and how much, then click Save plan. Not sure how much? Click <b>Use it</b> on your kind of plant, below.</p>
-        <p class="why"><b>Why:</b> the plant waterer follows this by itself, even with the app closed, so it should only start once you've chosen.</p>
+        <p class="why"><b>Why:</b> the plant waterer follows this by itself, even with the app closed, so it should only start once you've chosen. The amounts come from the planter you measured on <button class="linkbtn" data-go="calibrate">2 Calibrate</button>, and the mL turn into pumping time with the pump rate (above).</p>
         <div class="dir" role="radiogroup" aria-label="When to water">
           <label><input type="radio" name="pmode" value="off"> Off: only when I tell it (the default)</label>
           <label><input type="radio" name="pmode" value="schedule"> On a schedule: every few days</label>
@@ -558,6 +510,53 @@
           <div class="row"><button id="saveCtrl">Save these</button><span id="ctrlMsg" class="msg"></span></div>
         </details>
       </section>
+    </div>
+    <div class="nextrow"><button data-go="home">Done: back to Home →</button></div>
+  </section>
+
+  <!-- ============================================================== HOME -->
+  <section class="tab" id="tab-home" role="tabpanel">
+    <div class="leafband big" data-leaves="30" aria-hidden="true"></div>
+    <div class="hometop">
+        <section class="card howoften" id="howOften">
+          <h2><span class="hic" aria-hidden="true"><svg><use href="#i-list"/></svg></span>Instructions</h2>
+          <h3>Setup: one time <span id="setupCount" class="hint"></span></h3>
+          <p class="do">Do these in order; each gets a tick when it's done.</p>
+          <p class="why"><b>Why:</b> the plant waterer needs your Wi-Fi once, and the app needs to learn what your sensor's numbers and your pump's seconds mean.</p>
+          <ol class="todo" id="setupList">
+            <li data-k="wifi"><b>Connect it to your Wi-Fi</b> on <button class="linkbtn" data-go="setup">1 Setup</button>.</li>
+            <li data-k="sensor"><b>Calibrate the soil sensor</b> (4 readings) <b>and measure the planter</b> on <button class="linkbtn" data-go="calibrate">2 Calibrate</button>.
+              <span class="hint">Again only if you move it to another pot.</span></li>
+            <li data-k="pump"><b>Check the pump rate</b> on <button class="linkbtn" data-go="pump">3 Pump</button>: this kit's is 200 mL in 140 s.
+              <span class="hint">Type in or measure your own only if you change the tubing (a drip ring counts) or pump speed.</span></li>
+            <li data-k="plan"><b>Choose a watering plan</b> on <button class="linkbtn" id="goPlanBtn">3 Pump</button>.
+              <span class="hint">It needs the planter's size from 2 Calibrate. Change the plan any time; the model suggests one once it has scores.</span></li>
+          </ol>
+          <h3>Regularly</h3>
+          <ul class="todo regular">
+            <li><b>Score the plant</b> in <b>How does the plant look today?</b>: <b>at most once every 2 days</b>, <b>at least once every 2 weeks</b>, and
+              <b>whenever a change is clear</b> (new leaves, drooping, yellowing, brown tips, or a few days after you change the plan).
+              <span class="why"><b>Why:</b> plants change slowly, so scores closer than 2 days mostly repeat each other; the model compares each
+              score with the 2 weeks of watering and weather before it, so longer gaps leave stretches it can't learn from.</span>
+              <span id="nextScore" class="nextscore"></span></li>
+            <li><b>Check the water container about once a week</b>, and refill it before it runs low (then push the black stopper back in).
+              <span class="why"><b>Why:</b> with an empty bag the pump runs dry and watering pauses; Status tells you if that happens.</span></li>
+            <li><b>Read Status</b> (just below this box) whenever you open the app, and do what it says.
+              <span class="why"><b>Why:</b> it lists anything that needs a person. With notifications on (1 Setup) you also get a pop-up.</span></li>
+          </ul>
+        </section>
+        <section class="card status" id="statusCard">
+          <h2><span class="hic" aria-hidden="true"><svg><use href="#i-pulse"/></svg></span>Status</h2>
+          <p id="sxConn" class="sxconn"></p>
+          <div id="sxItems" class="sxitems"></div>
+          <p id="reconnectMsg" class="msg"></p>
+        </section>
+        <section class="card" id="todayCard">
+          <h2><span class="hic" aria-hidden="true"><svg><use href="#i-sprout"/></svg></span>How does the plant look today?</h2>
+          <p class="do">Pick a score (point at a number to see what it means), add a note if something changed, and click Save.</p>
+          <p class="why"><b>Why:</b> these scores are the only way the Model tab learns which watering keeps the plant healthy.</p>
+          <div class="respbox"></div>
+        </section>
     </div>
   </section>
 

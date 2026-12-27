@@ -109,7 +109,8 @@ def caps(status):
     cfg = (status or {}).get("cfg") or {}
     return {"schedule": "every_min" in cfg, "wifi_change": "wifi_fail" in (status or {}),
             "run_max_s": int(cfg.get("run_max_ms", 120000)) / 1000,
-            "calib": "calib_ts" in (status or {})}    # keeps a copy of the calibration (esp32-1.7)
+            "calib": "calib_ts" in (status or {}),    # keeps a copy of the calibration (esp32-1.7)
+            "wipe_all": (status or {}).get("wipe") == 2}  # the wipe clears everything but the calibration (esp32-1.8)
 
 
 def same_cfg(want, have):

@@ -28,7 +28,7 @@ Also:
 
 The plant waterer does the watering itself, following the plan the app last sent it. It keeps watering when the app is closed or the computer is asleep. The app is needed to **change** the plan and to **record** readings: it only records while it's running (**1 Setup → Run in the background** keeps it running).
 
-**Watering starts Off.** A new plant waterer waters only when you tell it to, until you choose and save a watering plan (section 3, last part).
+**Watering starts Off.** A new plant waterer waters only when you tell it to, until you choose and save a watering plan (section 3, the end of **3 Pump**).
 
 ### The blue light on the ESP32
 
@@ -86,7 +86,7 @@ Then, under the steps, click **Use it** next to the suggested **Dry at** number.
 
 **Check the wiring** (at the bottom of the tab) shows the live readings once a second, with a check for each sensor. Use it if a number looks wrong.
 
-### 3 Pump: test it and set the pump rate
+### 3 Pump: test it, set the pump rate, choose a watering plan
 
 1. Put the end of the pump's outlet tube in a cup.
 2. Hold the **Hold: forward** button. Water flows while you hold it and stops when you let go. **Hold: backward** pulls water back into the water container.
@@ -98,15 +98,15 @@ Then, under the steps, click **Use it** next to the suggested **Dry at** number.
 
 **Why the rate matters:** it turns every pump time in the app into mL, and every amount you ask for into pumping time. The app shows mL next to seconds everywhere.
 
-Your pump measurements are saved on this computer and copied to the plant waterer with the soil calibration.
-
-### Home: the watering plan
+**Last, on the same tab: the watering plan** (the **Watering plan** box, at the bottom of **3 Pump**):
 
 1. **Watering plan:** a table suggests how much and how often for different kinds of plant (succulents, snake plant, most leafy houseplants, moisture lovers, herbs), for the planter you measured on **2 Calibrate**. Click **Use it** on your kind of plant.
 2. Check the plan: **when** (on a schedule, when the soil sensor says it's dry, or both) and **how much** (mL). Then click **Save plan**.
    **Why:** the plant waterer follows this by itself, so it only starts once you've chosen. The suggestions are rules of thumb for a pot with a drainage hole; adjust them from how the plant does.
 
 To stop all automatic watering, choose **Off** and click **Save plan**.
+
+Your pump measurements are saved on this computer and copied to the plant waterer with the soil calibration.
 
 ## 4. The tabs
 
@@ -120,7 +120,6 @@ They're only decoration. If your computer is set to reduce motion, the panels ho
 - **Status:** whether the plant waterer is connected, and anything that needs you, each with a button to fix it: **Reconnect**, **Check the Wi-Fi**, **Resume watering**, **Dismiss**. Each problem shows once: if it happens again before you click **Dismiss**, the same card shows the newest details and "First seen …, N times, last …", and there's no second pop-up.
 - **How does the plant look today?** Score the plant from 1 (poor) to 5 (thriving), with a note if you like, then click **Save**. Do this **at most once every 2 days, at least once every 2 weeks**, and whenever a change is clear.
   **Why:** the **Model** tab learns from these scores which watering keeps your plant healthy. It needs at least 5.
-- **Watering plan:** section 3. (The **Planter** box is on **2 Calibrate**.)
 
 ### Data
 
@@ -132,7 +131,7 @@ They're only decoration. If your computer is set to reduce motion, the panels ho
 
 ### 1 Setup
 
-- **Connect:** the steps for a new plant waterer, **Reconnect**, **Check the Wi-Fi**, and, folded away, **Move it to a different Wi-Fi**, **Address and key**, and **Wipe its Wi-Fi**.
+- **Connect:** the steps for a new plant waterer, **Reconnect**, **Check the Wi-Fi**, and, folded away, **Move it to a different Wi-Fi**, **Address and key**, and **Wipe it** (for the next person: see section 7).
 - **Notifications:** desktop pop-ups for problems and score reminders, on or off.
 - **Run in the background:** start the app when you log in, with no window, always at http://localhost:8765. If it stops or stops answering, it starts again by itself, and this box tells you when it last stopped unexpectedly and why.
 - **Desktop icon:** **Add the icon** puts **Plant Waterer** on your Desktop and in your apps. Double-click it to open the app: it opens the running copy, starts the background copy again if it had stopped, or starts the app with no window. **Remove the icon** takes it away.
@@ -229,7 +228,8 @@ Start with **Home → Status**: it lists the problem and a button to fix it.
 
 1. Print **`docs/quick-start.html`** (in the main folder; one page) and put it in the box: plug in, download the app, install it, and the app does the rest. It also has the safety rules and what the lights mean.
 2. **Send your calibration with it:** check **2 Calibrate → Your calibration** says *Saved on this computer and on the plant waterer*. If it says *this computer only*, update the plant waterer's program first (**1 Setup → Plant waterer program**). **Why:** their app loads your soil sensor and pump calibration from the board the first time it connects. They only need to calibrate again if they move the sensor to a different pot or soil, and that then replaces the copy.
-3. Remove your Wi-Fi from the plant waterer: **1 Setup → Connect → Wipe its Wi-Fi**. It then starts in setup mode for its new owner. The calibration copy stays on it.
+3. Wipe the plant waterer: **1 Setup → Connect → Wipe it → Wipe the plant waterer**. It erases everything saved on it except the calibration copy: your Wi-Fi name and password, its watering plan and settings, and when it last watered. It restarts in setup mode (blue light blinking slowly), and doesn't water until its new owner chooses a plan. Nothing on your computer is deleted.
+   **Why:** the next person installs the app and starts fresh, with their own Wi-Fi and plan, and none of yours. The full wipe needs plant waterer program **esp32-1.8** or newer; with an older one only the Wi-Fi is erased, and the app says to update it first (**1 Setup → Plant waterer program**).
 4. Give them this folder (or the GitHub link) and **INSTALL.md**.
 
 ## 8. Connecting by USB (only when needed)

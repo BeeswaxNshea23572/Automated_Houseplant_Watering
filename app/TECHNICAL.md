@@ -35,7 +35,7 @@ It installs `arduino-cli`, the ESP32 board package and the DHT library the first
 
 | Option | What it does |
 |---|---|
-| `--gift` | Leaves your Wi-Fi out of the program, and wipes the Wi-Fi saved on the board, so the new owner sets it up from a phone. |
+| `--gift` | Leaves your Wi-Fi out of the program, and wipes the board (everything but the calibration copy), so the new owner sets it up from a phone. |
 | `--no-upload` | Skips the upload: just finds the board and connects the app. |
 | `--wifi` | Upload over Wi-Fi instead of USB (needs one USB upload first). |
 
@@ -104,6 +104,7 @@ From board program **esp32-1.7**, the board keeps a copy of the app's calibratio
 - **Hold to pump** sends a message every 250 ms while held. The board stops the pump 0.7 s after the last one, so a dropped connection or a closed tab can't leave it running. One hold lasts at most 60 s.
 - **A timed run** is capped at 15 minutes.
 - **Automatic watering is off** on a new or wiped board until the app sends a plan (esp32-1.6). The app's plan also starts Off.
+- **The wipe** (`/wifi?forget=1`, the app's **Wipe the plant waterer**) erases the board's whole settings area of the flash (`nvs_flash_erase`, after Wi-Fi is switched off) and writes back only the calibration copy (`cal`, `calts`), plus an empty Wi-Fi so it starts in setup mode and never falls back to the `arduino_secrets.h` details (esp32-1.8). Gone: the Wi-Fi name and password, the app key (back to the program's default), the watering settings and plan, and the last automatic watering. The status has `"wipe": 2` from 1.8; older programs forget only the Wi-Fi. From 1.8 the ESP32's Wi-Fi driver keeps no copy of the password of its own (`WiFi.persistent(false)`): the program's record is the only one.
 - **It won't water above the max temperature**, and it **pauses** after the max tries in a row leave the soil dry: blue light flashing fast, and a Status item. **Resume watering** restarts it; it also resumes by itself when the soil gets wet. With the plan Off it never pauses (esp32-1.6).
 - **Scheduled waterings** wait while the sensor's watering or soaking is under way. The board remembers when it last watered, once it knows the time from the internet, so a power cut doesn't reset the schedule.
 

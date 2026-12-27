@@ -108,7 +108,9 @@ class HttpDevice:
         return await self._get("/calib", _body=json.dumps(data, separators=(",", ":")), ts=int(ts))
 
     async def wifi_forget(self):
-        """Wipe the board's saved Wi-Fi; it restarts into setup mode."""
+        """Wipe the board for the next person; it restarts into setup mode. esp32-1.8 and later erase everything
+        saved on it but the calibration copy (Wi-Fi, app key, watering settings and plan, last watering); older
+        programs forget only the Wi-Fi."""
         try:
             return await self._get("/wifi", forget=1)
         except DeviceError:
@@ -303,6 +305,7 @@ class SimBoard:
             "pump_left_ms": max(0, self.pump_until - now) if self.pumping else 0,
             "last_seq": self.seq, "rssi": -55, "wifi": self.wifi, "wifi_fail": "", "clock": True,
             "calib_ts": self.calib_ts,
+            "wipe": 2,
             "next_ms": (max(0, self.last_auto + self.cfg["every_min"] * 60000 - now) if self.cfg["every_min"] else -1),
             "cfg": dict(self.cfg),
         }
@@ -365,7 +368,13 @@ class SimBoard:
         return {"ok": True, "calib_ts": self.calib_ts}
 
     async def wifi_forget(self):
-        return {"ok": True, "sim": True}
+        """Like esp32-1.8: everything but the calibration copy goes, and watering is off until an app sets a plan."""
+        if self.pumping:
+            self._stop()
+        self.cfg.update(dry=385, hold_ms=0, pump_ms=30000, soak_ms=300000, speed=255, max_temp=35.0, max_tries=3,
+                        auto=False, every_min=0, sensor=True)
+        self.last_auto, self.tries, self.state = 0, 0, WET
+        return {"ok": True, "next": "setup mode", "kept": "calibration", "sim": True}
 
     async def wifi_change(self, ssid, password):
         self.wifi = ssid

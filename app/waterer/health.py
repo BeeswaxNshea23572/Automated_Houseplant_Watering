@@ -177,8 +177,8 @@ def recommend(model, now_f, plan, flow, soil_l, responses, reminder_days, now):
     need = int(getattr(_plugin(), "MIN_RESPONSES", 5))
     if not soil_l:
         recs.append({"kind": "todo", "title": "Enter the planter size",
-                     "text": "Home tab: type its inside diameter and soil depth, then Save planter.",
-                     "why": "The soil volume sets a starting amount of water and is one of the predictors.", "tab": "home"})
+                     "text": "2 Calibrate tab, Planter: type its inside diameter and soil depth, then Save planter.",
+                     "why": "The soil volume sets a starting amount of water and is one of the predictors.", "tab": "calibrate"})
     if not flow:
         recs.append({"kind": "todo", "title": "Calibrate the pump",
                      "text": "Pump tab: time how long it takes to fill a measuring jug to a mark.",
@@ -189,8 +189,8 @@ def recommend(model, now_f, plan, flow, soil_l, responses, reminder_days, now):
                      "why": "The model learns only from these scores.", "tab": "score"})
     if n < need:
         recs.append({"kind": "todo", "title": f"{need - n} more score{'s' if need - n != 1 else ''} until the model starts",
-                     "text": "Keep scoring every 2 days to 2 weeks; meanwhile use the starting-point watering on the Home tab.",
-                     "why": f"It needs at least {need} scores to start comparing.", "tab": "home"})
+                     "text": "Keep scoring every 2 days to 2 weeks; meanwhile use a starting-point Watering plan on the 3 Pump tab.",
+                     "why": f"It needs at least {need} scores to start comparing.", "tab": "pump"})
     try:
         recs += _plugin().recommend(model, now_f, plan, flow, soil_l, n) or []
     except Exception as e:                       # a plugin's mistake must not break the Model tab
