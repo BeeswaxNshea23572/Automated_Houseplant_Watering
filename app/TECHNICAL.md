@@ -45,7 +45,7 @@ It installs `arduino-cli`, the ESP32 board package and the DHT library the first
 
 ## Updating the app itself
 
-**1 Setup → This app** (`waterer/updater.py`). The app compares `app/VERSION` with the same file on GitHub's **main** branch (`raw.githubusercontent.com/…/main/app/VERSION`). **Bump `app/VERSION` (YYYY.MM.DD) in every commit that changes the app**: that's what makes the update show up.
+**1 Setup → This app** (`waterer/updater.py`). The app compares `app/VERSION` with the same file on GitHub's **main** branch. It asks GitHub's API for main's newest commit (`api.github.com/repos/…/commits/main`, at most a minute old), then reads `raw.githubusercontent.com/…/<commit>/app/VERSION`. Why: the branch address `…/main/app/VERSION` is cached for up to 5 minutes, so right after a push it can still give the old number. A commit's address never goes stale. If the API won't answer (offline, or its 60-an-hour limit), it falls back to the branch address. The ZIP update downloads that same commit's ZIP, and the model plugin is read the same way. **Bump `app/VERSION` (YYYY.MM.DD) in every commit that changes the app**: that's what makes the update show up.
 
 **Automatic updates** (setting `auto_update`, on by default; the **Update automatically from GitHub** box): about 2 minutes after the app starts, then every 6 hours, `Service.auto_update_forever` first updates the model plugin (only the same plugin `id` with a higher version, and not one installed from a file), then the app. If the pump is running, a flow calibration is under way, a board command holds the lock, or the computer is on the setup Wi-Fi, it waits and tries again in 10 minutes. Never in the simulator. The page notices the new `app_version` in `/api/live` and reloads itself.
 

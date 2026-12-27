@@ -47,14 +47,37 @@ def _source():
     return os.environ.get("WATERER_UPDATE_SOURCE", "").rstrip("/")
 
 
-def version_url():
-    s = _source()
-    return f"{s}/app/VERSION" if s else f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/app/VERSION"
+def head_commit(timeout=10.0):
+    """The newest commit on the main branch, from GitHub's API, or None if GitHub won't say (offline, or its limit of
+    60 questions an hour from one address). Why: GitHub keeps copies of the branch's files for up to 5 minutes, so
+    right after a new version is pushed, asking for main/app/VERSION can still answer the old number. A file read
+    at its commit's own address is never out of date, and the API's answer is at most a minute old."""
+    if _source():
+        return None
+    try:
+        r = httpx.get(f"https://api.github.com/repos/{REPO}/commits/{BRANCH}", timeout=timeout,
+                      headers={"Accept": "application/vnd.github.sha"})
+    except httpx.HTTPError:
+        return None
+    sha = r.text.strip()
+    return sha if r.status_code == 200 and len(sha) == 40 and all(c in "0123456789abcdef" for c in sha) else None
 
 
-def zip_url():
+def raw_url(path, commit=None):
+    """A file of the repository: at the given commit if known (never out of date), else on the main branch."""
     s = _source()
-    return f"{s}/archive.zip" if s else f"https://codeload.github.com/{REPO}/zip/refs/heads/{BRANCH}"
+    return f"{s}/{path}" if s else f"https://raw.githubusercontent.com/{REPO}/{commit or BRANCH}/{path}"
+
+
+def version_url(commit=None):
+    return raw_url("app/VERSION", commit)
+
+
+def zip_url(commit=None):
+    s = _source()
+    if s:
+        return f"{s}/archive.zip"
+    return f"https://codeload.github.com/{REPO}/zip/{commit}" if commit else f"https://codeload.github.com/{REPO}/zip/refs/heads/{BRANCH}"
 
 
 def current_version():
@@ -89,9 +112,13 @@ def check(timeout=10.0):
     """Ask GitHub for the newest version number. Never raises: problems come back in 'error'."""
     cur = current_version()
     out = {"current": cur, "latest": None, "newer": False, "how": how(), "repo": repo_url(), "error": None,
-           "checked": time.time()}
+           "checked": time.time(), "commit": None}
+    commit = head_commit(timeout)
     try:
-        r = httpx.get(version_url(), timeout=timeout, follow_redirects=True)
+        r = httpx.get(version_url(commit), timeout=timeout, follow_redirects=True)
+        if commit and r.status_code != 200:             # odd answer for that commit: ask the branch instead
+            commit = None
+            r = httpx.get(version_url(), timeout=timeout, follow_redirects=True)
     except httpx.HTTPError as e:
         out["error"] = f"Couldn't reach GitHub ({e.__class__.__name__}). Check this computer is online, then try again."
         return out
@@ -107,6 +134,7 @@ def check(timeout=10.0):
         return out
     out["latest"] = latest
     out["newer"] = vtuple(latest) > vtuple(cur)
+    out["commit"] = commit
     return out
 
 
@@ -169,8 +197,9 @@ def keep_old_app(data_dir):
 
 # ---------------------------------------------------------------------------------------------- the update
 def _download_zip():
+    url = zip_url(head_commit())                         # the newest commit's own ZIP when GitHub says which it is
     try:
-        with httpx.stream("GET", zip_url(), timeout=httpx.Timeout(120.0, connect=10.0), follow_redirects=True) as r:
+        with httpx.stream("GET", url, timeout=httpx.Timeout(120.0, connect=10.0), follow_redirects=True) as r:
             if r.status_code == 404:
                 raise ValueError(_not_found_text())
             if r.status_code != 200:

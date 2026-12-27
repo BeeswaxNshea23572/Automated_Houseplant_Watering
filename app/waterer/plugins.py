@@ -357,14 +357,17 @@ def go_back():
         return info()
 
 
-def cloud_url():
-    s = U._source()
-    return f"{s}/{CLOUD_PATH}" if s else f"https://raw.githubusercontent.com/{U.REPO}/{U.BRANCH}/{CLOUD_PATH}"
+def cloud_url(commit=None):
+    return U.raw_url(CLOUD_PATH, commit)
 
 
 def _fetch_cloud():
+    """The model file on GitHub's main branch, read at its newest commit (never out of date; see updater.head_commit)."""
+    commit = U.head_commit()
     try:
-        r = httpx.get(cloud_url(), timeout=15.0, follow_redirects=True)
+        r = httpx.get(cloud_url(commit), timeout=15.0, follow_redirects=True)
+        if commit and r.status_code != 200:
+            r = httpx.get(cloud_url(), timeout=15.0, follow_redirects=True)
     except httpx.HTTPError as e:
         raise PluginError(f"Couldn't reach GitHub ({e.__class__.__name__}). Check this computer is online.") from e
     if r.status_code == 404:
