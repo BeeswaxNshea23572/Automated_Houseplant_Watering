@@ -642,7 +642,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <div class="grow stack">
 <ol class="steps">
 <li>The blue LED <b>blinks slowly</b>: it’s waiting for Wi-Fi. <b>LED off?</b> It already knows your Wi-Fi: skip to Step 16.</li>
-<li>Open the app (<span class="tt">bash run.sh</span> in the <span class="tt">app</span> folder) and click <b>Set up its Wi-Fi</b> (it opens on the <b>Setup</b> tab while the board isn’t connected). The laptop joins the board’s own Wi-Fi for a minute; its internet pauses.</li>
+<li>Open the app (<span class="tt">bash run.sh</span> in the <span class="tt">app</span> folder) and click <b>Connect</b> (it opens on the <b>Setup</b> tab while the board isn’t connected). If the board is waiting for Wi-Fi, the laptop joins its own Wi-Fi for a minute (its internet pauses) and a form appears: pick the <b>2G</b> name.</li>
 <li>Pick your home Wi-Fi, the one ending in <b>2G</b>, not 5G. Type the password your laptop already uses for it, not a new one.</li>
 <li>Click <b>Connect the plant waterer</b>. The laptop switches back by itself; within a minute the app shows readings and the LED goes off.</li>
 <li>No laptop? On a phone, join <b>Plant-Waterer-Setup</b> (password <b>plantsetup</b>), turn off mobile data and open <b>192.168.4.1</b>.</li>
@@ -668,7 +668,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <h2>Test the sensors and the pump</h2>
 <div class="cols3" style="gap:36px;margin-top:24px">
 <div class="card rise" style="--i:0"><h3>1 · Sensor test</h3>
-<p class="ctext">Start the app (Step 12). It finds <b>plantwaterer.local</b> by itself (if not: <b>Setup</b> tab → <b>Connect</b> → <b>Reconnect</b>). On the <b>2 Calibrate</b> tab, open <b>Check the wiring</b> → <b>Start test</b>: one row a second. Soil in air about <b>640</b>, in water about <b>0</b> (normal). The DHT22 is factory-calibrated: just check it looks sensible.</p></div>
+<p class="ctext">Start the app (Step 12). It finds <b>plantwaterer.local</b> by itself (if not: <b>Setup</b> tab → <b>Connect</b>). On the <b>2 Calibrate</b> tab, open <b>Check the wiring</b> → <b>Start test</b>: one row a second. Soil in air about <b>640</b>, in water about <b>0</b> (normal). The DHT22 is factory-calibrated: just check it looks sensible.</p></div>
 <div class="card rise" style="--i:1"><h3>2 · Pump</h3>
 <p class="ctext"><b>3 Pump</b> tab, tube in a cup. Under <b>Hold to pump</b>, hold <b>Forward</b>: water flows while you hold, stops when you let go. <b>Backward</b> pulls it back. Wrong way round? Swap the pump wires (Step 8). The pump rate is set already (200 mL in 140 s): Step 17.</p></div>
 <div class="card rise" style="--i:2"><h3>3 · Then</h3>
@@ -764,7 +764,7 @@ x-shape[kind=arrow-right] { clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 
 <tr><td>ESP32 restarts when the pump starts</td><td>Add a 12 V → 5 V buck converter for VIN, or check the GND wire between L298N and ESP32.</td></tr>
 <tr><td>Update over Wi-Fi fails</td><td>Board connected in the app? Check the key on the Setup tab. The app says the board’s program is too old: one USB upload first (Step 13).</td></tr>
 <tr><td>Setup page doesn’t open</td><td>Go to <b>192.168.4.1</b> by hand. Turn off mobile data while setting up.</td></tr>
-<tr><td>App can’t find it</td><td>Laptop on the same Wi-Fi? Setup tab → <b>Find my plant waterer</b>. On a Mac, allow Local Network access when asked. LED blinking slowly means it needs Wi-Fi setup again.</td></tr>
+<tr><td>App can’t find it</td><td>Laptop on the same Wi-Fi? Setup tab → <b>Connect</b>: it says the one thing to fix. On a Mac, allow Local Network access when asked. LED blinking slowly means it needs Wi-Fi setup again.</td></tr>
 </table>
 <aside>Change one thing at a time and test again. Most problems are a jumper not pushed fully in, or a wire one pin over from where it should be: compare against the checklist in Step 11.</aside>
 </section>

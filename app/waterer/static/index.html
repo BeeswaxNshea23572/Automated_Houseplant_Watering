@@ -228,30 +228,27 @@
               <p id="sentAuto" hidden><b>Wi-Fi saved.</b> The plant waterer is joining <b id="sentSsid2"></b>. It shows up here within a minute, and its blue light stops blinking.</p>
             </div>
           </div>
-          <div class="row"><button id="reconnect2">Reconnect</button><button id="setupAuto" class="ghost autoOnly">Set up its Wi-Fi</button>
-            <button id="wifiCheck" class="ghost">Check the Wi-Fi</button><button id="wCancel" class="ghost" hidden>Cancel setup</button><span id="wcheckMsg" class="msg"></span></div>
+          <div class="row"><button id="connectBtn">Connect</button><button id="wCancel" class="ghost" hidden>Cancel setup</button><span id="wcheckMsg" class="msg"></span></div>
+          <div id="wifiResults" class="checklist"></div>
         </div>
         <div class="sr">
           <div id="connOk">
-            <p class="do">Nothing to do while it says Connected. If it drops off, click <b>Reconnect</b>.</p>
-            <p class="why"><b>Why:</b> Reconnect finds it again, even at a new address; <b>Check the Wi-Fi</b> says what to fix.</p>
+            <p class="do">Nothing to do while it says Connected. If it ever says Not connected, click <b>Connect</b>.</p>
+            <p class="why"><b>Why:</b> Connect finds it again, even at a new address, or says the one thing to fix.</p>
           </div>
           <div id="setupHelp" hidden>
             <p class="do">Pick your home Wi-Fi and type <b>its</b> password (the one this computer uses), then <b>Connect</b>.</p>
             <p class="do">Not in the list? Choose <b>Other (type its name)</b>, at the bottom, and type the name exactly.</p>
             <p id="setupHome" class="note" hidden></p>
-            <p class="why"><b>Why:</b> it only works on 2.4 GHz (if your router has two names, the one ending in 2G), and it lists only the names it heard when it started. To make it look again, unplug it for 5 seconds.</p>
+            <p class="why"><b>Why:</b> it only works on 2.4 GHz (if your router has two names, the one ending in 2G). The list has what the plant waterer heard when it started, plus the 2.4 GHz networks this computer hears.</p>
           </div>
-          <ol id="setupSteps" class="steps" hidden>
-            <li><b>Check it has power</b>, wait a minute, then click <b>Reconnect</b>.</li>
-            <li><b>Blue light blinking slowly?</b> It needs Wi-Fi.
-              <span class="autoOnly">Click <b>Set up its Wi-Fi</b>; this computer's internet pauses for a minute.</span>
-              <span class="manualOnly">Join the Wi-Fi <b>Plant-Waterer-Setup</b> (password <code>plantsetup</code>); a form appears here. Then rejoin your home Wi-Fi.</span></li>
-            <li><b>Still not connected?</b> Click <b>Check the Wi-Fi</b> and fix each red line, from the top.</li>
-          </ol>
+          <div id="setupSteps" hidden>
+            <p class="do">Check it has power, wait a minute, then click <b>Connect</b>.</p>
+            <p class="do manualOnly">Blue light blinking slowly? First join the Wi-Fi <b>Plant-Waterer-Setup</b> (password <code>plantsetup</code>) on this computer.</p>
+            <p class="why"><b>Why:</b> Connect looks for it on your network. If it's waiting for Wi-Fi (blue light blinking slowly), <span class="autoOnly">this computer joins its setup Wi-Fi for a minute and</span> a form appears here. If it can't find it, it says the one thing to fix.</p>
+          </div>
         </div>
       </div>
-      <div id="wifiResults" class="checklist"></div>
       <details>
         <summary>Move it to a different Wi-Fi (or your Wi-Fi password changed)</summary>
         <div class="sect">
@@ -276,13 +273,12 @@
         <div class="sect">
           <div class="sl">
             <label class="full">Address <input id="sHost" placeholder="e.g. 192.168.1.57"></label>
-            <div class="row"><button type="button" id="scan" class="ghost">Find my plant waterer</button><span id="scanMsg" class="msg"></span></div>
             <label class="full">Key <input id="sKey"></label>
             <label class="check"><input id="sAutoFind" type="checkbox"> Find it automatically if its address changes</label>
             <div class="row"><button id="saveConn">Save</button><span id="connMsg" class="msg"></span></div>
           </div>
           <div class="sr">
-            <p class="do">Leave these alone unless <b>Check the Wi-Fi</b> says to change them.</p>
+            <p class="do">Leave these alone unless <b>Connect</b> says to change them.</p>
             <p class="why"><b>Why:</b> the app finds the address itself; the key must match the board's (<b>plants</b> unless you changed it).</p>
           </div>
         </div>

@@ -126,8 +126,12 @@ def same_cfg(want, have):
     return True
 
 
+class NotVisible(ValueError):
+    """This computer can't see the plant waterer's setup Wi-Fi, so it isn't waiting for Wi-Fi (or is out of reach)."""
+
+
 MAC_LAN_HINT = ("On a Mac (macOS 15 or newer): open System Settings, Privacy & Security, Local Network, and turn on "
-                "Terminal (and Python, if it's listed), then click Reconnect.")
+                "Terminal (and Python, if it's listed), then click Connect.")
 
 
 def mac_lan_blocked(err):
@@ -476,7 +480,7 @@ class Service:
                 self.wifi_sent = None
                 self.setup_fail = (f"The plant waterer couldn't join “{sent['ssid']}”: its blue light blinks again and "
                                    f"it's offering its setup Wi-Fi. The password was probably wrong (or that network "
-                                   f"is 5 GHz only). Click Set up its Wi-Fi and try again.")
+                                   f"is 5 GHz only). Click Connect and try again.")
         elif age > 150:
             self.wifi_sent = None
             self.setup_fail = (f"The plant waterer hasn't shown up on “{sent['ssid']}”. If its blue light blinks slowly "
@@ -549,7 +553,7 @@ class Service:
                          "blinks slowly, it's waiting for Wi-Fi setup.")
 
     async def setup_start(self):
-        """The 'Set up its Wi-Fi' button: put this computer on Plant-Waterer-Setup and read the board's network list."""
+        """Part of Connect: put this computer on Plant-Waterer-Setup and read the board's network list."""
         if self.sim:
             raise ValueError("Not available in simulator mode.")
         ap = await probe_setup()
@@ -560,7 +564,7 @@ class Service:
             raise ValueError("The app can't switch Wi-Fi on this computer. Open the Wi-Fi menu and join "
                              "“Plant-Waterer-Setup” (password plantsetup): this page then shows the form.")
         if await asyncio.to_thread(hostwifi.can_see_setup) is False:
-            raise ValueError("This computer can't see the Wi-Fi “Plant-Waterer-Setup” right now. Is the plant waterer "
+            raise NotVisible("This computer can't see the Wi-Fi “Plant-Waterer-Setup” right now. Is the plant waterer "
                              "plugged in, with its blue light blinking slowly? Every 10 minutes it spends a minute "
                              "retrying its old Wi-Fi (light off): wait until it blinks, then try again.")
         prev, home = await asyncio.to_thread(hostwifi.current)
@@ -568,6 +572,8 @@ class Service:
         try:
             await asyncio.to_thread(hostwifi.join_setup)
         except hostwifi.WifiError as e:
+            if "find" in str(e).lower():         # macOS: "Could not find network Plant-Waterer-Setup"
+                raise NotVisible(str(e)) from e
             raise ValueError(f"{e}. Is the plant waterer's blue light blinking slowly? If not, wait until it blinks, "
                              f"then try again.") from e
         self.auto_wifi = {"prev": prev, "home": home}
@@ -635,8 +641,8 @@ class Service:
         return res
 
     async def reconnect(self):
-        """The Reconnect button: a fresh connection to the saved address; if nothing answers there, look for the
-        board (setup mode, its name, a scan of this network) and use what's found."""
+        """A fresh connection to the saved address; if nothing answers there, look for the board (setup mode, its
+        name, a scan of this network) and use what's found. The first step of Connect."""
         if self.sim:
             return {"ok": True, "host": "simulator", "text": "Connected to the simulator."}
         s = self.settings
@@ -657,8 +663,7 @@ class Service:
                 self._offline(str(e), self.clock.now())
         res = await self.find_now()
         if res.get("setup"):
-            return {"ok": False, "setup": True,
-                    "text": "It's waiting for Wi-Fi (setup mode): use Set up its Wi-Fi on the Setup tab."}
+            return {"ok": False, "setup": True, "text": "Found it, waiting for Wi-Fi: pick yours below."}
         good = [f for f in res.get("found", []) if f["key_ok"]]
         if good:
             host = good[0]["host"]
@@ -673,122 +678,51 @@ class Service:
             moved = f" (it had moved from {tried})" if tried and tried != host else ""
             return {"ok": True, "host": host, "text": f"Connected: found it at {host}{moved}."}
         if res.get("found"):
-            return {"ok": False, "text": f"Found a plant waterer at {res['found'][0]['host']}, but it wants a different "
-                                         f"key: type its key under Setup → Address and key."}
-        return {"ok": False, "text": "Still not found. Click Check the Wi-Fi for step-by-step checks."}
+            return {"ok": False, "key": res["found"][0]["host"], "text": f"Found a plant waterer at "
+                    f"{res['found'][0]['host']}, but it wants a different key: type it under Address and key."}
+        return {"ok": False, "text": "Not found."}
 
-    async def wifi_check(self):
-        """Step-by-step Wi-Fi checks for the Setup tab. Each: what was found, what to do, and why."""
-        checks = []
-        def add(key, level, title, do, why):
-            checks.append({"key": key, "level": level, "title": title, "do": do, "why": why})
-        s = self.settings
+    async def connect(self):
+        """The one Connect button. 1. Its last address, then a search of this network. 2. Waiting for Wi-Fi? Put
+        this computer on its setup Wi-Fi, so the form appears. 3. Otherwise the one most likely problem."""
+        def problem(title, do, why):
+            return {"ok": False, "problem": {"title": title, "do": do, "why": why}}
         if self.sim:
-            add("computer", "ok", "This computer is on a network", "Nothing to do.", "Simulator: no real Wi-Fi involved.")
-            add("answer", "ok", "The plant waterer answers", "Nothing to do.", "The simulated board always answers.")
-            return {"checks": checks, "ok": True}
-        # 1. this computer
+            return await self.reconnect()
         ip = local_ip()
-        prof, ssid = await asyncio.to_thread(hostwifi.current)
         if not ip:
-            add("computer", "bad", "This computer isn't on a network",
-                "Connect this computer to your home Wi-Fi (or a cable to your router), then click Check again.",
-                "The app reaches the plant waterer through your router, so both must be on the same home network.")
-            return {"checks": checks, "ok": False}
-        add("computer", "ok", f"This computer is on {('“' + ssid + '”') if ssid else 'a network'} ({ip})",
-            "Nothing to do.", "The plant waterer must be on the same home network. A 5 GHz name for this computer "
-            "is fine, as long as the plant waterer is on the same router's 2.4 GHz name.")
-        # 2. setup mode?
-        sees = await asyncio.to_thread(hostwifi.can_see_setup)
-        ap = self.setup_ap or await probe_setup()
-        if ap or sees:
-            add("setup", "bad", "It's waiting for Wi-Fi (setup mode)",
-                "Go to the Connect box at the top of the Setup tab and click Set up its Wi-Fi (or join "
-                "Plant-Waterer-Setup on a phone).",
-                "Its blue light blinks slowly (once a second) when it can't join a Wi-Fi it knows: a new router, a "
-                "changed password, or it was wiped. This computer can see its Plant-Waterer-Setup network.")
-        # 3. the saved address
-        host = s["device_host"]
-        answered = False
-        if not host:
-            add("address", "warn", "No address saved yet", "Click Reconnect: it looks for the plant waterer.",
-                "The app needs to find it once; after that it remembers the address.")
-        else:
-            same = host.rsplit(".", 1)[0] == ip.rsplit(".", 1)[0] if host.count(".") == 3 else True
+            return problem("This computer isn't on a network", "Connect this computer to your home Wi-Fi, then click Connect.",
+                           "The app reaches the plant waterer through your router.")
+        r = await self.reconnect()
+        if r["ok"] or r.get("setup"):
+            return r
+        if r.get("key"):
+            return problem(f"It's at {r['key']}, but wants a different key",
+                           "Open Address and key (below), type its key, then Save.",
+                           "The key stops anyone else on your Wi-Fi from running the pump. It's plants unless you changed it.")
+        by_hand = not self.wifi_backend
+        if self.wifi_backend:
             try:
-                async with httpx.AsyncClient(timeout=httpx.Timeout(3.0, connect=2.5)) as client:
-                    r = await client.get(f"http://{host}/status", params={"k": s["api_key"]})
-                kind = ours(r)
-                if kind == "ok":
-                    st = r.json()
-                    answered = True
-                    rssi = st.get("rssi")
-                    q = None if rssi is None else "strong" if rssi > -60 else "good" if rssi > -70 else "weak" if rssi > -80 else "poor"
-                    add("answer", "ok", f"It answers at {host}" + (f", on “{st.get('wifi')}”" if st.get("wifi") else ""),
-                        "Nothing to do." if self.connected else "Click Reconnect.",
-                        "It replied with its readings, so the Wi-Fi between them works.")
-                    if q in ("weak", "poor"):
-                        add("signal", "warn", f"Its Wi-Fi signal is {q} ({rssi} dBm)",
-                            "Move it, or the router, closer, with fewer walls between them.",
-                            "Below about -75 dBm readings go missing now and then, and it may drop off the Wi-Fi.")
-                    elif q:
-                        add("signal", "ok", f"Its Wi-Fi signal is {q} ({rssi} dBm)", "Nothing to do.",
-                            "Anything above about -70 dBm is reliable.")
-                    if st.get("wifi_fail"):
-                        add("trial", "warn", f"Last time it couldn't join “{st['wifi_fail']}”",
-                            "If you meant to move it there, check that network's name and password and send them again "
-                            "(Move it to a different Wi-Fi, below).",
-                            "It tried the new network for 40 seconds, then went back to the one that works.")
-                elif kind == "key":
-                    add("answer", "bad", f"It answers at {host}, but refuses the key",
-                        "Type the key you chose for it under Address and key (it's plants unless you changed it), then Save.",
-                        "The key stops anyone else on your Wi-Fi from running the pump.")
-                elif kind == "setup":
-                    add("answer", "bad", f"It's at {host}, in setup mode", "Use Set up its Wi-Fi at the top of the Setup tab.",
-                        "It's waiting to be told which Wi-Fi to join.")
-                else:
-                    add("answer", "bad", f"Something else answers at {host}",
-                        "Click Reconnect: it looks for the plant waterer's new address.",
-                        "The router gave that address to another device, so the plant waterer has a new one. A fixed "
-                        "address for it in the router's settings (a DHCP reservation) stops this.")
-            except httpx.HTTPError as e:
-                if mac_lan_blocked(e):
-                    add("maclan", "bad", "macOS may be blocking this app from your home network", MAC_LAN_HINT,
-                        "macOS 15 and newer ask before an app may talk to devices on your Wi-Fi. If the answer was "
-                        "Don't Allow, every connection fails with 'No route to host' even though the plant waterer is fine.")
-                add("answer", "bad", f"No answer at {host} ({e.__class__.__name__})",
-                    "Check it has power (12 V adapter, or USB for testing) and its blue light isn't blinking, then click Reconnect.",
-                    "Nothing replied at the address it had. It may be off, restarting, out of Wi-Fi range, or the router "
-                    "gave it a new address." + ("" if same else f" Also, this computer ({ip}) and that address are on "
-                    f"different networks: a guest network or a second router keeps them apart."))
-        # 4. its name, then a scan, when the saved address didn't work
-        if not answered:
-            names = await resolve_name()
-            if names:
-                add("name", "ok" if host in names else "warn", f"plantwaterer.local points to {', '.join(names)}",
-                    "Click Reconnect to use it." if host not in names else "Nothing to do.",
-                    "The ESP32 announces its name on your network, so the app can find it when its address changes.")
-            else:
-                add("name", "warn", "plantwaterer.local doesn't answer",
-                    "Nothing to do yet: a scan of this network comes next.",
-                    "Some routers block these name announcements; scanning finds it anyway.")
-            res = await scan(s["api_key"])
-            good = [f for f in res.get("found", []) if f["key_ok"]]
-            net = ip.rsplit(".", 1)[0] + ".0–255"
-            if good:
-                self.save_settings({"device_host": good[0]["host"]})
-                add("scan", "ok", f"Found it at {good[0]['host']} (scanned {net})", "Nothing to do: the app now uses this address.",
-                    "The router gave it a new address. A fixed address in the router's settings (a DHCP reservation) stops this.")
-            elif res.get("found"):
-                add("scan", "bad", f"Found a plant waterer at {res['found'][0]['host']} with a different key",
-                    "Type its key under Address and key, then Save.", "The key must match the one in its program.")
-            else:
-                add("scan", "bad", f"Not found on {net}",
-                    "1. Check it has power. 2. If its blue light blinks slowly, set up its Wi-Fi (top of this tab). "
-                    "3. Make sure this computer isn't on a guest network. 4. If your router has 'AP isolation' or "
-                    "'client isolation', turn it off. Then click Check again.",
-                    "The app asked every address on this network and nothing answered as a plant waterer.")
-        return {"checks": checks, "ok": answered or any(c["key"] == "scan" and c["level"] == "ok" for c in checks)}
+                await self.setup_start()
+                return {"ok": False, "setup": True, "text": "Found it, waiting for Wi-Fi: pick yours below."}
+            except NotVisible:
+                pass                                   # not in setup mode: it's off, or out of reach
+            except ValueError as e:
+                if await asyncio.to_thread(hostwifi.can_see_setup):   # it IS waiting (Linux can tell; a Mac can't)
+                    return problem("It's waiting for Wi-Fi, but this computer couldn't join its setup Wi-Fi", str(e),
+                                   "Its blue light blinks slowly when it can't join a Wi-Fi it knows.")
+                by_hand = True
+        if mac_lan_blocked(self.error):
+            return problem("macOS is blocking this app from your home network", MAC_LAN_HINT,
+                           "macOS 15 and newer ask before an app may talk to devices on your Wi-Fi.")
+        net = ip.rsplit(".", 1)[0] + ".0–255"
+        host = self.settings["device_host"]
+        hand = "" if not by_hand else (" If its blue light blinks slowly, join the Wi-Fi Plant-Waterer-Setup "
+                                       "(password plantsetup) on this computer first.")
+        return problem("Can't find it",
+                       f"Check it has power (12 V, or USB while testing), wait a minute, then click Connect again.{hand}",
+                       (f"It didn't answer at {host} or anywhere on {net}." if host else f"Nothing on {net} answered.")
+                       + " A guest network, or 'AP isolation' in the router's settings, also hides it.")
 
     async def send_wifi(self, ssid, password):
         """Give a board in setup mode the home Wi-Fi details (what its own setup page does)."""
@@ -876,8 +810,8 @@ class Service:
             self.fail_since = real_now
         if real_now - self.fail_since >= self.settings["offline_alert_min"] * 60:
             self.alert("offline", "Can't reach the plant waterer",
-                       f"Click Reconnect in Status, at the top of Home. If that doesn't find it, click Check the Wi-Fi and follow "
-                       f"its steps.\nWhy: no answer for {self.settings['offline_alert_min']} minutes ({err}). It "
+                       f"Click Connect (Status, on the Dashboard): it says what to fix if it can't find it."
+                       f"\nWhy: no answer for {self.settings['offline_alert_min']} minutes ({err}). It "
                        f"keeps watering on its own, but nothing is being logged.", ref=f"offline:{int(self.fail_since)}")
 
     # ------------------------------------------------------------------ model
@@ -1280,8 +1214,7 @@ class Service:
         if self.setup_ap or (not self.connected and await probe_setup()):
             return await self.send_wifi(ssid, password)      # it's in setup mode: the setup route
         if not self.connected or self.device is None:
-            raise ValueError("The plant waterer isn't connected. If its blue light blinks slowly, click "
-                             "“Set up its Wi-Fi” instead.")
+            raise ValueError("The plant waterer isn't connected. Click Connect (top of this tab) first.")
         if not caps(self.status)["wifi_change"]:
             raise ValueError("This plant waterer's program can't change Wi-Fi while connected: update it first "
                              "(Plant waterer program, below), or use “Move it to a different Wi-Fi”.")

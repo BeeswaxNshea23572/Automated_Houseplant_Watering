@@ -167,7 +167,7 @@ a { color: var(--accent); }
 .setupform select { width: 100%; }
 [hidden] { display: none !important; }
 
-/* setup box: the "Set up its Wi-Fi" button where the app can switch this computer's Wi-Fi, by-hand steps elsewhere */
+/* setup box: where the app can switch this computer's Wi-Fi it joins the setup Wi-Fi itself; elsewhere, by-hand steps */
 #wifiCard.auto .manualOnly, #wifiCard:not(.auto) .autoOnly { display: none; }
 
 /* ---------------------------------------------------------------- tabs */

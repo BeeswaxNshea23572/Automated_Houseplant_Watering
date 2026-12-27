@@ -317,13 +317,10 @@ def create_app(service):
     async def plant_types():
         return {"types": H.PLANT_TYPES}
 
-    @app.post("/api/reconnect")
-    async def reconnect():
-        return await service.reconnect()
-
-    @app.post("/api/wifi/check")
-    async def wifi_check():
-        return await service.wifi_check()
+    @app.post("/api/connect")
+    async def connect():
+        """The one Connect button: reconnect, open Wi-Fi setup if it's waiting for one, else the likeliest problem."""
+        return await service.connect()
 
     # ------------------------------------------------------------------ updating the app itself
     app_check = {"r": None}

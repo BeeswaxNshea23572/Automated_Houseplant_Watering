@@ -61,7 +61,7 @@ Nothing is installed system-wide. The app keeps its libraries in a hidden `.venv
    bash run.sh
    ```
 5. If macOS asks whether **Terminal** (or **Python**) may **find and connect to devices on your local network**, click **Allow**.
-   **Why:** macOS 15 and newer ask before an app may talk to devices on your Wi-Fi, and the plant waterer is one. If you clicked Don't Allow: **System Settings → Privacy & Security → Local Network**, turn on Terminal (and Python if it's listed), then click **Reconnect** in the app.
+   **Why:** macOS 15 and newer ask before an app may talk to devices on your Wi-Fi, and the plant waterer is one. If you clicked Don't Allow: **System Settings → Privacy & Security → Local Network**, turn on Terminal (and Python if it's listed), then click **Connect** in the app.
 
 **Double-click instead of Terminal:** the `app` folder has **Plant Waterer.command**, which does the same as `bash run.sh`. The first time, macOS may refuse to open it because it came from the internet:
 
@@ -163,5 +163,5 @@ Add these after `bash run.sh`:
 | `bash: run.sh: No such file or directory` | You're not in the `app` folder. Do the `cd` step again, with the right path. |
 | `Permission denied` when typing `./run.sh` | Type `bash run.sh` instead. |
 | The browser shows "can't connect" | The app isn't running: look at its Terminal window for a message, or start it again. |
-| Mac: the app can't find the plant waterer, but your phone can see its page | **System Settings → Privacy & Security → Local Network**: turn on Terminal (and Python). The app's **Check the Wi-Fi** button says so too. |
+| Mac: the app can't find the plant waterer, but your phone can see its page | **System Settings → Privacy & Security → Local Network**: turn on Terminal (and Python). The app's **Connect** button says so too. |
 | Copied the folder from another computer | Nothing to do: `run.sh` notices and rebuilds the libraries. |

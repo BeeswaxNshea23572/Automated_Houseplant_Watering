@@ -35,7 +35,7 @@ The plant waterer does the watering itself, following the plan the app last sent
 | Blue light | What it means | What to do |
 |---|---|---|
 | **Off** | All good: it's on your Wi-Fi. | Nothing. |
-| **Slow blink** (about 1 a second) | It's not on your Wi-Fi: new, or your Wi-Fi changed. | **1 Setup → Connect → Set up its Wi-Fi**. |
+| **Slow blink** (about 1 a second) | It's not on your Wi-Fi: new, or your Wi-Fi changed. | **1 Setup → Connect** button: it opens the Wi-Fi form. |
 | **Fast flash** (about 3 a second) | Watering is **paused**: it watered several times and the soil stayed dry. | Check the water container and tube, then **Dashboard → Status → Resume watering**. |
 
 The fast flash is not a connection problem. It's common while testing with the soil sensor out of the soil: the sensor then reads "dry" forever. Set the plan to **Off** while testing.
@@ -48,10 +48,10 @@ The tabs numbered **1**, **2** and **3** are the one-time setup, in order. The *
 
 1. Plug in the plant waterer's 12 V adapter and start the app.
 2. Wait about 10 seconds. If the header says **ESP32 connected**, go to step 2 (Calibrate). **Why:** the app finds a plant waterer that's already on your Wi-Fi by itself: first by its name, `plantwaterer.local`, then by checking every address on your network.
-3. Not connected, and the blue light **blinks slowly**? On the **1 Setup** tab, in the **Connect** box, click **Set up its Wi-Fi**.
-4. Pick your home Wi-Fi from the list. Choose the **2.4 GHz** one, often ending in **2G**, never 5G. Type its password, then click **Connect the plant waterer**.
-   **Why:** the ESP32 can only join 2.4 GHz Wi-Fi. Your computer can stay on 5 GHz.
-5. Wait up to a minute. The app moves your computer onto the plant waterer's own Wi-Fi (**Plant-Waterer-Setup**) for a moment, sends the details, moves your computer back, then finds the plant waterer.
+3. Not connected? On the **1 Setup** tab, click **Connect**. It looks for the plant waterer on your network. If it's waiting for Wi-Fi (blue light **blinking slowly**), the app moves your computer onto its setup Wi-Fi (**Plant-Waterer-Setup**) for a moment and a form appears. If it can't find it at all, it shows the one thing to fix.
+4. In the form, pick your home Wi-Fi: the **2.4 GHz** name, often ending in **2G**, never 5G. The list has the networks the plant waterer heard, plus (on Linux) the 2.4 GHz ones your computer hears; the app picks your router's 2.4 GHz name for you when it can. Type its password, then click **Connect the plant waterer**.
+   **Why:** the ESP32 can only join 2.4 GHz Wi-Fi. Your computer can stay on 5 GHz. If you choose a 5G name, the app warns you and picks the 2G one instead.
+5. Wait up to a minute. The app sends the details, moves your computer back to your Wi-Fi, then finds the plant waterer.
 
 **Can't do it from the computer?** Use a phone: join the Wi-Fi **Plant-Waterer-Setup** (password `plantsetup`). The setup page opens by itself, or go to **http://192.168.4.1**.
 
@@ -125,7 +125,7 @@ They're only decoration. If your computer is set to reduce motion, the panels ho
 The first tab: everything to look at, top to bottom.
 
 - **Instructions** (folded away: click to open): the one-time setup, with ticks, and what to do regularly. Its title shows how many setup steps are done.
-- **Status:** whether the plant waterer is connected, and anything that needs you, each with a button to fix it: **Reconnect**, **Check the Wi-Fi**, **Resume watering**, **Dismiss**. Each problem shows once: if it happens again before you click **Dismiss**, the same card shows the newest details and "First seen …, N times, last …", and there's no second pop-up.
+- **Status:** whether the plant waterer is connected, and anything that needs you, each with a button to fix it: **Connect**, **Resume watering**, **Dismiss**. Each problem shows once: if it happens again before you click **Dismiss**, the same card shows the newest details and "First seen …, N times, last …", and there's no second pop-up.
 - **Latest readings:** soil moisture, temperature, humidity, what the plant waterer is doing, the next and last watering, and the Wi-Fi signal. They grey out if the readings are old (not connected).
 - **How does the plant look today?** Score the plant from 1 (poor) to 5 (thriving), with a note if you like, then click **Save**. Do this **at most once every 2 days, at least once every 2 weeks**, and whenever a change is clear.
   **Why:** the **Model** tab learns from these scores which watering keeps your plant healthy. It needs at least 5.
@@ -136,7 +136,7 @@ The first tab: everything to look at, top to bottom.
 
 ### 1 Setup
 
-- **Connect:** the steps for a new plant waterer, **Reconnect**, **Check the Wi-Fi**, and, folded away, **Move it to a different Wi-Fi**, **Address and key**, and **Wipe it** (for the next person: see section 7).
+- **Connect:** one **Connect** button. It finds the plant waterer (even at a new address), opens the Wi-Fi form if it's waiting for Wi-Fi, or shows the one thing to fix. Folded away: **Move it to a different Wi-Fi**, **Address and key**, and **Wipe it** (for the next person: see section 7).
 - **Notifications:** desktop pop-ups for problems and score reminders, on or off.
 - **Run in the background:** start the app when you log in, with no window, always at http://localhost:8765. If it stops or stops answering, it starts again by itself, and this box tells you when it last stopped unexpectedly and why.
 - **Desktop icon:** **Add the icon** puts **Plant Waterer** on your Desktop and in your apps. Double-click it to open the app: it opens the running copy, starts the background copy again if it had stopped, or starts the app with no window. **Remove the icon** takes it away.
@@ -211,12 +211,12 @@ Start with **Dashboard → Status**: it lists the problem and a button to fix it
 
 | What you see | What to do |
 |---|---|
-| **Not connected** | Click **Reconnect**. Still not? Click **Check the Wi-Fi** and do what its first red line says. |
-| Blue light **blinking slowly** | It's not on your Wi-Fi: **1 Setup → Connect → Set up its Wi-Fi**. |
+| **Not connected** | Click **Connect** (Setup tab, or Status on the Dashboard) and do what it says. |
+| Blue light **blinking slowly** | It's not on your Wi-Fi: **1 Setup → Connect**. |
 | Blue light **flashing fast** | Watering is paused: check the water container and tube, then **Status → Resume watering**. Testing with the sensor out of the soil? Set the plan to **Off**. |
 | "Pumping didn't wet the soil" | The water container may be empty or its stopper loose, the tube kinked or out of the pot. Fix it, then **Dismiss**. |
 | "Wrong key" | **1 Setup → Connect → Address and key**: the key must match the plant waterer's (`plants` unless you changed it). |
-| Check the Wi-Fi finds nothing | Your computer and the plant waterer must be on the same network, not a guest network. Some routers stop devices seeing each other ("AP isolation" or "client isolation"): turn that off in the router. |
+| Connect says **Can't find it** | Your computer and the plant waterer must be on the same network, not a guest network. Some routers stop devices seeing each other ("AP isolation" or "client isolation"): turn that off in the router. |
 | The ESP32 restarts when the pump starts | The 5 V supply dips: see the build deck's last step ("Fix problems"). |
 | The page says **This page lost the app**, or http://localhost:8765 doesn't open | Double-click the **Plant Waterer** icon: it starts the app again, or the background copy if that had stopped. Then look at **1 Setup → Run in the background** for why it stopped. No icon yet? In the `app` folder run `bash run.sh`. |
 | Mac: can't find it, though a phone can see it | **System Settings → Privacy & Security → Local Network**: turn on Terminal (and Python). |

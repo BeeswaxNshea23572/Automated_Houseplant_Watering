@@ -126,14 +126,22 @@ async function resumeWatering() {
   try { await api("/api/reset", {}); msg($("reconnectMsg"), "Resumed: it checks the soil again now, and waters if it's dry."); refreshLive(); }
   catch (e) { msg($("reconnectMsg"), e.message, true); }
 }
-async function reconnect(el) {
-  el = el || $("reconnectMsg");
-  msg(el, "Reconnecting: trying its address, then looking for it on your network (up to 20 s)…");
-  try { const r = await api("/api/reconnect", {}); msg(el, r.text, !r.ok); }
-  catch (e) { msg(el, e.message, true); }
-  refreshLive();
+// the one Connect button: its last address, then your network; opens Wi-Fi setup if it's waiting for one;
+// otherwise one card with the most likely problem (never a list)
+async function connect() {
+  const el = $("wcheckMsg"), b = $("connectBtn");
+  if (b.disabled) return;
+  $("wifiResults").replaceChildren();
+  b.disabled = true;
+  msg(el, "Connecting: its last address, then your network (up to a minute)…");
+  try {
+    const r = await api("/api/connect", {});
+    if (r.problem) { msg(el, ""); $("wifiResults").replaceChildren(sxItem("bad", r.problem.title, r.problem.do, r.problem.why)); }
+    else msg(el, r.text || "", !r.ok && !r.setup);
+  } catch (e) { msg(el, e.message, true); }
+  finally { b.disabled = false; refreshLive(); }
 }
-function goWifiCheck() { showTab("setup"); $("wifiCard").scrollIntoView({ block: "start" }); wifiCheck(); }
+function goConnect() { showTab("setup"); $("wifiCard").scrollIntoView({ block: "start" }); connect(); }
 function goPlan() { showTab("pump"); $("planCard").scrollIntoView({ block: "start" }); }
 function goToday() { showTab("home"); $("todayCard").scrollIntoView({ block: "center" }); }
 
@@ -158,13 +166,13 @@ function renderStatus(j) {
       "Its blue light blinks slowly when it can't join a Wi-Fi it knows: new router, changed password, or wiped.",
       [["Open Setup", () => showTab("setup")]]));
     else if (!j.configured) items.push(sxItem("bad", "Not connected yet",
-      "Plug in its power, wait one minute, then click Reconnect. If its blue light blinks slowly, open Setup instead.",
-      "The app hasn't found a plant waterer on this network yet. A new one needs your Wi-Fi details once.",
-      [["Reconnect", () => reconnect()], ["Open Setup", () => showTab("setup"), true]]));
+      "Plug in its power, wait one minute, then click Connect.",
+      "The app hasn't found a plant waterer on this network yet. A new one needs your Wi-Fi details once: Connect asks for them.",
+      [["Connect", goConnect]]));
     else items.push(sxItem("bad", "Can't reach the plant waterer",
-      "1. Check it has power (12 V adapter, or USB while testing). 2. Click Reconnect. 3. Still not? Click Check the Wi-Fi.",
+      "Check it has power (12 V adapter, or USB while testing), then click Connect.",
       `No answer for ${ago(j.last_ok_s).replace(" ago", "")}${j.error ? ` (${j.error})` : ""}. It keeps watering on its own meanwhile; the readings on the Dashboard are greyed because they're from before it dropped off.`,
-      [["Reconnect", () => reconnect()], ["Check the Wi-Fi", goWifiCheck, true]]));
+      [["Connect", goConnect]]));
   }
   // 2. what the board is doing that needs a person
   const shown = new Set();
@@ -183,7 +191,7 @@ function renderStatus(j) {
     if (a.kind === "offline" && stale) continue;            // already said above
     const [doText, why] = splitWhy(a.message);
     const dismiss = ["Dismiss", async () => { await api("/api/alerts/ack", { id: a.id }); refreshLive(); }, true];
-    const extra = a.kind === "lockout" ? [["Resume watering", resumeWatering]] : a.kind === "offline" ? [["Reconnect", () => reconnect()]] :
+    const extra = a.kind === "lockout" ? [["Resume watering", resumeWatering]] : a.kind === "offline" ? [["Connect", goConnect]] :
       a.kind === "reminder" ? [["Score it now", goToday]] : a.kind === "no_wetting" ? [["Open Pump", () => showTab("pump")]] : [];
     const it = sxItem(a.kind === "reminder" ? "info" : "warn", a.title, doText, why, [...extra, dismiss]);
     const n = a.count || 1;
@@ -213,43 +221,64 @@ let booted = false;
 
 // ------------------------------------------------------------------ first-time Wi-Fi setup
 const SRC = { A: "automatic", S: "schedule", H: "hold button", M: "timed run", U: "by hand" };
+// 5 GHz names, and the 2.4 GHz twin of a network ("Home_5G" here → "Home_2G" or "Home" in the list)
+const is5g = (n) => /(^|[\s_-])5\s*g(hz)?$/i.test(n || "");
+const wifiBase = (n) => (n || "").toLowerCase().replace(/[\s_-]*(2\.4|2|5)\s*g(hz)?$/, "").trim();
+const twin24 = (name, nets) => { if (!name) return null; const t = nets.find((n) => wifiBase(n.ssid) === wifiBase(name) && !is5g(n.ssid)); return t ? t.ssid : null; };
+let HOSTNETS = [], hostNetsAt = 0;
+async function fetchHostNets() {
+  if (Date.now() - hostNetsAt < 20000) return;
+  hostNetsAt = Date.now();
+  try { HOSTNETS = (await api("/api/wifi/networks")).networks.filter((n) => n.band === "2.4"); } catch { return; }
+  if (LIVE) renderSetup(LIVE);
+}
 function renderSetup(j) {
   const show = !j.sim && !j.connected;
   $("setupCard").hidden = !show;
   $("connOk").hidden = show;
-  if (!show) { $("setupAuto").hidden = true; $("wCancel").hidden = true; $("setupSteps").hidden = true; $("setupHelp").hidden = true; return; }
+  $("connectBtn").hidden = !!(show && j.setup_ap);    // the form's own button connects it then
+  if (!show || j.setup_ap) $("wifiResults").replaceChildren();
+  if (!show) { $("wCancel").hidden = true; $("setupSteps").hidden = true; $("setupHelp").hidden = true; return; }
   const ap = j.setup_ap, sent = j.wifi_sent, aw = j.auto_wifi || {};
   $("wifiCard").classList.toggle("auto", !!aw.available);
   $("setupForm").hidden = !ap;
   $("setupHelp").hidden = !ap;
   $("setupSent").hidden = !(sent && !ap);
   $("setupSteps").hidden = !!(ap || sent);
-  $("setupAuto").hidden = !!(ap || sent);
   $("wCancel").hidden = !aw.active;
   if (ap) {
     $("setupFound").textContent = "Found your plant waterer, waiting for Wi-Fi.";
+    fetchHostNets();
     const sel = $("wNet"), keep = sel.value;
-    const names = ap.networks.map((n) => n.ssid);
     const sig = (r) => (r > -60 ? "strong" : r > -75 ? "ok" : "weak");
-    const want = ap.networks.map((n) => `${n.ssid}|${sig(n.rssi)}`).join("\n");
+    // the plant waterer's own scan can miss a network: add the 2.4 GHz ones this computer sees (Linux)
+    const board = ap.networks, seen = new Set(board.map((n) => n.ssid));
+    const extra = HOSTNETS.filter((n) => !seen.has(n.ssid) && !is5g(n.ssid));
+    const all = [...board, ...extra], names = all.map((n) => n.ssid);
+    const want = board.map((n) => `${n.ssid}|${sig(n.rssi)}`).concat(extra.map((n) => n.ssid)).join("\n");
     if (sel.dataset.list !== want) {             // only rebuild when the list changes, so typing isn't lost
       sel.innerHTML = "";
-      for (const n of ap.networks) sel.add(new Option(`${n.ssid} (${sig(n.rssi)})${/5g/i.test(n.ssid) ? " – 5 GHz, won't work" : ""}`, n.ssid));
+      const group = (label, nets, text) => {
+        if (!nets.length) return;
+        const g = document.createElement("optgroup"); g.label = label;
+        for (const n of nets) g.append(new Option(text(n), n.ssid));
+        sel.append(g);
+      };
+      group("Seen by the plant waterer", board, (n) => `${n.ssid} (${sig(n.rssi)})${is5g(n.ssid) ? " – 5 GHz, won't work" : ""}`);
+      group("Seen by this computer (2.4 GHz)", extra, (n) => n.ssid);
       sel.add(new Option("Other (type its name)…", ""));
       sel.dataset.list = want;
-      // this computer's own network, minus any 2G/5G ending: "Home_5G" here picks "Home_2G" or "Home" there
-      const base = (n) => (n || "").toLowerCase().replace(/[\s_-]*(2\.4|2|5)\s*g(hz)?$/, "").trim();
-      const mine = aw.home && ap.networks.find((n) => base(n.ssid) === base(aw.home) && !/5g/i.test(n.ssid));
+      const mine = twin24(aw.home, all);
       if (names.includes(keep)) sel.value = keep;
-      else if (mine) sel.value = mine.ssid;
+      else if (mine) sel.value = mine;
       else if (aw.home) sel.value = "";            // its own network isn't listed: don't pre-pick a neighbour's, ask for the name
-      else { const best = ap.networks.find((n) => !/5g/i.test(n.ssid)); sel.value = best ? best.ssid : ""; }
+      else { const best = board.find((n) => !is5g(n.ssid)); sel.value = best ? best.ssid : ""; }
       $("wOtherL").hidden = sel.value !== "";
       // this computer's network has no 2.4 GHz twin in the list: say what it's called, so they know what to type under Other
       const h = $("setupHome");
       h.hidden = !(aw.home && !mine);
       if (!h.hidden) {
-        h.innerHTML = `This computer was on <b></b>. Its 2.4 GHz name isn't in the list: choose <b>Other</b> and type it (often the same name ending in 2G, or with no ending).`;
+        h.innerHTML = `This computer was on <b></b>. Its 2.4 GHz name isn't in the list: choose <b>Other</b> and type it as your computer's Wi-Fi menu shows it (often ending in 2G).`;
         h.querySelector("b").textContent = aw.home;
       }
     }
@@ -262,13 +291,19 @@ function renderSetup(j) {
   } else if (j.setup_fail) {
     $("setupStatus").textContent = j.setup_fail;
   } else {
-    $("setupStatus").textContent = (j.configured ? "Do these in order until it says Connected." :
-      "First time? Do these in order until it says Connected.") + (j.finding ? " (The app is looking for it on your network right now.)" : "");
+    $("setupStatus").textContent = j.finding ? "The app is looking for it on your network right now." : "";
   }
 }
 async function sendWifi() {
   const ssid = $("wNet").value || $("wOther").value.trim();
   if (!ssid) return msg($("wMsg"), "Choose your Wi-Fi network, or type its name.", true);
+  if (is5g(ssid) && $("wSend").dataset.warned !== ssid) {   // a second click sends it anyway
+    $("wSend").dataset.warned = ssid;
+    const sel = $("wNet"), t = twin24(ssid, [...sel.options].filter((o) => o.value).map((o) => ({ ssid: o.value })));
+    if (t) { sel.value = t; $("wOtherL").hidden = true; }
+    return msg($("wMsg"), `“${ssid}” is a 5 GHz name: the plant waterer can only join 2.4 GHz. ` +
+      (t ? `I picked “${t}” instead: click Connect.` : "Type the 2.4 GHz name (often ending in 2G), or click Connect again to send it anyway."), true);
+  }
   const auto = !$("wCancel").hidden;
   msg($("wMsg"), auto ? "Sending, then putting this computer back on its Wi-Fi (up to 30 s)…" : "Sending…");
   $("wSend").disabled = true;
@@ -279,13 +314,6 @@ async function sendWifi() {
     refreshLive();
   } catch (e) { msg($("wMsg"), e.message, true); }
   finally { $("wSend").disabled = false; }
-}
-async function setupAuto() {
-  msg($("wcheckMsg"), "Joining the plant waterer's Wi-Fi (up to 30 s; this computer's internet pauses meanwhile)…");
-  $("setupAuto").disabled = true;
-  try { await api("/api/setup/start", {}); msg($("wcheckMsg"), ""); refreshLive(); }
-  catch (e) { msg($("wcheckMsg"), e.message, true); }
-  finally { $("setupAuto").disabled = false; }
 }
 async function setupCancel() {
   msg($("wMsg"), "Putting this computer back on its Wi-Fi…");
@@ -373,16 +401,6 @@ async function updateFirmware() {
     renderFirmware();
   } catch (e) { msg($("fwMsg"), e.message, true); }
   finally { b.disabled = false; }
-}
-async function scanNet() {
-  msg($("scanMsg"), "Looking on your network (up to 10 s)…");
-  try {
-    const j = await api("/api/scan");
-    if (!j.found.length) return msg($("scanMsg"), `Nothing found on ${j.ip || "this network"}. Is the plant waterer switched on and its blue light not blinking? If it blinks, use the setup steps above.`, true);
-    const f = j.found[0];
-    $("sHost").value = f.host;
-    msg($("scanMsg"), `Found it at ${f.host}${f.key_ok ? "" : " — but the key doesn't match"}. Press Save.`, !f.key_ok);
-  } catch (e) { msg($("scanMsg"), e.message, true); }
 }
 
 // ------------------------------------------------------------------ tabs
@@ -1319,7 +1337,7 @@ async function loadSetup() {
   $("simBox").hidden = !j.sim;
   renderFirmware();
   if (LIVE) renderWifiBox(LIVE);
-  for (const id of ["connMsg", "notifyMsg", "dataMsg", "scanMsg", "fwMsg", "bgMsg", "scMsg"]) msg($(id), "");
+  for (const id of ["connMsg", "notifyMsg", "dataMsg", "fwMsg", "bgMsg", "scMsg"]) msg($(id), "");
   api("/api/wifi/networks").then((n) => {
     $("wcList").innerHTML = n.networks.map((x) => `<option value="${x.ssid.replace(/"/g, "&quot;")}">${x.band === "5" ? "5 GHz: won't work" : "2.4 GHz"}</option>`).join("");
   }).catch(() => {});
@@ -1353,23 +1371,6 @@ async function wifiChange() {
   try { await api("/api/wifi/change", { ssid, password }); $("wcPass").value = ""; msg($("wcMsg"), ""); refreshLive(); }
   catch (e) { msg($("wcMsg"), e.message, true); }
   finally { $("wcSend").disabled = false; }
-}
-async function wifiCheck() {
-  const out = $("wifiResults");
-  msg($("wcheckMsg"), "Checking, one link at a time (up to 30 s)…");
-  $("wifiCheck").disabled = true;
-  out.innerHTML = "";
-  try {
-    const r = await api("/api/wifi/check", {});
-    const items = r.checks.map((c) => {
-      const it = sxItem(c.level, c.title, c.do, c.why);
-      return it;
-    });
-    out.replaceChildren(...items);
-    const firstBad = r.checks.find((c) => c.level === "bad");
-    msg($("wcheckMsg"), r.ok ? "Done: it can be reached." : firstBad ? `Done. Start with the first red line: ${firstBad.title}.` : "Done.", !r.ok);
-  } catch (e) { msg($("wcheckMsg"), e.message, true); }
-  finally { $("wifiCheck").disabled = false; refreshLive(); }
 }
 async function saveSome(body, el) {
   try { await api("/api/settings", body); msg(el, "Saved."); refreshLive(); } catch (e) { msg(el, e.message, true); }
@@ -1527,17 +1528,14 @@ function wire() {
   $("hwX").onchange = hWhat;
   // setup
   $("wSend").onclick = sendWifi;
-  $("setupAuto").onclick = setupAuto;
   $("wCancel").onclick = setupCancel;
   $("wNet").onchange = () => { $("wOtherL").hidden = $("wNet").value !== ""; };
   $("wNotListed").onclick = () => { $("wNet").value = ""; $("wOtherL").hidden = false; $("wOther").focus(); };
   $("wShow").onchange = () => { $("wPass").type = $("wShow").checked ? "text" : "password"; };
   $("wcShow").onchange = () => { $("wcPass").type = $("wcShow").checked ? "text" : "password"; };
   $("wcSend").onclick = wifiChange;
-  $("scan").onclick = scanNet;
-  $("reconnect2").onclick = () => reconnect($("wcheckMsg"));
+  $("connectBtn").onclick = connect;
   $("goPlanBtn").onclick = goPlan;
-  $("wifiCheck").onclick = wifiCheck;
   $("mpCheck").onclick = mpCheck;
   $("mpUpdate").onclick = mpUpdate;
   $("mpBack").onclick = mpBack;
