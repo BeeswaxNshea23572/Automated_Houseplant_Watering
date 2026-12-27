@@ -392,7 +392,7 @@ function showTab(t) {
 }
 function onTab(t) {
   if (t === "data") refreshHistory();
-  if (t === "calibrate") { refreshBaselines(); fillCal(); renderWizard(); }
+  if (t === "calibrate") { refreshBaselines(); fillCal(); renderWizard(); loadPlant(); }
   if (t === "pump") { refreshFlow(); if (LIVE) $("cSpeed").value = LIVE.controller.speed; }
   if (t === "home") loadPlant();
   if (t === "model") { refreshHealth(); mpLoad(); }
@@ -813,9 +813,11 @@ function calChecks() {
       "Push the sensor in up to the line on its side, press the soil firmly around it, water close to it and wait 5 minutes. Then record Watered soil again.",
       "The sensor only sees water touching its long flat part. Air pockets, or water that hasn't soaked down to it yet, read as dry."]);
   else if (dry != null && wet != null && dry - wet < 20)
-    out.push(["Dry soil and watered soil read almost the same (" + fmt(dry) + " and " + fmt(wet) + ")",
-      "Record Watered soil again 5 minutes after a good watering, with the sensor at the same depth.",
-      "The app sets “Dry at” between the two, so they need a clear gap."]);
+    out.push([(wet >= dry ? "Watered soil reads drier than Dry soil (" + fmt(wet) + ", higher than " + fmt(dry) + ")"
+                          : "Dry soil and watered soil read almost the same (" + fmt(dry) + " and " + fmt(wet) + ")"),
+      "Record Watered soil again 5 minutes after a good watering, with the sensor at the same depth." +
+        (wet >= dry ? " If it still reads higher, record Dry soil again once the soil has really dried out." : ""),
+      "Wetter soil reads lower. The app sets “Dry at” between the two, so they need a clear gap."]);
   $("calWarn").hidden = !out.length;
   $("calWarn").innerHTML = out.map(([t, d, w]) => `<b>${t}</b><p class="do">${d}</p><p class="why"><b>Why:</b> ${w}</p>`).join("");
 }
@@ -1050,7 +1052,7 @@ function planUi() {
     $("planSecs").innerHTML = `= ${dur(secs / 3600)} of pumping at ${fmt(flow.ml_per_min)} mL/min.` + (secs > max ? ` <span class="bad">That's longer than this board's ${fmt(max / 60)}-minute limit.</span>` : "");
   } else $("planSecs").textContent = "";
   const soil = soilL(), box = $("planDefault");
-  if (!soil) { box.innerHTML = "<span>Enter the planter size above to see how much and how often to water different kinds of plant.</span>"; return; }
+  if (!soil) { box.innerHTML = `<span>Measure the planter on <button class="linkbtn" data-go="calibrate">2 Calibrate</button> to see how much and how often to water different kinds of plant.</span>`; return; }
   const rows = PLANT_TYPES.map((t, i) => {
     const ml = Math.max(10, Math.round(t.share * soil * 1000 / 10) * 10);
     return `<tr><td><b>${t.name}</b><span class="sub">${t.tip}</span></td><td class="num">${ml} mL</td><td class="num">every ${t.every_days} days</td>` +

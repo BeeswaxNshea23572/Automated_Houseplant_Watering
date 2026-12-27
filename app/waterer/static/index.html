@@ -300,8 +300,8 @@
 
   <!-- ============================================================== 2 CALIBRATE -->
   <section class="tab" id="tab-calibrate" role="tabpanel" hidden>
-    <div class="intro"><b>Step 2 of 3 · Calibrate the soil sensor.</b> Record four readings, in order. Do it once, and again if you move the sensor to another pot.
-      <span class="soft">Why: the sensor gives a number, not "wet" or "dry"; these readings tell the app what the numbers mean for your sensor and soil.</span></div>
+    <div class="intro"><b>Step 2 of 3 · Calibrate the soil sensor and measure the planter.</b> Record four readings, in order, then measure the planter. Do it once, and again if you move the sensor to another pot.
+      <span class="soft">Why: the sensor gives a number, not "wet" or "dry"; these readings tell the app what the numbers mean for your sensor and soil. The planter's size sets how much water it needs.</span></div>
     <section class="card wizard">
       <h2><span class="hic" aria-hidden="true"><svg><use href="#i-steps"/></svg></span>Record the four readings</h2>
       <ol class="stepper" id="wzSteps">
@@ -364,6 +364,21 @@
       </details>
     </section>
 
+      <section class="card" id="planterCard">
+        <h2><span class="hic" aria-hidden="true"><svg><use href="#i-pot"/></svg></span>Planter</h2>
+        <p class="do">Measure the <b>inside</b> of the planter: across the top, and how deep the soil is. Then click Save.</p>
+        <p class="why"><b>Why:</b> the soil volume sets how much water the <b>Watering plan</b> (on Home) suggests, and it's one of the model's predictors.</p>
+        <div class="grid2">
+          <label>Plant's name (optional) <input id="pName" type="text" maxlength="60" placeholder="e.g. pothos"></label>
+          <span></span>
+          <label>Inside diameter (cm) <input id="pDiam" type="number" min="0" step="0.5"></label>
+          <label>Soil depth (cm) <input id="pHeight" type="number" min="0" step="0.5"></label>
+        </div>
+        <div class="volcalc"><span class="lbl">Soil volume</span><b id="pVol">–</b>
+          <span class="sub">π × (diameter ÷ 2)² × depth</span></div>
+        <label class="full">Not round? Type the soil volume (litres) <input id="pSoil" type="number" min="0" step="0.05"></label>
+        <div class="row"><button id="savePlant">Save planter</button><span id="plantMsg" class="msg"></span></div>
+      </section>
     <details class="card wide">
       <summary><span class="hic" aria-hidden="true"><svg><use href="#i-plug"/></svg></span><b>Check the wiring</b> (sensor test)</summary>
       <p class="do">Click <b>Start test</b>, then lift the soil sensor into the air, dip it in water, and breathe on the DHT22.</p>
@@ -461,7 +476,7 @@
         </details>
       </section>
     </div>
-    <div class="nextrow"><button data-go="home">Last: your planter and watering plan, on Home →</button></div>
+    <div class="nextrow"><button data-go="home">Last: your watering plan, on Home →</button></div>
   </section>
 
   <!-- ============================================================== HOME -->
@@ -475,12 +490,12 @@
           <p class="why"><b>Why:</b> the plant waterer needs your Wi-Fi once, and the app needs to learn what your sensor's numbers and your pump's seconds mean.</p>
           <ol class="todo" id="setupList">
             <li data-k="wifi"><b>Connect it to your Wi-Fi</b> on <button class="linkbtn" data-go="setup">1 Setup</button>.</li>
-            <li data-k="sensor"><b>Calibrate the soil sensor</b> (4 readings) on <button class="linkbtn" data-go="calibrate">2 Calibrate</button>.
+            <li data-k="sensor"><b>Calibrate the soil sensor</b> (4 readings) <b>and measure the planter</b> on <button class="linkbtn" data-go="calibrate">2 Calibrate</button>.
               <span class="hint">Again only if you move it to another pot.</span></li>
             <li data-k="pump"><b>Check the pump rate</b> on <button class="linkbtn" data-go="pump">3 Pump</button>: this kit's is 200 mL in 140 s.
               <span class="hint">Type in or measure your own only if you change the tubing (a drip ring counts) or pump speed.</span></li>
-            <li data-k="plan"><b>Measure the planter and choose a watering plan</b>, <button class="linkbtn" id="goPlanBtn">below</button>.
-              <span class="hint">Change the plan any time; the model suggests one once it has scores.</span></li>
+            <li data-k="plan"><b>Choose a watering plan</b>, <button class="linkbtn" id="goPlanBtn">below</button>.
+              <span class="hint">It needs the planter's size from 2 Calibrate. Change the plan any time; the model suggests one once it has scores.</span></li>
           </ol>
           <h3>Regularly</h3>
           <ul class="todo regular">
@@ -508,25 +523,9 @@
           <div class="respbox"></div>
         </section>
     </div>
-    <div class="intro"><b>Your planter and watering plan.</b> Measure the planter first, then choose when and how much to water.
-      <span class="soft">Why: the right amount of water depends on how much soil there is.</span></div>
+    <div class="intro"><b>Your watering plan.</b> Choose when and how much to water.
+      <span class="soft">Why: the right amount of water depends on how much soil there is, from the planter you measured on <button class="linkbtn" data-go="calibrate">2 Calibrate</button>.</span></div>
     <div class="cols">
-      <section class="card">
-        <h2><span class="hic" aria-hidden="true"><svg><use href="#i-pot"/></svg></span>Planter</h2>
-        <p class="do">Measure the <b>inside</b> of the planter: across the top, and how deep the soil is. Then click Save.</p>
-        <p class="why"><b>Why:</b> the soil volume sets the starting amount of water, and it's one of the model's predictors.</p>
-        <div class="grid2">
-          <label>Plant's name (optional) <input id="pName" type="text" maxlength="60" placeholder="e.g. pothos"></label>
-          <span></span>
-          <label>Inside diameter (cm) <input id="pDiam" type="number" min="0" step="0.5"></label>
-          <label>Soil depth (cm) <input id="pHeight" type="number" min="0" step="0.5"></label>
-        </div>
-        <div class="volcalc"><span class="lbl">Soil volume</span><b id="pVol">–</b>
-          <span class="sub">π × (diameter ÷ 2)² × depth</span></div>
-        <label class="full">Not round? Type the soil volume (litres) <input id="pSoil" type="number" min="0" step="0.05"></label>
-        <div class="row"><button id="savePlant">Save planter</button><span id="plantMsg" class="msg"></span></div>
-      </section>
-
       <section class="card" id="planCard">
         <h2><span class="hic" aria-hidden="true"><svg><use href="#i-plan"/></svg></span>Watering plan</h2>
         <p class="do">It starts <b>Off</b>: it waters only when you tell it. To water by itself, pick when and how much, then click Save plan. Not sure how much? Click <b>Use it</b> on your kind of plant, below.</p>

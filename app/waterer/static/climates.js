@@ -98,11 +98,6 @@
     return q && +q >= 1 && +q <= 31 ? +q : new Date().getDate();
   }
   const bloomState = () => ({ 3: "opening", 4: "full" })[bloomDay()] || "none";
-  const BLOOM_TEXT = {
-    none: "Andean desert · San Pedro cactus. It starts to bloom on the 3rd of every month and is in full bloom on the 4th.",
-    opening: "Andean desert · the San Pedro is starting to bloom today (the 3rd). Full bloom tomorrow.",
-    full: "Andean desert · the San Pedro is in full bloom today (the 4th).",
-  };
 
   function spColumn(r, h, w) {
     const hw = w / 2, top = -h + hw;
@@ -703,13 +698,6 @@
   const SCENES = {
     data: () => desert(bloomState()), setup: colorado, calibrate: mediterranean, pump: jungle, model: northwest,
   };
-  const CAPTION = {
-    data: () => BLOOM_TEXT[bloomState()],
-    setup: () => "Colorado · aspens, columbines, paintbrush and lupine around Conundrum Hot Springs",
-    calibrate: () => "Mediterranean coast · olive, cypress, lavender, rosemary and a lemon tree in a pot",
-    pump: () => "Costa Rica rainforest · monstera, heliconia, bromeliads, tree ferns and lianas",
-    model: () => "Pacific Northwest rainforest · cedars, sword ferns, moss and trillium in the fog",
-  };
   // the slim panel above the footer: the vine's leaves take the shape of each climate's plants
   const FOOT = { home: "blade", data: "narrow", setup: "round", calibrate: "narrow", pump: "heart", model: "oval" };
 
@@ -718,7 +706,6 @@
     if (!el) return;
     el.dataset.state = tab === "data" ? bloomState() : "";
     el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" focusable="false">${SCENES[tab]()}</svg>`;
-    if (el.nextElementSibling?.classList.contains("scap")) el.nextElementSibling.textContent = CAPTION[tab]();
   }
   function side(tab) {
     const art = document.getElementById("climateArt");
@@ -742,9 +729,7 @@
     el.className = "leafband big scene";
     el.dataset.scene = tab;
     el.setAttribute("aria-hidden", "true");
-    const cap = document.createElement("div");
-    cap.className = "scap";
-    sec.prepend(el, cap);
+    sec.prepend(el);
     draw(tab);
     if (window.brushable) window.brushable(el);
   }

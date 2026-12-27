@@ -57,7 +57,7 @@ The tabs numbered **1**, **2** and **3** are the one-time setup, in order. The *
 
 The Wi-Fi details stay on the plant waterer through power cuts and updates.
 
-### 2 Calibrate: the soil sensor
+### 2 Calibrate: the soil sensor and the planter
 
 **What you need:** a glass of water, a paper towel, and some dry soil from this plant's pot.
 
@@ -73,6 +73,10 @@ Follow the four steps on the **2 Calibrate** tab, in order. Each **Record** aver
 Then, under the steps, click **Use it** next to the suggested **Dry at** number. **Why:** that's the reading at which the soil counts as dry, part-way between your dry and watered soil.
 
 **What normal numbers look like on the ESP32:** about **640 in air** and close to **0 in water**. Higher means drier. **Watered soil should read well below air.** If it reads almost the same (say 630 against 640 in air), the app warns you: push the sensor in up to its line, press the soil firmly around it, water close to it, wait 5 minutes and record **Watered soil** again. **Why:** the sensor only sees water touching its long flat part; air pockets read as dry.
+
+**If the app says Watered soil reads drier than Dry soil** (a higher number), the two readings are the wrong way round: wetter soil always reads lower. Record **Watered soil** again 5 minutes after a good watering. If it still reads higher, record **Dry soil** again once the soil has really dried out.
+
+**Then the planter** (the **Planter** box, below **Your calibration**): type the pot's **inside diameter** and the **depth of the soil**, in cm. The app works out the soil volume in litres (or type the litres yourself). Click **Save planter**. **Why:** the soil volume sets how much water the watering plan on Home suggests, and it's one of the model's predictors.
 
 **Calibrate again** when you move the sensor to another pot, change the soil, or replace the sensor. It's worth recording **Watered soil** again after other waterings too: the model learns from it.
 
@@ -96,11 +100,10 @@ Then, under the steps, click **Use it** next to the suggested **Dry at** number.
 
 Your pump measurements are saved on this computer and copied to the plant waterer with the soil calibration.
 
-### Home: the planter and the watering plan
+### Home: the watering plan
 
-1. **Planter:** type the pot's **inside diameter** and the **depth of the soil**, in cm. The app works out the soil volume in litres (or type the litres yourself). Click **Save**.
-2. **Watering plan:** a table suggests how much and how often for different kinds of plant (succulents, snake plant, most leafy houseplants, moisture lovers, herbs). Click **Use it** on your kind of plant.
-3. Check the plan: **when** (on a schedule, when the soil sensor says it's dry, or both) and **how much** (mL). Then click **Save plan**.
+1. **Watering plan:** a table suggests how much and how often for different kinds of plant (succulents, snake plant, most leafy houseplants, moisture lovers, herbs), for the planter you measured on **2 Calibrate**. Click **Use it** on your kind of plant.
+2. Check the plan: **when** (on a schedule, when the soil sensor says it's dry, or both) and **how much** (mL). Then click **Save plan**.
    **Why:** the plant waterer follows this by itself, so it only starts once you've chosen. The suggestions are rules of thumb for a pot with a drainage hole; adjust them from how the plant does.
 
 To stop all automatic watering, choose **Off** and click **Save plan**.
@@ -117,7 +120,7 @@ They're only decoration. If your computer is set to reduce motion, the panels ho
 - **Status:** whether the plant waterer is connected, and anything that needs you, each with a button to fix it: **Reconnect**, **Check the Wi-Fi**, **Resume watering**, **Dismiss**. Each problem shows once: if it happens again before you click **Dismiss**, the same card shows the newest details and "First seen …, N times, last …", and there's no second pop-up.
 - **How does the plant look today?** Score the plant from 1 (poor) to 5 (thriving), with a note if you like, then click **Save**. Do this **at most once every 2 days, at least once every 2 weeks**, and whenever a change is clear.
   **Why:** the **Model** tab learns from these scores which watering keeps your plant healthy. It needs at least 5.
-- **Planter** and **Watering plan:** section 3.
+- **Watering plan:** section 3. (The **Planter** box is on **2 Calibrate**.)
 
 ### Data
 
