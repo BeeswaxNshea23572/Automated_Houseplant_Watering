@@ -58,7 +58,7 @@
 <main>
   <!-- ============================================================== DATA -->
   <section class="tab" id="tab-data" role="tabpanel" hidden>
-    <div class="intro"><b>Data.</b> The latest readings, then the history below. Nothing to do here unless you want to water by hand.
+    <div class="intro"><b>Data.</b> The latest readings, then the history below. Nothing to do here: to water by hand, go to <b>3 Pump</b>.
       <span class="soft">Why: to see how fast the pot dries and that each watering wets the soil. Greyed numbers mean the readings are old (not connected).</span></div>
 
     <section class="hero">
@@ -103,19 +103,6 @@
         <div class="tile"><span class="lbl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>Wi-Fi signal</span><b id="tSig">–</b><span id="tSigSub" class="sub"></span></div>
       </div>
     </section>
-    <div class="cols">
-      <section class="card">
-        <h2><span class="hic" aria-hidden="true"><svg><use href="#i-can"/></svg></span>Water by hand</h2>
-        <p class="do">Need water now? Type how much and click <b>Water now</b>: it waters once.</p>
-        <p class="why"><b>Why:</b> for a hot day or a thirsty plant, without changing the plan. The amount turns into pumping time with the pump's rate (3 Pump).</p>
-        <div class="row"><label class="inline"><input id="nowMl" type="number" min="5" max="5000" step="10" placeholder="e.g. 200"> mL</label>
-          <button id="homeWater">Water now</button><span id="homeMsg" class="msg"></span></div>
-        <p class="do mt">Watered it yourself with a jug? Log it, with the amount if you know it.</p>
-        <p class="why"><b>Why:</b> so the app doesn't mistake the wetter soil for the weather, and counts that water in the model.</p>
-        <div class="row"><label class="inline"><input id="handMl" type="number" min="0" step="10" placeholder="e.g. 250"> mL</label>
-          <button id="handWater" class="ghost">I just watered it</button><span id="handMsg" class="msg"></span></div>
-      </section>
-    </div>
 
     <section class="card wide">
       <div class="head"><h2><span class="hic" aria-hidden="true"><svg><use href="#i-chart"/></svg></span>History</h2>
@@ -391,9 +378,20 @@
 
   <!-- ============================================================== 3 PUMP -->
   <section class="tab" id="tab-pump" role="tabpanel" hidden>
-    <div class="intro"><b>Step 3 of 3 · Test and calibrate the pump.</b> Check it pumps both ways, then measure how fast it fills a jug.
+    <div class="intro"><b>Step 3 of 3 · Test and calibrate the pump.</b> Check it pumps both ways, then measure how fast it fills a jug. <b>Water by hand</b>, first, is for any time after that.
       <span class="soft">Why: so you can water by the millilitre instead of by seconds.</span></div>
     <div class="cols">
+      <section class="card">
+        <h2><span class="hic" aria-hidden="true"><svg><use href="#i-can"/></svg></span>Water by hand</h2>
+        <p class="do">Need water now? Type how much and click <b>Water now</b>: it waters once.</p>
+        <p class="why"><b>Why:</b> for a hot day or a thirsty plant, without changing the plan. The amount turns into pumping time with the pump's rate (Pump rate, below).</p>
+        <div class="row"><label class="inline"><input id="nowMl" type="number" min="5" max="5000" step="10" placeholder="e.g. 200"> mL</label>
+          <button id="homeWater">Water now</button><span id="homeMsg" class="msg"></span></div>
+        <p class="do mt">Watered it yourself with a jug? Log it, with the amount if you know it.</p>
+        <p class="why"><b>Why:</b> so the app doesn't mistake the wetter soil for the weather, and counts that water in the model.</p>
+        <div class="row"><label class="inline"><input id="handMl" type="number" min="0" step="10" placeholder="e.g. 250"> mL</label>
+          <button id="handWater" class="ghost">I just watered it</button><span id="handMsg" class="msg"></span></div>
+      </section>
       <section class="card">
         <h2><span class="hic" aria-hidden="true"><svg><use href="#i-hand"/></svg></span>Pump by hand</h2>
         <p class="do">Press and hold a button. <b>Forward</b> waters the plant; <b>Backward</b> pulls water back into the water container.</p>

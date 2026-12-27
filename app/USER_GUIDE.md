@@ -118,9 +118,6 @@ To stop all automatic watering, choose **Off** and click **Save plan**.
 ### Data
 
 - **Latest readings:** soil moisture, temperature, humidity, what the plant waterer is doing, the next and last watering, and the Wi-Fi signal. They grey out if the readings are old (not connected).
-- **Water by hand:**
-  - **Water now:** type an amount in mL, click **Water now**, and it waters once.
-  - **I just watered it:** logs a watering you did yourself, with the amount if you know it.
 - **History:** moisture, temperature and humidity over **1 hour**, 24 hours, 7, 30 or 90 days, with each watering marked (▼). Point at the chart to read the values.
   - **Moisture axis: 0–100 %** (the default) keeps the same scale every time, so weeks compare.
   - **Scale to max** stretches the moisture axis from the lowest to the highest reading in the chosen time, to show small changes. The readings themselves don't change.
@@ -138,7 +135,10 @@ To stop all automatic watering, choose **Off** and click **Save plan**.
 
 ### 2 Calibrate and 3 Pump
 
-See section 3.
+See section 3 for the setup steps. **3 Pump** also starts with **Water by hand**, for any day:
+
+- **Water now:** type an amount in mL, click **Water now**, and it waters once. **Why:** for a hot day or a thirsty plant, without changing the plan.
+- **I just watered it:** logs a watering you did yourself with a jug, with the amount if you know it. **Why:** so the app doesn't mistake the wetter soil for the weather, and counts that water in the model.
 
 ### Model
 
@@ -160,7 +160,7 @@ What goes with a healthy plant, from your scores: recommendations (what to try n
 **What you record:**
 
 - **plant scores** on Home (section 4);
-- **hand waterings** on Data → **I just watered it**;
+- **hand waterings** on 3 Pump → **Water by hand** → **I just watered it**;
 - optionally, a new **Watered soil** reading on 2 Calibrate after a watering.
 
 **Readings are kept for 90 days** (change it on 1 Setup → Data); scores, waterings, calibrations and settings are kept for good. Download them regularly if you want a longer record.

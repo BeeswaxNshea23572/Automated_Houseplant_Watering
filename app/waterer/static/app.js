@@ -1478,7 +1478,7 @@ function wire() {
   $("homeWater").onclick = async () => {
     const ml = +$("nowMl").value, f = LIVE && LIVE.flow;
     if (!(ml > 0)) return msg($("homeMsg"), "Type how many mL first.", true);
-    if (!f) return msg($("homeMsg"), "Calibrate the pump first (3 Pump), so it knows how long to run for that amount.", true);
+    if (!f) return msg($("homeMsg"), "Calibrate the pump first (Pump rate, below), so it knows how long to run for that amount.", true);
     try { const r = await api("/api/pump/volume", { ml }); msg($("homeMsg"), `Watering ${ml} mL (${fmt(r.secs)} s)…`); }
     catch (e) { msg($("homeMsg"), e.message, true); }
   };
