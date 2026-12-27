@@ -98,6 +98,13 @@
     return q && +q >= 1 && +q <= 31 ? +q : new Date().getDate();
   }
   const bloomState = () => ({ 3: "opening", 4: "full" })[bloomDay()] || "none";
+  // day from 6 AM to 7 PM by this computer's clock, night otherwise (whatever the light or dark mode);
+  // ?hour=21 in the address shows another hour
+  function timeOfDay() {
+    const q = new URLSearchParams(location.search).get("hour");
+    const h = q !== null && q !== "" && +q >= 0 && +q <= 23 ? +q : new Date().getHours();
+    return h >= 6 && h < 19 ? "day" : "night";
+  }
 
   function spColumn(r, h, w) {
     const hw = w / 2, top = -h + hw;
@@ -714,6 +721,7 @@
     art.innerHTML = pair ? `<svg class="tl" viewBox="0 0 300 300" focusable="false">${pair[0]}</svg><svg class="br" viewBox="0 0 300 400" focusable="false">${pair[1]}</svg>` : "";
   }
   let shown = null, bloom = bloomState();
+  document.body.dataset.time = timeOfDay();
   window.setClimate = (tab) => {
     if (tab === shown) return;
     shown = tab;
@@ -734,6 +742,10 @@
     if (window.brushable) window.brushable(el);
   }
   // the bloom follows the date: check each minute, so it opens at midnight on the 3rd even with the page left open
-  setInterval(() => { const b = bloomState(); if (b !== bloom) { bloom = b; draw("data"); } }, 60000);
+  // and day turns to night at 7 PM and back at 6 AM, the same way
+  setInterval(() => {
+    const b = bloomState(); if (b !== bloom) { bloom = b; draw("data"); }
+    const t = timeOfDay(); if (document.body.dataset.time !== t) document.body.dataset.time = t;
+  }, 60000);
   if (typeof TAB === "string") window.setClimate(TAB);
 })();

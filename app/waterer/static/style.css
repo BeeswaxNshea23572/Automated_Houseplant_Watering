@@ -463,20 +463,23 @@ body[data-climate="model"] .leafband.foot     { --leaf: #3F7348; }
 .scene .night { display: none; }
 .scene .star { fill: #FFFFFF; }
 .scene .moon { fill: #F3F0DF; }
+/* night, 7 PM to 6 AM by the computer's clock (climates.js sets body[data-time]), in light and dark mode alike */
+body[data-time="night"] .scene[data-scene="data"]      { --sk0: #15123A; --sk1: #3B2A4E; }
+body[data-time="night"] .scene[data-scene="setup"]     { --sk0: #0A1530; --sk1: #22385C; }
+body[data-time="night"] .scene[data-scene="calibrate"] { --sk0: #0E1C3A; --sk1: #2E2F50; }
+body[data-time="night"] .scene[data-scene="pump"]      { --sk0: #0C2017; --sk1: #173A28; }
+body[data-time="night"] .scene[data-scene="model"]     { --sk0: #101C25; --sk1: #22333B; }
+body[data-time="night"] .scene .day { display: none; }
+body[data-time="night"] .scene .night { display: inline; }
+body[data-time="night"] .scene .star { animation: twinkle 4s ease-in-out infinite; animation-delay: var(--d, 0s); }
+body[data-time="night"] .scene .land, body[data-time="night"] .scene .leaves { filter: brightness(.64) saturate(.85); }
+/* San Pedro flowers open at night: they glow */
+body[data-time="night"] .scene .bloom { filter: drop-shadow(0 0 2px rgba(255, 250, 228, .75)); }
+body[data-time="night"] .scene[data-scene="model"] .land { filter: brightness(.5) saturate(.85); }
+body[data-time="night"] .scene .mist { opacity: .45; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .scene[data-scene="data"]      { --sk0: #15123A; --sk1: #3B2A4E; }
-  :root:not([data-theme="light"]) .scene[data-scene="setup"]     { --sk0: #0A1530; --sk1: #22385C; }
-  :root:not([data-theme="light"]) .scene[data-scene="calibrate"] { --sk0: #0E1C3A; --sk1: #2E2F50; }
-  :root:not([data-theme="light"]) .scene[data-scene="pump"]      { --sk0: #0C2017; --sk1: #173A28; }
-  :root:not([data-theme="light"]) .scene[data-scene="model"]     { --sk0: #101C25; --sk1: #22333B; }
-  :root:not([data-theme="light"]) .scene .day { display: none; }
-  :root:not([data-theme="light"]) .scene .night { display: inline; }
-  :root:not([data-theme="light"]) .scene .star { animation: twinkle 4s ease-in-out infinite; animation-delay: var(--d, 0s); }
-  :root:not([data-theme="light"]) .scene .land, :root:not([data-theme="light"]) .scene .leaves { filter: brightness(.64) saturate(.85); }
-  /* San Pedro flowers open at night: they keep glowing */
-  :root:not([data-theme="light"]) .scene .bloom { filter: drop-shadow(0 0 2px rgba(255, 250, 228, .75)); }
-  :root:not([data-theme="light"]) .scene[data-scene="model"] .land { filter: brightness(.5) saturate(.85); }
-  :root:not([data-theme="light"]) .scene .mist { opacity: .45; }
+  /* daytime on a dark page: a touch softer, so it doesn't glare */
+  :root:not([data-theme="light"]) body[data-time="day"] .scene > svg { filter: brightness(.9) saturate(.95); }
   /* white on the light coral of dark mode is hard to read: dark text instead */
   :root:not([data-theme="light"]) button.danger, :root:not([data-theme="light"]) .hold.on { color: #250A07; }
 }
