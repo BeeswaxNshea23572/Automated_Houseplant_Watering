@@ -422,8 +422,9 @@ class Service:
             self.db.set_setting("boot", self.boot)
         self.last_uptime = up
 
-        # log pump runs
-        since = self.db.max_seq(self.boot)
+        # log pump runs (not the ones it still remembers from before this computer's data was cleared)
+        floor = self.db.get_setting("seq_floor", None) or {}
+        since = max(self.db.max_seq(self.boot), floor.get("seq", 0) if floor.get("boot") == self.boot else 0)
         if st["last_seq"] > since:
             async with self.lock:
                 ev = await self.device.events(since)
@@ -1281,12 +1282,34 @@ class Service:
                                               f"within about 40 seconds it goes back to “{old}” by itself."}
         return {"ok": True, **res}
 
-    def wifi_networks(self):
-        """Networks this computer can see (Linux), and the one it's on, to fill in the Wi-Fi name."""
+    KEEP_ON_CLEAR = ("device_host", "api_key", "auto_find", "auto_update")   # how to reach it, and app updates
+
+    def clear_local(self):
+        """Setup -> Clear this computer's data: every reading, watering, plant score, alert, model fit and setting
+        goes, except how to reach the plant waterer and the auto-update choice. The watering plan goes back to Off
+        (the board follows the app's settings). The calibration and pump rate come back from the plant waterer,
+        which keeps a copy, the next time it connects."""
+        s = self.settings
+        keep = {k: s[k] for k in self.KEEP_ON_CLEAR}
+        self.db.clear_data(["plan_default_off", "auto_update_last", "boot"])
+        self.db.set_setting("settings", keep)
+        if self.boot is not None and self.status:
+            self.db.set_setting("seq_floor", {"boot": self.boot, "seq": int(self.status.get("last_seq") or 0)})
+        self.recent.clear()
+        self.health_cache = None
+        self.calib_note = self.calib_err = None
+        self.calib_next = 0.0
+        self.flow_run = None
+        self.last_store = 0.0
+        log.info("this computer's data was cleared")
+        return {"ok": True}
+
+    def wifi_networks(self, rescan=False):
+        """Networks this computer can see (Linux), and the one it's on, for the Wi-Fi name's list."""
         if self.sim:
             return {"networks": [{"ssid": "simulated-2G", "band": "2.4"}, {"ssid": "simulated-5G", "band": "5"}],
                     "current": "simulated-5G"}
-        return {"networks": hostwifi.visible_networks(), "current": hostwifi.current()[1]}
+        return {"networks": hostwifi.visible_networks(rescan), "current": hostwifi.current()[1]}
 
     # ------------------------------------------------------------------ background
     def background_state(self):

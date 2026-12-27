@@ -242,9 +242,14 @@ def create_app(service):
         st = await service.cmd("status")
         return {"ts": time.time(), "status": st, "calib": {"air": service.settings["air"], "water": service.settings["water"]}}
 
+    @app.post("/api/clear_local")
+    async def clear_local():
+        """Delete this computer's readings, waterings, scores, alerts and settings (not how to reach the board)."""
+        return service.clear_local()
+
     @app.get("/api/wifi/networks")
-    async def wifi_networks():
-        return await asyncio.to_thread(service.wifi_networks)
+    async def wifi_networks(rescan: int = 0):
+        return await asyncio.to_thread(service.wifi_networks, bool(rescan))
 
     # ------------------------------------------------------------------ running in the background
     @app.get("/api/background")

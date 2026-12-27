@@ -196,12 +196,14 @@ def leave_setup(prev):
     return False
 
 
-def visible_networks():
+def visible_networks(rescan=False):
     """Wi-Fi networks this computer can see, strongest first: [{"ssid", "band", "signal"}]. Linux only
-    (macOS has no supported command for this any more); elsewhere an empty list."""
+    (macOS has no supported command for this any more); elsewhere an empty list. rescan: look again now
+    (a few seconds) instead of using the last few seconds' results."""
     if platform.system() != "Linux" or not shutil.which("nmcli"):
         return []
-    code, out = _run(["nmcli", "-t", "-f", "SSID,FREQ,SIGNAL", "device", "wifi", "list"], timeout=20)
+    code, out = _run(["nmcli", "-t", "-f", "SSID,FREQ,SIGNAL", "device", "wifi", "list", "--rescan",
+                      "yes" if rescan else "auto"], timeout=30)
     if code:
         return []
     best = {}

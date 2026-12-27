@@ -241,11 +241,11 @@ const SRC = { A: "automatic", S: "schedule", H: "hold button", M: "timed run", U
 const is5g = (n) => /(^|[\s_-])5\s*g(hz)?$/i.test(n || "");
 const wifiBase = (n) => (n || "").toLowerCase().replace(/[\s_-]*(2\.4|2|5)\s*g(hz)?$/, "").trim();
 const twin24 = (name, nets) => { if (!name) return null; const t = nets.find((n) => wifiBase(n.ssid) === wifiBase(name) && !is5g(n.ssid)); return t ? t.ssid : null; };
-let HOSTNETS = [], HOSTCUR = null, hostNetsAt = 0;
-async function fetchHostNets() {           // the 2.4 GHz networks this computer hears (Linux), and the one it's on
-  if (Date.now() - hostNetsAt < 20000) return;
+let HOSTNETS = [], HOSTCUR = null, hostNetsAt = 0, wipedAt = 0;
+async function fetchHostNets(rescan) {     // the 2.4 GHz networks this computer hears (Linux), and the one it's on
+  if (Date.now() - hostNetsAt < (rescan ? 10000 : 20000)) return;
   hostNetsAt = Date.now();
-  try { const n = await api("/api/wifi/networks"); HOSTNETS = n.networks.filter((x) => x.band === "2.4"); HOSTCUR = n.current; }
+  try { const n = await api(`/api/wifi/networks${rescan ? "?rescan=1" : ""}`); HOSTNETS = n.networks.filter((x) => x.band === "2.4"); HOSTCUR = n.current; }
   catch { return; }
   if (LIVE) renderSetup(LIVE);
 }
@@ -259,19 +259,22 @@ function renderSetup(j) {
   st.textContent = !ok && sent ? `Sent: it's joining “${sent.ssid}” and shows up here within a minute.` :
     !ok && j.setup_fail ? j.setup_fail : !ok && j.finding ? "Looking for it on your network…" : "";
   st.hidden = !st.textContent;
-  // name suggestions: what this computer hears, what the plant waterer heard (setup mode), what it's on now
+  // the list under the name: what this computer hears (its own router's 2.4 GHz name first), what the plant
+  // waterer heard (setup mode), and what it's on while connected
   fetchHostNets();
-  const names = [...new Set([s.wifi, ...HOSTNETS.map((n) => n.ssid), ...((j.setup_ap || {}).networks || []).map((n) => n.ssid)]
+  const heard = HOSTNETS.map((n) => n.ssid), mine = twin24(HOSTCUR, HOSTNETS);
+  const names = [...new Set([mine, ok ? s.wifi : null, ...heard, ...((j.setup_ap || {}).networks || []).map((n) => n.ssid)]
     .filter((n) => n && !is5g(n)))];
   const dl = $("wNames"), want = names.join("\n");
   if (dl.dataset.list !== want) {
     dl.replaceChildren(...names.map((n) => new Option(n, n)));
     dl.dataset.list = want;
   }
-  const name = $("wName");                  // fill in the likely name until they type their own
+  // the name shows the network it's on while connected; otherwise it's empty until they pick or type one
+  const name = $("wName");
   if (!name.dataset.touched) {
-    const guess = ok && s.wifi ? s.wifi : twin24(HOSTCUR || aw.home, names.map((n) => ({ ssid: n }))) || (sent && sent.ssid) || "";
-    if (guess && name.value !== guess) name.value = guess;
+    const now = ok && !j.sim && s.wifi && Date.now() - wipedAt > 120000 ? s.wifi : "";
+    if (name.value !== now) name.value = now;
   }
 }
 async function setupCancel() {
@@ -1472,6 +1475,7 @@ function wire() {
   $("wCancel").onclick = setupCancel;
   $("wShow").onchange = () => { $("wPass").type = $("wShow").checked ? "text" : "password"; };
   $("wName").oninput = () => { $("wName").dataset.touched = "1"; };
+  $("wName").onfocus = () => fetchHostNets(true);      // look again for nearby networks when they go to pick one
   for (const id of ["wName", "wPass"]) $(id).onkeydown = (e) => { if (e.key === "Enter") connect(); };
   $("connectBtn").onclick = connect;
   $("goPlanBtn").onclick = goPlan;
@@ -1504,8 +1508,26 @@ function wire() {
     if (!confirm(all
       ? "Wipe the plant waterer?\n\nIt erases your Wi-Fi, its watering plan and settings, and when it last watered. The soil sensor and pump calibration stay on it. Nothing on this computer is deleted.\n\nIt restarts with the blue light blinking slowly, ready for the next person."
       : "Wipe the Wi-Fi saved on the plant waterer?\n\nIts program is older, so only the Wi-Fi is erased. Update the program first to erase the rest too.")) return;
-    try { await api("/api/wifi/forget", {}); msg($("wipeMsg"), all ? "Done. The plant waterer is erased (except the calibration) and restarting into setup mode (blue light blinks slowly)." : "Done. The plant waterer is restarting into setup mode (blue light blinks)."); }
+    try {
+      await api("/api/wifi/forget", {});
+      // fresh for the next person: no Wi-Fi name or password left on the page, and a new look for nearby networks
+      wipedAt = Date.now();
+      $("wName").value = ""; delete $("wName").dataset.touched; $("wPass").value = "";
+      $("wifiResults").replaceChildren(); msg($("wcheckMsg"), "");
+      hostNetsAt = 0; fetchHostNets(true);
+      msg($("wipeMsg"), all ? "Done. The plant waterer is erased (except the calibration) and restarting into setup mode (blue light blinks slowly)." : "Done. The plant waterer is restarting into setup mode (blue light blinks)."); }
     catch (e) { msg($("wipeMsg"), e.message, true); }
+  };
+  $("clearLocal").onclick = async () => {
+    if (!confirm("Clear this computer's data?\n\nIt deletes every reading, watering, plant score, alert and setting this app keeps here. " +
+      "The watering plan goes back to Off (on the plant waterer too). It keeps how to reach the plant waterer.\n\n" +
+      "The calibration and pump rate come back from the plant waterer when it connects.\n\n" +
+      "This can't be undone: to keep a copy, use Download your data (Dashboard) first.")) return;
+    try {
+      await api("/api/clear_local", {});
+      msg($("clearMsg"), "Done: this computer's data is cleared. Reloading…");
+      setTimeout(() => location.reload(), 1500);       // every box starts again from the empty data
+    } catch (e) { msg($("clearMsg"), e.message, true); }
   };
   $("browserNotify").onclick = async () => {
     if (!window.Notification) return msg($("notifyMsg"), "This browser has no notifications.", true);

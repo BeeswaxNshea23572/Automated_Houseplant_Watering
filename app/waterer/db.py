@@ -107,6 +107,17 @@ class DB:
             self.con.executemany(sql, rows)
             self.con.commit()
 
+    DATA_TABLES = ("readings", "waterings", "adjustments", "models", "alerts", "responses", "flow_cal", "baselines", "hand_ml")
+
+    def clear_data(self, keep_keys):
+        """Delete every record, and every setting except keep_keys (Setup -> Clear this computer's data)."""
+        with self.lock:
+            for t in self.DATA_TABLES:
+                self.con.execute(f"DELETE FROM {t}")
+            self.con.execute(f"DELETE FROM settings WHERE key NOT IN ({','.join('?' * len(keep_keys))})", tuple(keep_keys))
+            self.con.commit()
+            self.con.execute("VACUUM")          # give the space back
+
     # -- settings
     def get_setting(self, key, default=None):
         rows = self.q("SELECT value FROM settings WHERE key=?", (key,))
