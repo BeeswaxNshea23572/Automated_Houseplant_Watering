@@ -454,7 +454,7 @@ def create_app(service):
     # ------------------------------------------------------------------ export and simulator
     @app.get("/api/export.csv")
     async def export(start: float = 0, end: float = 0, what: str = "readings,waterings,scores"):
-        """The Data tab's download: readings, pump runs, hand waterings and plant scores from start to end."""
+        """The Dashboard's download: readings, pump runs, hand waterings and plant scores from start to end."""
         end = end or service.clock.now() + 60
         if end <= start:
             return JSONResponse({"error": "The end must be after the start."}, status_code=400)

@@ -163,7 +163,7 @@ function renderStatus(j) {
       [["Reconnect", () => reconnect()], ["Open Setup", () => showTab("setup"), true]]));
     else items.push(sxItem("bad", "Can't reach the plant waterer",
       "1. Check it has power (12 V adapter, or USB while testing). 2. Click Reconnect. 3. Still not? Click Check the Wi-Fi.",
-      `No answer for ${ago(j.last_ok_s).replace(" ago", "")}${j.error ? ` (${j.error})` : ""}. It keeps watering on its own meanwhile; the readings on the Data tab are greyed because they're from before it dropped off.`,
+      `No answer for ${ago(j.last_ok_s).replace(" ago", "")}${j.error ? ` (${j.error})` : ""}. It keeps watering on its own meanwhile; the readings on the Dashboard are greyed because they're from before it dropped off.`,
       [["Reconnect", () => reconnect()], ["Check the Wi-Fi", goWifiCheck, true]]));
   }
   // 2. what the board is doing that needs a person
@@ -377,11 +377,11 @@ async function scanNet() {
 }
 
 // ------------------------------------------------------------------ tabs
-const TABS = ["home", "data", "setup", "calibrate", "pump", "model"];
+const TABS = ["home", "setup", "calibrate", "pump", "model"];   // "home" is the Dashboard (it took in the old Data tab)
 const START_HASH = location.hash.slice(1);   // a tab named in the address wins over opening Setup
 let TAB = null;
 function showTab(t) {
-  if (!TABS.includes(t)) t = "home";
+  if (!TABS.includes(t)) t = "home";              // old #data links land on the Dashboard too
   const changed = t !== TAB;
   TAB = t;
   for (const b of document.querySelectorAll(".tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === t));
@@ -391,7 +391,7 @@ function showTab(t) {
   if (changed) { onTab(t); window.scrollTo({ top: 0 }); }
 }
 function onTab(t) {
-  if (t === "data") refreshHistory();
+  if (t === "home") refreshHistory();
   if (t === "calibrate") { refreshBaselines(); fillCal(); renderWizard(); loadPlant(); refreshFlow(); }
   if (t === "pump") loadPlant();
   if (t === "model") { refreshHealth(); mpLoad(); }
@@ -546,7 +546,7 @@ async function setupExport() {
 }
 
 async function refreshHistory() {
-  if (TAB !== "data") return;
+  if (TAB !== "home") return;
   const j = await api(`/api/history?hours=${histHours}`);
   if (!j.readings.length) return empty("histChart", "No readings saved yet.");
   const R = j.readings, x = R.map((r) => toDate(r.ts));
@@ -1192,7 +1192,7 @@ function hText(rows) { return rows.map((r) => `${fmtDate(r.ts)}: ${r.score} ${SC
 
 function hTime() {
   const H = HEALTH, R = H.rows;
-  if (!R.length) return empty("hTime", "No scores yet: score the plant on the Home tab.");
+  if (!R.length) return empty("hTime", "No scores yet: score the plant on the Dashboard.");
   const unit = H.water_unit === "mL" ? "mL" : "s";
   stacked("hTime", [
     { title: "health (1–5)", weight: 1.4, axis: { range: [0.6, 5.4], tickvals: [1, 2, 3, 4, 5] },
@@ -1285,7 +1285,7 @@ function hTable() {
   const H = HEALTH, keys = H.predictors.map((p) => p.key);
   document.querySelector("#hData thead").innerHTML = `<tr><th>When</th><th>Score</th><th>Note</th>${H.predictors.map((p) => `<th class="num">${p.label}</th>`).join("")}<th></th></tr>`;
   const tb = document.querySelector("#hData tbody");
-  tb.innerHTML = H.rows.length ? "" : `<tr><td colspan="${keys.length + 4}" class="hint">No records yet: score the plant on the Home tab.</td></tr>`;
+  tb.innerHTML = H.rows.length ? "" : `<tr><td colspan="${keys.length + 4}" class="hint">No records yet: score the plant on the Dashboard.</td></tr>`;
   for (const r of H.rows.slice().reverse()) {
     const tr = document.createElement("tr");
     tr.innerHTML = `<td>${fmtDate(r.ts)}</td><td><b>${r.score}</b> ${SCORE[Math.round(r.score)]}</td><td></td>${keys.map((k) => `<td class="num">${pval(k, r[k])}</td>`).join("")}` +
@@ -1574,8 +1574,8 @@ showTab(location.hash.slice(1) || "home");
 refreshLive();
 setTimeout(() => { booted = true; }, 4000);   // don't pop up old alerts on page load
 setInterval(refreshLive, 2000);
-setInterval(() => { if (TAB === "data" && histHours > 1) refreshHistory(); }, 30000);
-setInterval(() => { if (TAB === "data" && histHours <= 1) refreshHistory(); }, 6000);   // the 1 h view moves along
+setInterval(() => { if (TAB === "home" && histHours > 1) refreshHistory(); }, 30000);
+setInterval(() => { if (TAB === "home" && histHours <= 1) refreshHistory(); }, 6000);   // the 1 h view moves along
 setInterval(() => { if (TAB === "model") refreshHealth(); }, 60000);
 
 // ------------------------------------------------------------------ the leaf panels (decoration only)

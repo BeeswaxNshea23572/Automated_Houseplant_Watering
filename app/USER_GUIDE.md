@@ -24,7 +24,7 @@ Also:
 2. **Push the black capacitive soil sensor into the soil**, up to the line on its side, and put the end of the water tube on the soil, inside the pot's rim.
 3. **Plug in the plant waterer's 12 V adapter.** Both red power lights come on.
 4. **Start the app** on your computer (INSTALL.md, "Starting it next time").
-5. **Read the Status box** at the top of the **Home** tab. "All good" means there's nothing to do.
+5. **Read the Status box** near the top of the **Dashboard**. "All good" means there's nothing to do.
 
 The plant waterer does the watering itself, following the plan the app last sent it. It keeps watering when the app is closed or the computer is asleep. The app is needed to **change** the plan and to **record** readings: it only records while it's running (**1 Setup → Run in the background** keeps it running).
 
@@ -36,13 +36,13 @@ The plant waterer does the watering itself, following the plan the app last sent
 |---|---|---|
 | **Off** | All good: it's on your Wi-Fi. | Nothing. |
 | **Slow blink** (about 1 a second) | It's not on your Wi-Fi: new, or your Wi-Fi changed. | **1 Setup → Connect → Set up its Wi-Fi**. |
-| **Fast flash** (about 3 a second) | Watering is **paused**: it watered several times and the soil stayed dry. | Check the water container and tube, then **Home → Status → Resume watering**. |
+| **Fast flash** (about 3 a second) | Watering is **paused**: it watered several times and the soil stayed dry. | Check the water container and tube, then **Dashboard → Status → Resume watering**. |
 
 The fast flash is not a connection problem. It's common while testing with the soil sensor out of the soil: the sensor then reads "dry" forever. Set the plan to **Off** while testing.
 
 ## 3. First-time setup, in order
 
-The tabs numbered **1**, **2** and **3** are the one-time setup, in order. The **Instructions** box on Home ticks each one off when it's done.
+The tabs numbered **1**, **2** and **3** are the one-time setup, in order. The **Instructions** box at the top of the **Dashboard** (folded: click it to open) ticks each one off when it's done.
 
 ### 1 Setup: connect the plant waterer
 
@@ -113,23 +113,22 @@ To stop all automatic watering, choose **Off** and click **Save plan**. **More w
 
 ## 4. The tabs
 
-Each tab has its own climate in the panel at the top: a greenhouse vine on **Home**, the Andean desert on **Data**, Colorado around Conundrum Hot Springs on **1 Setup**, the Mediterranean coast on **2 Calibrate**, the Costa Rica rainforest on **3 Pump** and the Pacific Northwest rainforest on **Model**. Every few seconds a gust crosses the panel; move the pointer over the plants to brush them.
+Each tab has its own climate in the panel at the top: the Andean desert on the **Dashboard**, Colorado around Conundrum Hot Springs on **1 Setup**, the Mediterranean coast on **2 Calibrate**, the Costa Rica rainforest on **3 Pump** and the Pacific Northwest rainforest on **Model**. Every few seconds a gust crosses the panel; move the pointer over the plants to brush them.
 The panels follow your computer's clock: **day from 6 AM to 7 PM** (sun, clouds, light), **night from 7 PM to 6 AM** (stars and moon), in light and dark mode alike. To see another hour, add `?hour=21` to the page's address, for example `http://localhost:8765/?hour=21#setup`.
-The San Pedro cactus on **Data** starts to bloom on the **3rd** of every month and is in full bloom on the **4th** (by your computer's date). Its flowers glow at night. To see the bloom on another day, add `?day=4` to the page's address, for example `http://localhost:8765/?day=4#data` (or both: `?day=4&hour=21`).
+The San Pedro cactus on the **Dashboard** starts to bloom on the **3rd** of every month and is in full bloom on the **4th** (by your computer's date). Its flowers glow at night. To see the bloom on another day, add `?day=4` to the page's address, for example `http://localhost:8765/?day=4` (or both: `?day=4&hour=21`). A greenhouse vine runs along the bottom of every page.
 They're only decoration. If your computer is set to reduce motion, the panels hold still.
 
 **Every box has the same layout:** its name and buttons on the left, and on the right a line on what to do and a short **Why**. Charts and tables run the full width underneath. On a phone the right-hand text drops below the buttons.
 
-### Home
+### Dashboard
 
-- **Instructions:** the one-time setup, with ticks, and what to do regularly.
+The first tab: everything to look at, top to bottom.
+
+- **Instructions** (folded away: click to open): the one-time setup, with ticks, and what to do regularly. Its title shows how many setup steps are done.
 - **Status:** whether the plant waterer is connected, and anything that needs you, each with a button to fix it: **Reconnect**, **Check the Wi-Fi**, **Resume watering**, **Dismiss**. Each problem shows once: if it happens again before you click **Dismiss**, the same card shows the newest details and "First seen …, N times, last …", and there's no second pop-up.
+- **Latest readings:** soil moisture, temperature, humidity, what the plant waterer is doing, the next and last watering, and the Wi-Fi signal. They grey out if the readings are old (not connected).
 - **How does the plant look today?** Score the plant from 1 (poor) to 5 (thriving), with a note if you like, then click **Save**. Do this **at most once every 2 days, at least once every 2 weeks**, and whenever a change is clear.
   **Why:** the **Model** tab learns from these scores which watering keeps your plant healthy. It needs at least 5.
-
-### Data
-
-- **Latest readings:** soil moisture, temperature, humidity, what the plant waterer is doing, the next and last watering, and the Wi-Fi signal. They grey out if the readings are old (not connected).
 - **History:** moisture, temperature and humidity over **1 hour**, 24 hours, 7, 30 or 90 days, with each watering marked (▼). Point at the chart to read the values.
   - **Moisture axis: 0–100 %** (the default) keeps the same scale every time, so weeks compare.
   - **Scale to max** stretches the moisture axis from the lowest to the highest reading in the chosen time, to show small changes. The readings themselves don't change.
@@ -168,7 +167,7 @@ What goes with a healthy plant, from your scores: recommendations (what to try n
 
 **What you record:**
 
-- **plant scores** on Home (section 4);
+- **plant scores** on the Dashboard (section 4);
 - **hand waterings** on 3 Pump → **Water once** → **I watered it**;
 - optionally, a new **Watered soil** reading on 2 Calibrate after a watering.
 
@@ -184,7 +183,7 @@ What goes with a healthy plant, from your scores: recommendations (what to try n
 
 **To download a spreadsheet (CSV):**
 
-1. Go to the **Data** tab, **Download your data** box.
+1. On the **Dashboard**, scroll to the **Download your data** box at the bottom.
 2. Pick **From** and **To** (date and time), or a quick range: **Last 24 h**, **Last 7 days**, **Last 30 days** or **Everything**. It shows how many rows that is.
 3. Click **Download CSV**. It has everything in that time: readings, waterings and plant scores (the **Record** column says which). The file goes to your Downloads folder, named with the plant and the dates, e.g. `plant-waterer_pothos_2026-12-18_0900_to_2026-12-25_0900.csv`.
 4. Open it in Excel, Numbers, LibreOffice or Google Sheets.
@@ -204,11 +203,11 @@ What goes with a healthy plant, from your scores: recommendations (what to try n
 | Pump direction, Watering source | Forward or backward; automatic, schedule, hold button, timed run, or by hand. |
 | Into the pot | "no" for runs caught in a measuring jug. |
 | Soil before watering (raw) | The reading just before the pump started. |
-| Plant score (1-5), Note | What you entered on Home. |
+| Plant score (1-5), Note | What you entered on the Dashboard. |
 
 ## 6. When something goes wrong
 
-Start with **Home → Status**: it lists the problem and a button to fix it.
+Start with **Dashboard → Status**: it lists the problem and a button to fix it.
 
 | What you see | What to do |
 |---|---|

@@ -12,7 +12,7 @@ For tinkerers: how the app and the board work, uploading the board's program by 
 | Device | `waterer/device.py` | Talks to the board over HTTP; also the simulator used by `--sim`. |
 | Health model | `waterer/health.py` | Planter volume, plant-type suggestions, pump rate, the plant-score predictors, the ridge fit with bootstrap ranges, recommendations. |
 | Drying model | `waterer/model.py` | How fast the pot dries, from temperature, humidity, season and soil level, for the "next watering" estimate. |
-| Export | `waterer/export.py` | The Data tab's CSV download. |
+| Export | `waterer/export.py` | The Dashboard's CSV download. |
 | Wi-Fi switching | `waterer/hostwifi.py` | Moves the computer onto the setup Wi-Fi and back: NetworkManager (`nmcli`) on Linux, `networksetup` on macOS. |
 | Background | `waterer/background.py`, `waterer/runlog.py` | Start at login: a systemd user service on Linux, a LaunchAgent on macOS; the self-check and the record of unexpected stops. |
 | Desktop icon | `waterer/shortcut.py`, `open.sh` | The icon on the Desktop and in the apps menu, and what it runs. |
@@ -119,7 +119,7 @@ After every forward run of 3 s or more (except runs caught in a measuring jug), 
 ## The models
 
 - **Plant health (Model tab):** a ridge regression of your 1–5 scores on standardized predictors (waterings per week, mL per watering, water per litre of soil per week, soil volume, temperature, humidity, average soil moisture, moisture after watering, and time of year once records span 3 months). The strength is chosen by leave-one-out cross-validation, with 300 bootstrap refits for the ranges. It needs 5 scores. It finds associations, not proof.
-- **Drying:** how fast the pot dries, for the next-watering estimate on Data. The time-of-year terms stay near zero until there's close to a year of data.
+- **Drying:** how fast the pot dries, for the next-watering estimate on the Dashboard. The time-of-year terms stay near zero until there's close to a year of data.
 
 ## Running in the background
 
@@ -154,4 +154,4 @@ The app is tested on Linux (Pop!_OS 22.04) and on Python 3.9 (macOS's own `pytho
 
 ## Simulator
 
-`bash run.sh --sim` runs a pretend plant waterer with 30 days of made-up history, in its own database (your real data is never touched). To test the "soil didn't get wetter" alert: **1 Setup → Data → Simulator: pretend the water container is empty**, then **Run** on the Pump tab; the alert appears about 30 seconds later.
+`bash run.sh --sim` runs a pretend plant waterer with 30 days of made-up history, in its own database (your real data is never touched). To test the "soil didn't get wetter" alert: **1 Setup → Data → Simulator: pretend the water container is empty**, then **Water now** on 3 Pump; the alert appears about 30 seconds later.

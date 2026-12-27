@@ -1,11 +1,11 @@
 "use strict";
-// A different climate on each page (decoration only). Home keeps its greenhouse vine.
+// A different climate on each page (decoration only); the greenhouse vine runs along the bottom of every page.
 //   Data         Andean desert: San Pedro cactus. It starts to bloom on the 3rd of every month and is in full bloom on the 4th.
 //   1 Setup      Colorado: aspens, wildflowers and steaming pools around Conundrum Hot Springs.
 //   2 Calibrate  Mediterranean coast: olive, lavender, rosemary and a lemon tree in a terracotta pot.
 //   3 Pump       Costa Rica rainforest: monstera, heliconia, bromeliads, tree ferns, palms and lianas.
 //   Model        Pacific Northwest rainforest: cedars, sword ferns, moss and trillium in the fog.
-// Every scene is drawn here as SVG (no pictures to download). As on Home, a gust crosses each panel from left to
+// Every scene is drawn here as SVG (no pictures to download). As with the vine, a gust crosses each panel from left to
 // right every 11 s, and the pointer brushes the plants it passes. Everything holds still if the system asks for
 // less motion. The bloom follows this computer's date; add ?day=3 or ?day=4 to the page's address to preview it.
 
@@ -679,7 +679,7 @@
 
   // ================================================================ faint big plants at the sides of each page
   const SIDE = {
-    data: [
+    home: [
       `<g transform="translate(30 30) scale(1.6)"><ellipse cx="60" cy="140" rx="34" ry="48"/><ellipse transform="rotate(-24 34 76)" cx="34" cy="76" rx="24" ry="34"/><ellipse transform="rotate(22 92 70)" cx="92" cy="70" rx="26" ry="36"/><ellipse transform="rotate(-10 70 22)" cx="70" cy="22" rx="18" ry="24"/></g>`,
       `<g transform="translate(40 0)"><path d="M90 400V120a26 26 0 0 1 52 0V400Z"/><path d="M150 400V60a26 26 0 0 1 52 0V400Z"/><path d="M210 400V160a24 24 0 0 1 48 0V400Z"/><path d="M40 400V200a22 22 0 0 1 44 0V400Z"/></g>`,
     ],
@@ -703,15 +703,15 @@
 
   // ================================================================ putting it on the page
   const SCENES = {
-    data: () => desert(bloomState()), setup: colorado, calibrate: mediterranean, pump: jungle, model: northwest,
+    home: () => desert(bloomState()), setup: colorado, calibrate: mediterranean, pump: jungle, model: northwest,
   };
   // the slim panel above the footer: the vine's leaves take the shape of each climate's plants
-  const FOOT = { home: "blade", data: "narrow", setup: "round", calibrate: "narrow", pump: "heart", model: "oval" };
+  const FOOT = { home: "narrow", setup: "round", calibrate: "narrow", pump: "heart", model: "oval" };
 
   function draw(tab) {
     const el = document.querySelector(`#tab-${tab} .scene`);
     if (!el) return;
-    el.dataset.state = tab === "data" ? bloomState() : "";
+    el.dataset.state = tab === "home" ? bloomState() : "";
     el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" focusable="false">${SCENES[tab]()}</svg>`;
   }
   function side(tab) {
@@ -744,7 +744,7 @@
   // the bloom follows the date: check each minute, so it opens at midnight on the 3rd even with the page left open
   // and day turns to night at 7 PM and back at 6 AM, the same way
   setInterval(() => {
-    const b = bloomState(); if (b !== bloom) { bloom = b; draw("data"); }
+    const b = bloomState(); if (b !== bloom) { bloom = b; draw("home"); }
     const t = timeOfDay(); if (document.body.dataset.time !== t) document.body.dataset.time = t;
   }, 60000);
   if (typeof TAB === "string") window.setClimate(TAB);

@@ -428,32 +428,32 @@ details[open].card > summary::after { transform: rotate(90deg); }
 /* ---------------------------------------------------------------- climates: a different landscape on each page
    (drawn by climates.js; Home keeps the greenhouse). Each page also gets a slight tint, side plants and leaf shapes. */
 body { transition: background-color .6s ease; }
-body[data-climate="data"]      { --bg: #F6EFE3; --art: #9A7448; --clim: #7AA992, #D9A05A 55%, #C9703A; }
+body[data-climate="home"]      { --bg: #F6EFE3; --art: #9A7448; --clim: #7AA992, #D9A05A 55%, #C9703A; }
 body[data-climate="setup"]     { --bg: #EDF3F5; --art: #3F6E8C; --clim: #8193E4, #86B54A 55%, #E8BE3A; }
 body[data-climate="calibrate"] { --bg: #F4F1E8; --art: #6F7A4A; --clim: #8565BE, #8F9C70 55%, #2F7FAE; }
 body[data-climate="pump"]      { --bg: #EAF2E8; --art: #1F6E3A; --clim: #2F8448, #D8352B 55%, #F4C443; }
 body[data-climate="model"]     { --bg: #EBF0EF; --art: #3E6A50; --clim: #93A8AA, #4A8A44 55%, #6E5440; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) body[data-climate="data"]      { --bg: #17191F; --art: #D9B486; }
+  :root:not([data-theme="light"]) body[data-climate="home"]      { --bg: #17191F; --art: #D9B486; }
   :root:not([data-theme="light"]) body[data-climate="setup"]     { --bg: #0D1A24; --art: #8FB6D4; }
   :root:not([data-theme="light"]) body[data-climate="calibrate"] { --bg: #131A26; --art: #B9C08E; }
   :root:not([data-theme="light"]) body[data-climate="pump"]      { --bg: #0B1D15; --art: #6CC17A; }
   :root:not([data-theme="light"]) body[data-climate="model"]     { --bg: #0F1B1E; --art: #9CC7A8; }
 }
-body[data-climate]:not([data-climate="home"]) header::after { background: linear-gradient(90deg, var(--clim)); }
-body[data-climate]:not([data-climate="home"])::before { display: none; }
+body[data-climate] header::after { background: linear-gradient(90deg, var(--clim)); }
+body[data-climate]::before { display: none; }
 #climateArt { position: fixed; inset: 0; pointer-events: none; z-index: -1; color: var(--art); opacity: var(--art-op); }
 #climateArt svg { position: absolute; fill: currentColor; overflow: visible; }
 #climateArt .tl { left: -40px; top: 110px; width: 260px; height: 260px; }
 #climateArt .br { right: -30px; bottom: -30px; width: 300px; height: 400px; }
-body[data-climate="data"] .leafband.foot      { --leaf: #7AA992; }
+body[data-climate="home"] .leafband.foot      { --leaf: #7AA992; }
 body[data-climate="setup"] .leafband.foot     { --leaf: #8DB84C; }
 body[data-climate="calibrate"] .leafband.foot { --leaf: #8F9C70; }
 body[data-climate="pump"] .leafband.foot      { --leaf: #2F8A4A; }
 body[data-climate="model"] .leafband.foot     { --leaf: #3F7348; }
 
 .leafband.scene { height: 150px; background: none; border: 1px solid color-mix(in srgb, var(--line) 85%, transparent); }
-.scene[data-scene="data"]      { --sk0: #F5DCB6; --sk1: #FBEFDC; }
+.scene[data-scene="home"]      { --sk0: #F5DCB6; --sk1: #FBEFDC; }
 .scene[data-scene="setup"]     { --sk0: #9FCDEE; --sk1: #E4F1F6; }
 .scene[data-scene="calibrate"] { --sk0: #B9DDF0; --sk1: #F7E9D0; }
 .scene[data-scene="pump"]      { --sk0: #D6EAD2; --sk1: #B4D6AE; }
@@ -464,7 +464,7 @@ body[data-climate="model"] .leafband.foot     { --leaf: #3F7348; }
 .scene .star { fill: #FFFFFF; }
 .scene .moon { fill: #F3F0DF; }
 /* night, 7 PM to 6 AM by the computer's clock (climates.js sets body[data-time]), in light and dark mode alike */
-body[data-time="night"] .scene[data-scene="data"]      { --sk0: #15123A; --sk1: #3B2A4E; }
+body[data-time="night"] .scene[data-scene="home"]      { --sk0: #15123A; --sk1: #3B2A4E; }
 body[data-time="night"] .scene[data-scene="setup"]     { --sk0: #0A1530; --sk1: #22385C; }
 body[data-time="night"] .scene[data-scene="calibrate"] { --sk0: #0E1C3A; --sk1: #2E2F50; }
 body[data-time="night"] .scene[data-scene="pump"]      { --sk0: #0C2017; --sk1: #173A28; }

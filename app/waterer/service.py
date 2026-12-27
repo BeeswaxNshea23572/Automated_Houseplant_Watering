@@ -1006,7 +1006,7 @@ class Service:
             return
         if now - last >= days * 86400:
             self.alert("reminder", "How's the plant looking?",
-                       f"Score it 1–5 on the Home tab.\nWhy: it's been {days} days since the last "
+                       f"Score it 1–5 on the Dashboard.\nWhy: it's been {days} days since the last "
                        f"score, and the model learns what keeps the plant healthy only from these.",
                        ref=f"remind:{int(last)}")
 

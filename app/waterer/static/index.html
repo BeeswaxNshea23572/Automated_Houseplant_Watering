@@ -48,8 +48,7 @@
   <span id="bgBadge" class="pill" hidden title="This copy of the app starts by itself when you log in">running in the background</span>
 </header>
 <nav class="tabs" role="tablist" aria-label="Sections">
-  <button role="tab" data-tab="home">Home</button>
-  <button role="tab" data-tab="data">Data</button>
+  <button role="tab" data-tab="home">Dashboard</button>
   <button role="tab" data-tab="setup"><span class="num">1</span> Setup</button>
   <button role="tab" data-tab="calibrate"><span class="num">2</span> Calibrate</button>
   <button role="tab" data-tab="pump"><span class="num">3</span> Pump</button>
@@ -57,10 +56,46 @@
 </nav>
 
 <main>
-  <!-- ============================================================== DATA -->
-  <section class="tab" id="tab-data" role="tabpanel" hidden>
-    <div class="intro"><b>Data.</b> The latest readings, then the history. <span class="soft">Greyed numbers are old: it isn't connected.</span></div>
-
+  <!-- ============================================================== DASHBOARD (tab "home") -->
+  <section class="tab" id="tab-home" role="tabpanel">
+    <details class="card howoften" id="howOften">
+      <summary><span class="hic" aria-hidden="true"><svg><use href="#i-list"/></svg></span><b>Instructions</b> <span id="setupCount" class="hint"></span></summary>
+      <div class="sect">
+        <div class="sl">
+          <h3>Setup: one time</h3>
+          <ol class="todo" id="setupList">
+            <li data-k="wifi"><b>Connect it to Wi-Fi</b> on <button class="linkbtn" data-go="setup">1 Setup</button>.</li>
+            <li data-k="sensor"><b>Calibrate the soil sensor and measure the pot</b> on <button class="linkbtn" data-go="calibrate">2 Calibrate</button>.</li>
+            <li data-k="pump"><b>Check the pump rate</b> on <button class="linkbtn" data-go="calibrate">2 Calibrate</button> (this kit's: 200 mL in 140 s).</li>
+            <li data-k="plan"><b>Choose a watering plan</b> on <button class="linkbtn" id="goPlanBtn">3 Pump</button>.</li>
+          </ol>
+        </div>
+        <div class="sr">
+          <p class="do">Do these in order; each gets a tick.</p>
+          <p class="why"><b>Why:</b> the app learns your Wi-Fi, sensor, pot and pump once. Redo 2 Calibrate only for a new pot.</p>
+        </div>
+      </div>
+      <div class="sect">
+        <div class="sl">
+          <h3>Regularly</h3>
+          <ul class="todo regular">
+            <li><b>Score the plant</b> (below): every 2 days to 2 weeks, and when a change is clear.
+              <span id="nextScore" class="nextscore"></span></li>
+            <li><b>Refill the water container</b> before it runs low, and push the stopper back in.</li>
+            <li><b>Read Status</b> whenever you open the app.</li>
+          </ul>
+        </div>
+        <div class="sr">
+          <p class="why"><b>Why:</b> the model learns only from scores; an empty container pauses watering; Status lists anything that needs you.</p>
+        </div>
+      </div>
+    </details>
+    <section class="card status" id="statusCard">
+      <h2><span class="hic" aria-hidden="true"><svg><use href="#i-pulse"/></svg></span>Status</h2>
+      <p id="sxConn" class="sxconn"></p>
+      <div id="sxItems" class="sxitems"></div>
+      <p id="reconnectMsg" class="msg"></p>
+    </section>
     <section class="hero">
       <div class="plantcard">
         <svg id="plant" viewBox="0 0 200 232" role="img" aria-label="Plant whose leaves droop as the soil dries">
@@ -104,6 +139,18 @@
       </div>
     </section>
 
+    <section class="card" id="todayCard">
+      <div class="sect">
+        <div class="sl">
+          <h2><span class="hic" aria-hidden="true"><svg><use href="#i-sprout"/></svg></span>How does the plant look today?</h2>
+          <div class="respbox"></div>
+        </div>
+        <div class="sr">
+          <p class="do">Pick a score (point at a number to see what it means), add a note if something changed, then <b>Save</b>.</p>
+          <p class="why"><b>Why:</b> the Model tab learns only from these scores.</p>
+        </div>
+      </div>
+    </section>
     <section class="card wide">
       <div class="sect">
         <div class="sl">
@@ -149,7 +196,7 @@
           <tr><td>Pump direction, Watering source</td><td>Forward or backward; automatic, schedule, hold button, timed run, or by hand.</td></tr>
           <tr><td>Into the pot</td><td>"no" for runs you caught in a measuring jug.</td></tr>
           <tr><td>Soil before watering (raw)</td><td>The sensor reading just before the pump started.</td></tr>
-          <tr><td>Plant score (1-5), Note</td><td>What you entered on Home.</td></tr>
+          <tr><td>Plant score (1-5), Note</td><td>What you entered on the Dashboard.</td></tr>
         </tbody></table></div>
       </details>
     </section>
@@ -267,7 +314,7 @@
           </div>
           <div class="sr">
             <p class="do">Leave on for a pop-up when the plant waterer needs you.</p>
-            <p class="why"><b>Why:</b> an empty container, lost Wi-Fi or paused watering needs a person. Status, on Home, shows the same.</p>
+            <p class="why"><b>Why:</b> an empty container, lost Wi-Fi or paused watering needs a person. Status, on the Dashboard, shows the same.</p>
           </div>
         </div>
       </section>
@@ -347,7 +394,7 @@
           </div>
           <div class="sr">
             <p class="do">The defaults are fine.</p>
-            <p class="why"><b>Why:</b> readings are kept up to 90 days; scores and calibrations for good. To download them, use the Data tab.</p>
+            <p class="why"><b>Why:</b> readings are kept up to 90 days; scores and calibrations for good. To download them, use the Dashboard.</p>
           </div>
         </div>
       </section>
@@ -601,64 +648,7 @@
         </div>
       </section>
     </div>
-    <div class="nextrow"><button data-go="home">Done: back to Home →</button></div>
-  </section>
-
-  <!-- ============================================================== HOME -->
-  <section class="tab" id="tab-home" role="tabpanel">
-    <div class="leafband big" data-leaves="30" aria-hidden="true"></div>
-    <div class="hometop">
-        <section class="card howoften" id="howOften">
-          <div class="sect">
-            <div class="sl">
-              <h2><span class="hic" aria-hidden="true"><svg><use href="#i-list"/></svg></span>Instructions</h2>
-              <h3>Setup: one time <span id="setupCount" class="hint"></span></h3>
-              <ol class="todo" id="setupList">
-                <li data-k="wifi"><b>Connect it to Wi-Fi</b> on <button class="linkbtn" data-go="setup">1 Setup</button>.</li>
-                <li data-k="sensor"><b>Calibrate the soil sensor and measure the pot</b> on <button class="linkbtn" data-go="calibrate">2 Calibrate</button>.</li>
-                <li data-k="pump"><b>Check the pump rate</b> on <button class="linkbtn" data-go="calibrate">2 Calibrate</button> (this kit's: 200 mL in 140 s).</li>
-                <li data-k="plan"><b>Choose a watering plan</b> on <button class="linkbtn" id="goPlanBtn">3 Pump</button>.</li>
-              </ol>
-            </div>
-            <div class="sr">
-              <p class="do">Do these in order; each gets a tick.</p>
-              <p class="why"><b>Why:</b> the app learns your Wi-Fi, sensor, pot and pump once. Redo 2 Calibrate only for a new pot.</p>
-            </div>
-          </div>
-          <div class="sect">
-            <div class="sl">
-              <h3>Regularly</h3>
-              <ul class="todo regular">
-                <li><b>Score the plant</b> (below): every 2 days to 2 weeks, and when a change is clear.
-                  <span id="nextScore" class="nextscore"></span></li>
-                <li><b>Refill the water container</b> before it runs low, and push the stopper back in.</li>
-                <li><b>Read Status</b> whenever you open the app.</li>
-              </ul>
-            </div>
-            <div class="sr">
-              <p class="why"><b>Why:</b> the model learns only from scores; an empty container pauses watering; Status lists anything that needs you.</p>
-            </div>
-          </div>
-        </section>
-        <section class="card status" id="statusCard">
-          <h2><span class="hic" aria-hidden="true"><svg><use href="#i-pulse"/></svg></span>Status</h2>
-          <p id="sxConn" class="sxconn"></p>
-          <div id="sxItems" class="sxitems"></div>
-          <p id="reconnectMsg" class="msg"></p>
-        </section>
-        <section class="card" id="todayCard">
-          <div class="sect">
-            <div class="sl">
-              <h2><span class="hic" aria-hidden="true"><svg><use href="#i-sprout"/></svg></span>How does the plant look today?</h2>
-              <div class="respbox"></div>
-            </div>
-            <div class="sr">
-              <p class="do">Pick a score (point at a number to see what it means), add a note if something changed, then <b>Save</b>.</p>
-              <p class="why"><b>Why:</b> the Model tab learns only from these scores.</p>
-            </div>
-          </div>
-        </section>
-    </div>
+    <div class="nextrow"><button data-go="home">Done: go to the Dashboard →</button></div>
   </section>
 
   <!-- ============================================================== MODEL -->

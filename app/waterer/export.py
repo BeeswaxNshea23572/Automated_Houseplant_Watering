@@ -1,4 +1,4 @@
-"""The Data tab's CSV download: one table, one row per record, oldest first.
+"""The Dashboard's CSV download: one table, one row per record, oldest first.
 
 Every reading (saved once a minute) is a row; so is each pump run, each hand watering and each plant score.
 The "Record" column says which, and the columns that don't apply to a record are left empty, so a spreadsheet

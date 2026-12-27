@@ -146,7 +146,7 @@ Add these after `bash run.sh`:
 ## Your data, backups and uninstalling
 
 - **Where it is:** `~/.giga-waterer/waterer.db`, one SQLite file in a hidden folder in your home folder.
-- **To get it in a spreadsheet:** **Data → Download your data** (a CSV for any date range).
+- **To get it in a spreadsheet:** **Dashboard → Download your data** (a CSV for any date range).
 - **Back up:** copy `~/.giga-waterer` while the app is closed.
 - **Uninstall:**
   1. In the app, untick **1 Setup → Run in the background**, if you ticked it, and click **1 Setup → Desktop icon → Remove the icon**.

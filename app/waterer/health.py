@@ -185,7 +185,7 @@ def recommend(model, now_f, plan, flow, soil_l, responses, reminder_days, now):
                      "why": "Then watering is set in mL, and the model can compare amounts.", "tab": "calibrate"})
     if last is None or now - last > reminder_days * 86400:
         recs.append({"kind": "todo", "title": "Score how the plant looks",
-                     "text": "Home tab: pick 1–5 and click Save. Then every 2 days to 2 weeks, or when a change is clear.",
+                     "text": "Dashboard: pick 1–5 and click Save. Then every 2 days to 2 weeks, or when a change is clear.",
                      "why": "The model learns only from these scores.", "tab": "score"})
     if n < need:
         recs.append({"kind": "todo", "title": f"{need - n} more score{'s' if need - n != 1 else ''} until the model starts",
