@@ -181,8 +181,8 @@ def recommend(model, now_f, plan, flow, soil_l, responses, reminder_days, now):
                      "why": "The soil volume sets a starting amount of water and is one of the predictors.", "tab": "calibrate"})
     if not flow:
         recs.append({"kind": "todo", "title": "Calibrate the pump",
-                     "text": "Pump tab: time how long it takes to fill a measuring jug to a mark.",
-                     "why": "Then watering is set in mL, and the model can compare amounts.", "tab": "pump"})
+                     "text": "2 Calibrate tab, Pump rate: time how long it takes to fill a measuring jug to a mark.",
+                     "why": "Then watering is set in mL, and the model can compare amounts.", "tab": "calibrate"})
     if last is None or now - last > reminder_days * 86400:
         recs.append({"kind": "todo", "title": "Score how the plant looks",
                      "text": "Home tab: pick 1–5 and click Save. Then every 2 days to 2 weeks, or when a change is clear.",

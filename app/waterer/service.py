@@ -295,7 +295,7 @@ class Service:
                             f"the soil sensor is pushed into the soil. Then click Dismiss.\nWhy: the pump ran "
                             f"{w['dur_s']:.0f} s on {when}, but {s['check_min']} minutes later the soil reading only "
                             f"went from {b:.0f} to {a:.0f}{exp}. If water flows out of the pot end when you hold "
-                            f"Backward on the Pump tab, the pump's two wires are swapped (OUT1/OUT2).",
+                            f"Backward on the 3 Pump tab, the pump's two wires are swapped (OUT1/OUT2).",
                             ref=f"{w['boot']}:{w['seq']}")
             done_upto = max(done_upto, w["ts_end"])
         self.db.set_setting("checked_upto", done_upto)
@@ -1116,7 +1116,7 @@ class Service:
     async def pump_volume(self, ml, direction=1):
         flow = self.flow()
         if not flow:
-            raise ValueError("Calibrate the pump first (Pump tab), so the app knows how long a volume takes.")
+            raise ValueError("Set the pump rate first (2 Calibrate tab), so the app knows how long a volume takes.")
         secs = H.ml_to_seconds(ml, flow)
         limit = caps(self.status)["run_max_s"] if self.status else 120
         if secs > limit:

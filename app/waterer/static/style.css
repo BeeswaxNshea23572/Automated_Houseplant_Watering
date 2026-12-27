@@ -512,3 +512,23 @@ body[data-time="night"] .scene .mist { opacity: .45; }
   .scene .steam { animation: none; opacity: .35; }
   .scene .glint { opacity: .5; }
 }
+
+/* ------------------------------------------------------------------ sections: label and buttons on the left, what to do and why on the right */
+.sect { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 12px 30px; align-items: start; }
+.sect + .sect, .card > details.sub + .sect { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--line); }
+.sect .sl > h2:first-child, .sect .sl > h3:first-child { margin-top: 0; }
+.sect h3 { font-size: 1rem; margin: 0 0 10px; }
+.sect .sr { align-self: stretch; padding-left: 22px; border-left: 2px solid color-mix(in srgb, var(--accent) 28%, transparent); }
+.sect .sr .do { margin-top: 4px; }
+.sect .sr > :last-child { margin-bottom: 0; }
+.sect .sr ol.steps { margin: 2px 0 0; padding-left: 1.2em; }
+.sect .sr ol.steps li { margin-bottom: 6px; }
+.sect .holdrow { margin-top: 2px; }
+.card > details.sub { margin-top: 16px; }
+.now { margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--tint); font-size: .88rem; }
+.now:empty { display: none; }
+.hold.prime { padding: 12px; font-size: 1rem; }
+@media (max-width: 720px) {
+  .sect { grid-template-columns: 1fr; }
+  .sect .sr { padding-left: 0; border-left: 0; }
+}

@@ -28,7 +28,7 @@ Also:
 
 The plant waterer does the watering itself, following the plan the app last sent it. It keeps watering when the app is closed or the computer is asleep. The app is needed to **change** the plan and to **record** readings: it only records while it's running (**1 Setup → Run in the background** keeps it running).
 
-**Watering starts Off.** A new plant waterer waters only when you tell it to, until you choose and save a watering plan (section 3, the end of **3 Pump**).
+**Watering starts Off.** A new plant waterer waters only when you tell it to, until you choose and save a watering plan (section 3, the top of **3 Pump**).
 
 ### The blue light on the ESP32
 
@@ -57,7 +57,7 @@ The tabs numbered **1**, **2** and **3** are the one-time setup, in order. The *
 
 The Wi-Fi details stay on the plant waterer through power cuts and updates.
 
-### 2 Calibrate: the soil sensor and the planter
+### 2 Calibrate: the soil sensor, the planter and the pump rate
 
 **What you need:** a glass of water, a paper towel, and some dry soil from this plant's pot.
 
@@ -76,7 +76,14 @@ Then, under the steps, click **Use it** next to the suggested **Dry at** number.
 
 **If the app says Watered soil reads drier than Dry soil** (a higher number), the two readings are the wrong way round: wetter soil always reads lower. Record **Watered soil** again 5 minutes after a good watering. If it still reads higher, record **Dry soil** again once the soil has really dried out.
 
-**Then the planter** (the **Planter** box, below **Your calibration**): type the pot's **inside diameter** and the **depth of the soil**, in cm. The app works out the soil volume in litres (or type the litres yourself). Click **Save planter**. **Why:** the soil volume sets how much water the watering plan on Home suggests, and it's one of the model's predictors.
+**Then the planter** (the **Planter** box, below **Your calibration**): type the pot's **inside diameter** and the **depth of the soil**, in cm. The app works out the soil volume in litres (or type the litres yourself). Click **Save planter**. **Why:** the soil volume sets how much water the watering plan on **3 Pump** suggests, and it's one of the model's predictors.
+
+**Then the pump rate** (the **Pump rate** box, below **Planter**). It starts with this kit's measured rate: **200 mL in 140 seconds** (85.7 mL a minute; 1 L takes 11 min 40 s). Changed the tubing (a longer tube, a drip ring, a splitter) or the pump? Measure your own, either way:
+
+- **Type it in:** run the pump into a measuring jug for a timed while (**Hold to pump** on **3 Pump**), then type the mL and the seconds and click **Save**.
+- **Or measure it:** hold **Hold to prime** until water comes out of the tube and empty the jug, type the mark you'll fill to, click **Start**, then **Reached** when the water gets to the mark.
+
+**Why:** the rate turns every amount in mL into pumping time. Wrong runs can be deleted under **Your measurements**; **Pump speed** (60–255) is folded away below it. The pump rate is saved on this computer and copied to the plant waterer with the soil calibration.
 
 **Calibrate again** when you move the sensor to another pot, change the soil, or replace the sensor. It's worth recording **Watered soil** again after other waterings too: the model learns from it.
 
@@ -86,27 +93,23 @@ Then, under the steps, click **Use it** next to the suggested **Dry at** number.
 
 **Check the wiring** (at the bottom of the tab) shows the live readings once a second, with a check for each sensor. Use it if a number looks wrong.
 
-### 3 Pump: test it, set the pump rate, choose a watering plan
+### 3 Pump: the watering plan, and watering by hand
 
-1. Put the end of the pump's outlet tube in a cup.
-2. Hold the **Hold: forward** button. Water flows while you hold it and stops when you let go. **Hold: backward** pulls water back into the water container.
-   **Why:** the pump only runs while the button is held, so a dropped connection can't leave it running.
-3. Check the **Pump rate** box. It starts with this kit's measured rate: **200 mL in 140 seconds** (85.7 mL a minute; 1 L takes 11 min 40 s).
-4. Changed the tubing (a longer tube, a drip ring, a splitter) or the pump? Measure your own rate, either way:
-   - **Type in a measurement:** run the pump into a measuring jug for a timed while, then type the mL and the seconds and click **Save**.
-   - **Or measure it here:** prime the tube (hold Forward until water comes out, then empty the jug), pick a mark on the jug, click **Start**, then **Reached** when the water gets to the mark.
+The tab is one box with three parts. Each has its buttons on the left and what to do on the right.
 
-**Why the rate matters:** it turns every pump time in the app into mL, and every amount you ask for into pumping time. The app shows mL next to seconds everywhere.
+**Watering plan** (top):
 
-**Last, on the same tab: the watering plan** (the **Watering plan** box, at the bottom of **3 Pump**):
+1. Not sure how much? Open **Suggestions for your pot** (it's open the first time): a table of how much and how often for different kinds of plant (succulents, snake plant, most leafy houseplants, moisture lovers, herbs), for the planter you measured on **2 Calibrate**. Click **Use it** on your kind of plant.
+2. Check **when** (on a schedule, when the soil is dry, or both) and **how much** (mL), then click **Save plan**. The box on the right then shows the plan and the next watering.
+   **Why:** the plant waterer follows the plan by itself, even with the app closed, so it starts Off until you've chosen. The suggestions are rules of thumb for a pot with a drainage hole; adjust them from how the plant does.
 
-1. **Watering plan:** a table suggests how much and how often for different kinds of plant (succulents, snake plant, most leafy houseplants, moisture lovers, herbs), for the planter you measured on **2 Calibrate**. Click **Use it** on your kind of plant.
-2. Check the plan: **when** (on a schedule, when the soil sensor says it's dry, or both) and **how much** (mL). Then click **Save plan**.
-   **Why:** the plant waterer follows this by itself, so it only starts once you've chosen. The suggestions are rules of thumb for a pot with a drainage hole; adjust them from how the plant does.
+To stop all automatic watering, choose **Off** and click **Save plan**. **More watering settings** (folded away) has the soil sensor's details: Dry at, dry period, soak time, the temperature limit and max tries.
 
-To stop all automatic watering, choose **Off** and click **Save plan**.
+**Water once:** type an amount in mL, then click **Water now** to pump it once, or **I watered it** if you watered with a jug (leave the mL empty if you don't know). **Stop the pump** ends any watering.
+**Why:** the plan doesn't change, and a logged watering counts in the model instead of looking like the weather.
 
-Your pump measurements are saved on this computer and copied to the plant waterer with the soil calibration.
+**Hold to pump:** hold **Forward** to water, **Backward** to pull water back into the water container. It runs only while you hold it (mouse, touch, or Space/Enter), at most 60 s, and stops within a second if the Wi-Fi drops.
+**Why:** to prime the tube, empty it before moving the plant, or check the pump works both ways.
 
 ## 4. The tabs
 
@@ -142,10 +145,7 @@ They're only decoration. If your computer is set to reduce motion, the panels ho
 
 ### 2 Calibrate and 3 Pump
 
-See section 3 for the setup steps. **3 Pump** also starts with **Water by hand**, for any day:
-
-- **Water now:** type an amount in mL, click **Water now**, and it waters once. **Why:** for a hot day or a thirsty plant, without changing the plan.
-- **I just watered it:** logs a watering you did yourself with a jug, with the amount if you know it. **Why:** so the app doesn't mistake the wetter soil for the weather, and counts that water in the model.
+See section 3: **2 Calibrate** has the soil sensor, the planter and the pump rate; **3 Pump** has the watering plan, **Water once** and **Hold to pump**.
 
 ### Model
 
@@ -167,7 +167,7 @@ What goes with a healthy plant, from your scores: recommendations (what to try n
 **What you record:**
 
 - **plant scores** on Home (section 4);
-- **hand waterings** on 3 Pump → **Water by hand** → **I just watered it**;
+- **hand waterings** on 3 Pump → **Water once** → **I watered it**;
 - optionally, a new **Watered soil** reading on 2 Calibrate after a watering.
 
 **Readings are kept for 90 days** (change it on 1 Setup → Data); scores, waterings, calibrations and settings are kept for good. Download them regularly if you want a longer record.
@@ -184,9 +184,8 @@ What goes with a healthy plant, from your scores: recommendations (what to try n
 
 1. Go to the **Data** tab, **Download your data** box.
 2. Pick **From** and **To** (date and time), or a quick range: **Last 24 h**, **Last 7 days**, **Last 30 days** or **Everything**. It shows how many rows that is.
-3. Choose what to include: **Readings**, **Waterings**, **Plant scores** (all three by default).
-4. Click **Download CSV**. The file goes to your Downloads folder, named with the plant and the dates, e.g. `plant-waterer_pothos_2026-12-18_0900_to_2026-12-25_0900.csv`.
-5. Open it in Excel, Numbers, LibreOffice or Google Sheets.
+3. Click **Download CSV**. It has everything in that time: readings, waterings and plant scores (the **Record** column says which). The file goes to your Downloads folder, named with the plant and the dates, e.g. `plant-waterer_pothos_2026-12-18_0900_to_2026-12-25_0900.csv`.
+4. Open it in Excel, Numbers, LibreOffice or Google Sheets.
 
 **What's in it:** one table, oldest first, one row per reading, watering or score. The **Record** column says which, so you can filter. The columns are:
 

@@ -392,8 +392,8 @@ function showTab(t) {
 }
 function onTab(t) {
   if (t === "data") refreshHistory();
-  if (t === "calibrate") { refreshBaselines(); fillCal(); renderWizard(); loadPlant(); }
-  if (t === "pump") { refreshFlow(); if (LIVE) $("cSpeed").value = LIVE.controller.speed; loadPlant(); }
+  if (t === "calibrate") { refreshBaselines(); fillCal(); renderWizard(); loadPlant(); refreshFlow(); }
+  if (t === "pump") loadPlant();
   if (t === "model") { refreshHealth(); mpLoad(); }
   if (t === "setup") { loadSetup(); appVersion(false); }
 }
@@ -471,7 +471,6 @@ const mlFor = (secs) => { const f = LIVE && LIVE.flow; return f && secs > 0 ? `�
 const minSec = (secs) => { const t = Math.round(secs), m = Math.floor(t / 60), s = t % 60; return m ? `${m} min${s ? ` ${s} s` : ""}` : `${s} s`; };
 function perLitre(f) { return minSec(1000 / f.ml_per_s); }
 function secHints() {
-  $("runHint").textContent = mlFor(+$("runSecs").value);
   $("cPumpMl").textContent = mlFor(+$("cPump").value);
   const ml = +$("fcTypeMl").value, secs = +$("fcTypeSecs").value;
   $("fcTypeHint").textContent = ml > 0 && secs > 0 ? `= ${(ml / secs * 60).toFixed(1)} mL/min; 1 L in ${minSec(1000 / (ml / secs))}` : "";
@@ -512,7 +511,7 @@ function stacked(id, rows, extra) {
 const localInput = (t) => { const d = new Date(t * 1000); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
 const fromInput = (v) => (v ? new Date(v).getTime() / 1000 : NaN);   // read as this computer's local time
 let exFirst = null;
-function exWhat() { return [...document.querySelectorAll("input[name=exWhat]:checked")].map((c) => c.value).join(","); }
+function exWhat() { return "readings,waterings,scores"; }   // always everything; the Record column tells them apart
 function exRange() { return { start: fromInput($("exFrom").value), end: fromInput($("exTo").value) + 59.999 }; }
 async function exCount() {
   const { start, end } = exRange(), what = exWhat();
@@ -534,7 +533,6 @@ async function setupExport() {
   document.querySelectorAll("#exQuick button").forEach((b) => b.onclick = () => exQuick(+b.dataset.h));
   ["exFrom", "exTo"].forEach((id) => $(id).addEventListener("change", () => {
     document.querySelectorAll("#exQuick button").forEach((b) => b.classList.remove("on")); exCount(); }));
-  document.querySelectorAll("input[name=exWhat]").forEach((c) => c.addEventListener("change", exCount));
   exQuick(168);
   $("exGo").onclick = async () => {
     const { start, end } = exRange(), what = exWhat();
@@ -834,7 +832,8 @@ function renderCalibCopy(j) {
   else if (!c.local_ts && !c.board_ts) h = `When you calibrate, it's saved on this computer and a copy on the plant waterer.`;
   else if (!c.same) h = `Saving a copy on the plant waterer…`;
   else if (!c.note) { ok = true; h = `Saved on this computer and on the plant waterer. <span class="soft">Why: if you give it away or use another computer, the app loads this calibration from the board.</span>`; }
-  for (const id of ["calCopy", "flowCopy"]) { $(id).innerHTML = h || ""; $(id).classList.toggle("ok", ok); $(id).hidden = !h; }
+  const short = (h || "").replace(/ ?<span class="soft">.*?<\/span>/, "");   // the pump rate's line: the why is already above it, on Your calibration
+  for (const [id, t] of [["calCopy", h], ["flowCopy", short]]) { $(id).innerHTML = t || ""; $(id).classList.toggle("ok", ok); $(id).hidden = !t; }
 }
 async function refreshBaselines() {
   BASE = await api("/api/baselines");
@@ -875,9 +874,10 @@ async function saveCal() {
 
 // ------------------------------------------------------------------ pump: hold forward / backward
 let holding = null, holdTimer = null, holdT0 = 0, holdShow = null;
+const holdLive = (btn) => btn.closest(".sl, .card").querySelector(".holdlive");
 async function holdTick() {
   try { await api("/api/pump/hold", { dir: holding.dir }); }
-  catch (e) { msg($("pumpMsg"), e.message, true); stopHold(); }
+  catch (e) { msg(holdLive(holding.btn), e.message, true); stopHold(); }
 }
 function startHold(btn) {
   if (holding) return;
@@ -885,40 +885,28 @@ function startHold(btn) {
   holdT0 = Date.now();
   btn.classList.add("on");
   btn.querySelector("span").textContent = "Pumping… let go to stop";
-  $("holdResult").hidden = true;
   holdTick();
   holdTimer = setInterval(holdTick, 250);
-  const flow = LIVE && LIVE.flow;
+  const flow = LIVE && LIVE.flow, live = holdLive(btn);
+  live.classList.remove("bad");
   holdShow = setInterval(() => {
     const s = (Date.now() - holdT0) / 1000;
-    $("holdLive").textContent = `${holding.dir < 0 ? "Backward" : "Forward"} ${s.toFixed(1)} s` + (flow ? ` (about ${fmt(s * flow.ml_per_s)} mL)` : "");
+    live.textContent = `${holding.dir < 0 ? "Backward" : "Forward"} ${s.toFixed(1)} s` + (flow ? ` (about ${fmt(s * flow.ml_per_s)} mL)` : "");
   }, 100);
 }
 async function stopHold() {
   if (!holding) return;
-  const h = holding, t0 = holdT0, secs = (Date.now() - holdT0) / 1000;
+  const h = holding, secs = (Date.now() - holdT0) / 1000;
   holding = null;
   clearInterval(holdTimer); clearInterval(holdShow);
   h.btn.classList.remove("on");
-  h.btn.querySelector("span").textContent = h.dir < 0 ? "Hold: backward" : "Hold: forward";
-  try { await api("/api/pump/stop", {}); } catch (e) { msg($("pumpMsg"), e.message, true); }
-  $("holdLive").textContent = `${h.dir < 0 ? "Backward" : "Forward"}: ${secs.toFixed(1)} s`;
-  if (h.dir > 0 && secs >= 1.5) {
-    let best = secs;                                   // the board's own timing is better: wait for it to be logged
-    for (let i = 0; i < 5; i++) {
-      await new Promise((r) => setTimeout(r, 900));
-      const j = await api("/api/live").catch(() => null);
-      const w = j && j.last_watering;
-      if (w && w.src === "H" && w.dir > 0 && w.ts_end >= t0 / 1000 - 5 && !j.sim) { best = w.dur_s; break; }
-    }
-    $("hrSecs").textContent = best.toFixed(1);
-    $("hrSecs").dataset.secs = best;
-    $("hrMl").value = "";
-    $("holdResult").hidden = false;
-  }
+  h.btn.querySelector("span").textContent = h.btn.dataset.label;
+  try { await api("/api/pump/stop", {}); } catch (e) { msg(holdLive(h.btn), e.message, true); return; }
+  const flow = LIVE && LIVE.flow;
+  holdLive(h.btn).textContent = `${h.dir < 0 ? "Backward" : "Forward"}: ${secs.toFixed(1)} s` + (flow ? ` (about ${fmt(secs * flow.ml_per_s)} mL)` : "");
 }
 function setupPump() {
-  for (const b of [$("holdF"), $("holdB")]) {
+  for (const b of document.querySelectorAll("button.hold")) {
     b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); startHold(b); });
     for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, stopHold);
     b.addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); startHold(b); } });
@@ -927,29 +915,7 @@ function setupPump() {
   }
   window.addEventListener("blur", stopHold);
   document.addEventListener("visibilitychange", () => { if (document.hidden) stopHold(); });
-  $("hrSave").onclick = async () => {
-    const ml = +$("hrMl").value, secs = +$("hrSecs").dataset.secs;
-    if (!(ml > 0)) return msg($("pumpMsg"), "Type how many mL came out.", true);
-    try { await api("/api/flow/add", { secs, ml, jug_run: true }); $("holdResult").hidden = true; msg($("pumpMsg"), "Saved as a calibration."); refreshFlow(); refreshLive(); }
-    catch (e) { msg($("pumpMsg"), e.message, true); }
-  };
-  $("hrClose").onclick = () => { $("holdResult").hidden = true; };
-  $("run").onclick = async () => {
-    const d = +$("runDir").value;
-    try { await api("/api/pump/run", { seconds: +$("runSecs").value, dir: d }); msg($("pumpMsg"), `Running ${$("runSecs").value} s ${d < 0 ? "backward" : "forward"} ${mlFor(+$("runSecs").value) ? "(" + mlFor(+$("runSecs").value) + ")" : ""}…`); }
-    catch (e) { msg($("pumpMsg"), e.message, true); }
-  };
-  $("volRun").onclick = async () => {
-    try { const r = await api("/api/pump/volume", { ml: +$("volMl").value }); msg($("pumpMsg"), `Pumping ${$("volMl").value} mL (${fmt(r.secs)} s)…`); }
-    catch (e) { msg($("pumpMsg"), e.message, true); }
-  };
-  $("volMl").oninput = volHint;
-  $("stop").onclick = async () => { try { await api("/api/pump/stop", {}); msg($("pumpMsg"), "The pump is off."); } catch (e) { msg($("pumpMsg"), e.message, true); } };
-}
-function volHint() {
-  const flow = LIVE && LIVE.flow, ml = +$("volMl").value;
-  $("volRun").disabled = !flow;
-  $("volHint").textContent = !flow ? "calibrate the pump first (Pump rate, below)" : ml > 0 ? `about ${dur(ml / flow.ml_per_s / 3600)} at ${fmt(flow.ml_per_min)} mL/min` : "";
+  $("stop").onclick = async () => { try { await api("/api/pump/stop", {}); msg($("homeMsg"), "The pump is off."); } catch (e) { msg($("homeMsg"), e.message, true); } };
 }
 
 // ------------------------------------------------------------------ pump: flow calibration
@@ -961,9 +927,9 @@ async function refreshFlow() {
   if (!f) box.innerHTML = "Not calibrated yet.";
   else {
     let h = `<b>${f.ml_per_min.toFixed(1)} mL/min</b> = ${f.ml_per_s.toFixed(2)} mL a second; <b>1 L takes ${perLitre(f)}</b>.<br>` +
-      (f.kit ? `This kit's pump: ${fmt(f.kit_ml)} mL in ${fmt(f.kit_secs)} s at full speed. Type in or measure your own below if your tubing differs.`
-             : `From your ${f.n} measurement${f.n === 1 ? "" : "s"} below.`);
-    if (f.spread_pct != null && f.spread_pct > 15) h += `<br><span class="bad">These runs disagree by up to ${fmt(f.spread_pct)} %: delete any that look wrong.</span>`;
+      (f.kit ? `This kit's pump: ${fmt(f.kit_ml)} mL in ${fmt(f.kit_secs)} s at full speed.`
+             : `From your ${f.n} measurement${f.n === 1 ? "" : "s"}.`);
+    if (f.spread_pct != null && f.spread_pct > 15) h += `<br><span class="bad">They disagree by up to ${fmt(f.spread_pct)} %: delete any that look wrong under <b>Your measurements</b>.</span>`;
     if (f.speed && f.speed !== j.speed) h += `<br><span class="bad">Made at pump speed ${f.speed}; the speed is now ${j.speed}, so redo it.</span>`;
     box.innerHTML = h;
   }
@@ -976,7 +942,7 @@ async function refreshFlow() {
     tr.querySelector("button").onclick = async () => { await fetch(`/api/flow/${p.id}`, { method: "DELETE" }); refreshFlow(); refreshLive(); };
     tb.appendChild(tr);
   }
-  volHint(); secHints();
+  secHints();
 }
 function fcButtons(running) {
   $("fcStart").disabled = running; $("fcReached").disabled = !running; $("fcStop").disabled = !running;
@@ -1010,6 +976,7 @@ async function loadPlant() {
   document.querySelectorAll("input[name=pmode]").forEach((r) => { r.checked = r.value === s.plan.mode; });
   $("planMl").value = s.plan.water_ml || 0; $("planEvery").value = s.plan.every_days;
   fillCtrl(s.controller);
+  $("planSuggest").open = !(s.plan.water_ml > 0);   // first time: show the suggestions
   planUi();
   if (LIVE) renderPlanNext(LIVE);
 }
@@ -1045,7 +1012,7 @@ function planUi() {
     r.parentElement.title = noSched ? "Update the plant waterer's program (Setup tab) to water on a schedule" : "";
   });
   const flow = LIVE && LIVE.flow, ml = +$("planMl").value;
-  if (!flow) $("planSecs").innerHTML = "The pump isn't calibrated yet, so it runs for the <b>pump time</b> under More watering settings. Set the pump rate (above) to water by the mL.";
+  if (!flow) $("planSecs").innerHTML = "No pump rate yet: it runs for the <b>pump time</b> under More watering settings. Set the rate on 2 Calibrate to water by the mL.";
   else if (ml > 0) {
     const secs = ml / flow.ml_per_s, max = (caps && caps.run_max_s) || 900;
     $("planSecs").innerHTML = `= ${dur(secs / 3600)} of pumping at ${fmt(flow.ml_per_min)} mL/min.` + (secs > max ? ` <span class="bad">That's longer than this board's ${fmt(max / 60)}-minute limit.</span>` : "");
@@ -1057,8 +1024,8 @@ function planUi() {
     return `<tr><td><b>${t.name}</b><span class="sub">${t.tip}</span></td><td class="num">${ml} mL</td><td class="num">every ${t.every_days} days</td>` +
       `<td><button class="ghost" data-i="${i}" data-ml="${ml}">Use it</button></td></tr>`;
   }).join("");
-  box.innerHTML = `<p class="do">Starting points for this pot's ${soil.toFixed(1)} L of soil. Click <b>Use it</b> on your kind of plant, then Save plan.</p>
-    <p class="why"><b>Why:</b> plants differ in how dry they like to get between waterings. These are rules of thumb for a pot with a drainage hole; adjust from how the plant does.</p>
+  box.innerHTML = `<p class="do">For this pot's ${soil.toFixed(1)} L of soil: click <b>Use it</b> on your kind of plant, then <b>Save plan</b>.</p>
+    <p class="why"><b>Why:</b> rules of thumb for a pot with a drainage hole; adjust from how the plant does.</p>
     <div class="tablewrap"><table class="ptypes"><thead><tr><th>Kind of plant</th><th class="num">Per watering</th><th class="num">How often</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
   box.querySelectorAll("button[data-i]").forEach((btn) => btn.onclick = () => {
     const t = PLANT_TYPES[+btn.dataset.i];
@@ -1481,8 +1448,8 @@ function wire() {
   $("homeWater").onclick = async () => {
     const ml = +$("nowMl").value, f = LIVE && LIVE.flow;
     if (!(ml > 0)) return msg($("homeMsg"), "Type how many mL first.", true);
-    if (!f) return msg($("homeMsg"), "Calibrate the pump first (Pump rate, below), so it knows how long to run for that amount.", true);
-    try { const r = await api("/api/pump/volume", { ml }); msg($("homeMsg"), `Watering ${ml} mL (${fmt(r.secs)} s)…`); }
+    if (!f) return msg($("homeMsg"), "Set the pump rate on 2 Calibrate first, so it knows how long to run.", true);
+    try { const r = await api("/api/pump/volume", { ml }); $("nowMl").value = ""; msg($("homeMsg"), `Watering ${ml} mL (${fmt(r.secs)} s)…`); }
     catch (e) { msg($("homeMsg"), e.message, true); }
   };
   for (const b of document.querySelectorAll("#range button")) b.onclick = () => {
@@ -1493,7 +1460,7 @@ function wire() {
     b.onclick = () => { yScale = b.dataset.y; localStorage.setItem("yscale", yScale);
       document.querySelectorAll("#yscale button").forEach((x) => x.classList.toggle("on", x === b)); refreshHistory(); };
   });
-  ["runSecs", "cPump", "fcTypeMl", "fcTypeSecs"].forEach((id) => $(id).addEventListener("input", secHints));
+  ["cPump", "fcTypeMl", "fcTypeSecs"].forEach((id) => $(id).addEventListener("input", secHints));
   $("fcTypeSave").onclick = async () => {
     const ml = +$("fcTypeMl").value, secs = +$("fcTypeSecs").value;
     if (!(ml > 0 && secs > 0)) return msg($("fcTypeMsg"), "Type both: the mL it pumped and the seconds it took.", true);
@@ -1545,9 +1512,9 @@ function wire() {
   $("savePlan").onclick = savePlan;
   $("saveCtrl").onclick = saveCtrl;
   $("handWater").onclick = async () => {
-    const ml = +$("handMl").value || null;
-    try { await api("/api/watered", { ml }); $("handMl").value = ""; msg($("handMsg"), "Logged."); refreshLive(); }
-    catch (e) { msg($("handMsg"), e.message, true); }
+    const ml = +$("nowMl").value || null;
+    try { await api("/api/watered", { ml }); $("nowMl").value = ""; msg($("homeMsg"), ml ? `Logged: ${ml} mL by hand.` : "Logged (no amount)."); refreshLive(); }
+    catch (e) { msg($("homeMsg"), e.message, true); }
   };
   // model
   for (const id of ["hmX", "hmY"]) $(id).onchange = hMap;

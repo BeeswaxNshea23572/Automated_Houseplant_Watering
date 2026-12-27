@@ -117,7 +117,7 @@
 
     <section class="card" id="exportCard">
       <h2><span class="hic" aria-hidden="true"><svg><use href="#i-download"/></svg></span>Download your data</h2>
-      <p class="do">Pick the start and end (or a quick range), choose what to include, then click <b>Download CSV</b>.</p>
+      <p class="do">Pick the start and end (or a quick range), then click <b>Download CSV</b>.</p>
       <p class="why"><b>Why:</b> a spreadsheet (Excel, Numbers, LibreOffice, Google Sheets) opens it as a table: one row per reading (saved every minute) and one per watering and plant score, with the date, the time and the units in the column headings. The <b>Record</b> column says what each row is, so you can filter it.</p>
       <div class="row exrange">
         <label class="inline">From <input id="exFrom" type="datetime-local" step="60"></label>
@@ -125,12 +125,7 @@
         <div class="seg" id="exQuick"><button data-h="24">Last 24 h</button><button data-h="168">Last 7 days</button><button data-h="720">Last 30 days</button><button data-h="0">Everything</button></div>
       </div>
       <div class="row">
-        <span class="hint">Include</span>
-        <label class="check"><input type="checkbox" name="exWhat" value="readings" checked> Readings (soil, moisture %, temperature, humidity, state)</label>
-        <label class="check"><input type="checkbox" name="exWhat" value="waterings" checked> Waterings (pump runs and by hand, in mL)</label>
-        <label class="check"><input type="checkbox" name="exWhat" value="scores" checked> Plant scores</label>
-      </div>
-      <div class="row"><button id="exGo">Download CSV</button><span id="exMsg" class="msg"></span></div>
+<button id="exGo">Download CSV</button><span id="exMsg" class="msg"></span></div>
       <details>
         <summary>What's in each column</summary>
         <div class="tablewrap"><table class="excols"><thead><tr><th>Column</th><th>What it holds</th></tr></thead><tbody>
@@ -302,8 +297,8 @@
 
   <!-- ============================================================== 2 CALIBRATE -->
   <section class="tab" id="tab-calibrate" role="tabpanel" hidden>
-    <div class="intro"><b>Step 2 of 3 · Calibrate the soil sensor and measure the planter.</b> Record four readings, in order, then measure the planter. Do it once, and again if you move the sensor to another pot.
-      <span class="soft">Why: the sensor gives a number, not "wet" or "dry"; these readings tell the app what the numbers mean for your sensor and soil. The planter's size sets how much water it needs.</span></div>
+    <div class="intro"><b>Step 2 of 3 · Calibrate the soil sensor, measure the planter, check the pump rate.</b> Once, and again if you move the sensor to another pot.
+      <span class="soft">Why: the sensor gives a number, not "wet" or "dry"; the pot's size and the pump's rate set how much water and for how long.</span></div>
     <section class="card wizard">
       <h2><span class="hic" aria-hidden="true"><svg><use href="#i-steps"/></svg></span>Record the four readings</h2>
       <ol class="stepper" id="wzSteps">
@@ -381,6 +376,66 @@
         <label class="full">Not round? Type the soil volume (litres) <input id="pSoil" type="number" min="0" step="0.05"></label>
         <div class="row"><button id="savePlant">Save planter</button><span id="plantMsg" class="msg"></span></div>
       </section>
+      <section class="card" id="flowCard">
+        <div class="sect">
+          <div class="sl">
+            <h2><span class="hic" aria-hidden="true"><svg><use href="#i-jug"/></svg></span>Pump rate</h2>
+            <div id="fcRate" class="rate">Not calibrated yet.</div>
+            <p id="flowCopy" class="copyline"></p>
+          </div>
+          <div class="sr">
+            <p class="do">This kit's rate is filled in. Changed the tubing or pump? Measure yours, below.</p>
+            <p class="why"><b>Why:</b> it turns mL into pumping time.</p>
+          </div>
+        </div>
+        <div class="sect">
+          <div class="sl">
+            <h3>Type it in</h3>
+            <div class="row tight"><label class="inline"><input id="fcTypeMl" type="number" min="1" max="20000" step="1" placeholder="200"> mL in
+              <input id="fcTypeSecs" type="number" min="0.5" max="3600" step="0.1" placeholder="140"> s</label>
+              <button id="fcTypeSave">Save</button></div>
+            <p id="fcTypeHint" class="hint"></p>
+            <p id="fcTypeMsg" class="msg"></p>
+          </div>
+          <div class="sr">
+            <p class="do">Timed it yourself? Type the mL and seconds, then <b>Save</b>.</p>
+          </div>
+        </div>
+        <div class="sect">
+          <div class="sl">
+            <h3>Or measure it</h3>
+            <button class="hold prime" data-dir="1" data-label="Hold to prime"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.7s-6 6.3-6 10.3a6 6 0 0 0 12 0c0-4-6-10.3-6-10.3z"/></svg><span>Hold to prime</span></button>
+            <p class="holdlive" aria-live="polite"></p>
+            <div class="row tight"><label class="inline">Mark <input id="fcTarget" type="number" min="10" max="5000" value="100" step="10"> mL</label></div>
+            <div class="fcrow">
+              <button id="fcStart">Start</button>
+              <button id="fcReached" disabled>Reached 100 mL</button>
+              <button id="fcStop" class="ghost" disabled>Stop</button>
+              <b id="fcTimer" class="fctimer">0.0 s</b>
+            </div>
+            <div id="fcManual" class="row" hidden><label class="inline">It pumped <input id="fcMl" type="number" min="1" step="1"> mL in
+              <b id="fcSecs"></b> s</label><button id="fcSaveManual">Save</button></div>
+            <p id="fcMsg" class="msg"></p>
+          </div>
+          <div class="sr">
+            <ol class="steps">
+              <li>Hold to prime until water comes out. Empty the jug.</li>
+              <li>Put the tube in a measuring jug; type the mark you'll fill to.</li>
+              <li>Click <b>Start</b>, then <b id="fcReachedLbl">Reached 100 mL</b> at the mark.</li>
+            </ol>
+          </div>
+        </div>
+        <details class="sub">
+          <summary>Your measurements</summary>
+          <div class="tablewrap short"><table id="fcTable"><thead><tr><th>When</th><th class="num">Time</th><th class="num">Volume</th><th class="num">Rate</th><th class="num">Speed</th><th></th></tr></thead><tbody></tbody></table></div>
+        </details>
+        <details class="sub">
+          <summary>Pump speed</summary>
+          <p class="why">Lower (60–255) is gentler on the soil but slower. Measure the rate again after changing it.</p>
+          <div class="row"><label class="inline">Speed <input id="cSpeed" type="number" min="60" max="255"></label>
+            <button id="saveSpeed" class="ghost">Save speed</button><span id="speedMsg" class="msg"></span></div>
+        </details>
+      </section>
     <details class="card wide">
       <summary><span class="hic" aria-hidden="true"><svg><use href="#i-plug"/></svg></span><b>Check the wiring</b> (sensor test)</summary>
       <p class="do">Click <b>Start test</b>, then lift the soil sensor into the air, dip it in water, and breathe on the DHT22.</p>
@@ -391,114 +446,43 @@
       <div id="stMon" class="monitor"><table><thead><tr><th>time</th><th>soil raw</th><th>soil avg</th><th>moisture</th>
         <th>temp °C</th><th>humidity %</th><th>state</th><th>Wi-Fi dBm</th></tr></thead><tbody id="stBody"></tbody></table></div>
     </details>
-    <div class="nextrow"><button data-go="pump">Next: 3 Pump →</button></div>
+    <div class="nextrow"><button data-go="pump">Next: 3 Pump, the watering plan →</button></div>
   </section>
 
   <!-- ============================================================== 3 PUMP -->
   <section class="tab" id="tab-pump" role="tabpanel" hidden>
-    <div class="intro"><b>Step 3 of 3 · Test the pump, then choose a watering plan.</b> Check it pumps both ways, check the pump rate, then choose when and how much to water (<b>Watering plan</b>, last). <b>Water by hand</b>, first, is for any time after that.
-      <span class="soft">Why: so you can water by the millilitre instead of by seconds.</span></div>
+    <div class="intro"><b>Step 3 of 3 · Choose a watering plan.</b> Water by hand below, any time.</div>
     <div class="cols">
-      <section class="card">
-        <h2><span class="hic" aria-hidden="true"><svg><use href="#i-can"/></svg></span>Water by hand</h2>
-        <p class="do">Need water now? Type how much and click <b>Water now</b>: it waters once.</p>
-        <p class="why"><b>Why:</b> for a hot day or a thirsty plant, without changing the plan. The amount turns into pumping time with the pump's rate (Pump rate, below).</p>
-        <div class="row"><label class="inline"><input id="nowMl" type="number" min="5" max="5000" step="10" placeholder="e.g. 200"> mL</label>
-          <button id="homeWater">Water now</button><span id="homeMsg" class="msg"></span></div>
-        <p class="do mt">Watered it yourself with a jug? Log it, with the amount if you know it.</p>
-        <p class="why"><b>Why:</b> so the app doesn't mistake the wetter soil for the weather, and counts that water in the model.</p>
-        <div class="row"><label class="inline"><input id="handMl" type="number" min="0" step="10" placeholder="e.g. 250"> mL</label>
-          <button id="handWater" class="ghost">I just watered it</button><span id="handMsg" class="msg"></span></div>
-      </section>
-      <section class="card">
-        <h2><span class="hic" aria-hidden="true"><svg><use href="#i-hand"/></svg></span>Pump by hand</h2>
-        <p class="do">Press and hold a button. <b>Forward</b> waters the plant; <b>Backward</b> pulls water back into the water container.</p>
-        <p class="why"><b>Why:</b> to prime the tube, empty it before moving the plant, or check the pump. It runs only while you hold (mouse, touch, or Space/Enter), at most 60 s, and stops within a second if the Wi-Fi drops.</p>
-        <div class="holdrow">
-          <button id="holdF" class="hold" data-dir="1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.7s-6 6.3-6 10.3a6 6 0 0 0 12 0c0-4-6-10.3-6-10.3z"/></svg><span>Hold: forward</span></button>
-          <button id="holdB" class="hold rev" data-dir="-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.3s-6-6.3-6-10.3a6 6 0 0 1 12 0c0 4-6 10.3-6 10.3z"/></svg><span>Hold: backward</span></button>
+      <section class="card water" id="planCard">
+        <div class="sect">
+          <div class="sl">
+            <h2><span class="hic" aria-hidden="true"><svg><use href="#i-plan"/></svg></span>Watering plan</h2>
+            <div class="dir" role="radiogroup" aria-label="When to water">
+              <label><input type="radio" name="pmode" value="off"> Off (the default)</label>
+              <label><input type="radio" name="pmode" value="schedule"> On a schedule</label>
+              <label><input type="radio" name="pmode" value="sensor"> When the soil is dry</label>
+              <label><input type="radio" name="pmode" value="both"> Both: schedule, or sooner if dry</label>
+            </div>
+            <div class="grid2 mt">
+              <label>Water each time (mL) <input id="planMl" type="number" min="0" max="20000" step="10" value="0"></label>
+              <label id="planEveryL">Every (days) <input id="planEvery" type="number" min="0.25" max="30" step="0.25"></label>
+            </div>
+            <p id="planSecs" class="hint"></p>
+            <div class="row"><button id="savePlan">Save plan</button><span id="planMsg" class="msg"></span></div>
+          </div>
+          <div class="sr">
+            <p class="do">Pick when and how much, then <b>Save plan</b>.</p>
+            <p class="why"><b>Why:</b> it starts Off; once saved, it waters by itself, even with the app closed.</p>
+            <p id="planNext" class="now"></p>
+          </div>
         </div>
-        <p id="holdLive" class="holdlive" aria-live="polite"></p>
-        <div id="holdResult" class="setupform" hidden>
-          <p>Ran <b id="hrSecs"></b> s forward. Caught it in a measuring jug? Type how much came out to save it as a flow calibration:</p>
-          <div class="row tight"><label class="inline"><input id="hrMl" type="number" min="1" step="1"> mL</label>
-            <button id="hrSave">Save as calibration</button><button id="hrClose" class="ghost">No thanks</button></div>
-        </div>
-        <h3>Run for a set time or amount</h3>
-        <p class="do">Pick a direction and a time, or type an amount, then click Run or Pump it. <b>Stop the pump</b> ends any run.</p>
-        <p class="why"><b>Why:</b> for a measured watering or test. The app turns seconds into mL with the pump's rate (Pump rate, below).</p>
-        <div class="row">
-          <label class="inline">Run <select id="runDir"><option value="1">forward</option><option value="-1">backward</option></select> for
-            <input id="runSecs" type="number" min="1" max="900" value="5" step="1"> s</label>
-          <button id="run">Run</button><span id="runHint" class="hint"></span>
-        </div>
-        <div class="row">
-          <label class="inline">Pump <input id="volMl" type="number" min="5" max="20000" value="100" step="5"> mL</label>
-          <button id="volRun">Pump it</button><span id="volHint" class="hint"></span>
-        </div>
-        <div class="row"><button id="stop" class="danger">Stop the pump</button><span id="pumpMsg" class="msg"></span></div>
-      </section>
-
-      <section class="card">
-        <h2><span class="hic" aria-hidden="true"><svg><use href="#i-jug"/></svg></span>Pump rate</h2>
-        <div id="fcRate" class="rate">Not calibrated yet.</div>
-        <p id="flowCopy" class="copyline"></p>
-        <h3>Type in a measurement</h3>
-        <p class="do">Already timed it? Type the seconds and the mL it pumped, then click Save.</p>
-        <p class="why"><b>Why:</b> the rate (mL per second) turns every pump time in the app into mL, and every amount you ask for into pumping time.</p>
-        <div class="row"><label class="inline">It pumped <input id="fcTypeMl" type="number" min="1" max="20000" step="1" placeholder="e.g. 200"> mL in
-          <input id="fcTypeSecs" type="number" min="0.5" max="3600" step="0.1" placeholder="e.g. 140"> s</label>
-          <button id="fcTypeSave">Save</button><span id="fcTypeHint" class="hint"></span></div>
-        <p id="fcTypeMsg" class="msg"></p>
-        <h3>Or measure it here</h3>
-        <p class="do">Do these three steps. Redo them if you change the tubing (a drip ring or splitter counts) or the pump speed.</p>
-        <p class="why"><b>Why:</b> the app times how long the pump takes to fill a jug to a mark, so you don't need a stopwatch.</p>
-        <ol class="steps">
-          <li><b>Prime the tube:</b> hold <b>Forward</b> until water comes out of the end. Empty the jug.</li>
-          <li>Put the end of the tube in a <b>measuring jug</b> and pick a mark to fill to:
-            <label class="inline">target <input id="fcTarget" type="number" min="10" max="5000" value="100" step="10"> mL</label></li>
-          <li>Click <b>Start</b>. When the water reaches the mark, click <b id="fcReachedLbl">Reached 100 mL</b>.
-            (Missed it? Click <b>Stop</b> and type what's in the jug.)</li>
-        </ol>
-        <div class="fcrow">
-          <button id="fcStart">Start</button>
-          <button id="fcReached" disabled>Reached 100 mL</button>
-          <button id="fcStop" class="ghost" disabled>Stop</button>
-          <b id="fcTimer" class="fctimer">0.0 s</b>
-        </div>
-        <div id="fcManual" class="row" hidden><label class="inline">It pumped <input id="fcMl" type="number" min="1" step="1"> mL in
-          <b id="fcSecs"></b> s</label><button id="fcSaveManual">Save</button></div>
-        <p id="fcMsg" class="msg"></p>
-        <div class="tablewrap short"><table id="fcTable"><thead><tr><th>When</th><th class="num">Time</th><th class="num">Volume</th><th class="num">Rate</th><th class="num">Speed</th><th></th></tr></thead><tbody></tbody></table></div>
-        <details>
-          <summary>Pump speed</summary>
-          <p class="why"><b>Why change it:</b> a lower speed (60–255) is gentler on the soil but slower. A calibration holds only for the speed it was made at.</p>
-          <div class="row"><label class="inline">Speed <input id="cSpeed" type="number" min="60" max="255"></label>
-            <button id="saveSpeed" class="ghost">Save speed</button><span id="speedMsg" class="msg"></span></div>
+        <details class="sub" id="planSuggest">
+          <summary>Not sure how much? Suggestions for your pot</summary>
+          <div id="planDefault" class="suggest"></div>
         </details>
-      </section>
-
-      <section class="card" id="planCard">
-        <h2><span class="hic" aria-hidden="true"><svg><use href="#i-plan"/></svg></span>Watering plan</h2>
-        <p class="do">It starts <b>Off</b>: it waters only when you tell it. To water by itself, pick when and how much, then click Save plan. Not sure how much? Click <b>Use it</b> on your kind of plant, below.</p>
-        <p class="why"><b>Why:</b> the plant waterer follows this by itself, even with the app closed, so it should only start once you've chosen. The amounts come from the planter you measured on <button class="linkbtn" data-go="calibrate">2 Calibrate</button>, and the mL turn into pumping time with the pump rate (above).</p>
-        <div class="dir" role="radiogroup" aria-label="When to water">
-          <label><input type="radio" name="pmode" value="off"> Off: only when I tell it (the default)</label>
-          <label><input type="radio" name="pmode" value="schedule"> On a schedule: every few days</label>
-          <label><input type="radio" name="pmode" value="sensor"> When the soil sensor says it's dry</label>
-          <label><input type="radio" name="pmode" value="both"> Both: on a schedule, or sooner if the soil gets dry</label>
-        </div>
-        <div class="grid2 mt">
-          <label>Water per watering (mL) <input id="planMl" type="number" min="0" max="20000" step="10" value="0"></label>
-          <label id="planEveryL">Every (days) <input id="planEvery" type="number" min="0.25" max="30" step="0.25"></label>
-        </div>
-        <p id="planSecs" class="hint"></p>
-        <div id="planDefault" class="suggest"></div>
-        <div class="row"><button id="savePlan">Save plan</button><span id="planMsg" class="msg"></span></div>
-        <p id="planNext" class="hint"></p>
-        <details>
-          <summary>More watering settings</summary>
-          <p class="why"><b>How the soil sensor waters:</b> when the reading stays above <b>Dry at</b> for the <b>dry period</b>, it waters, waits the <b>soak time</b>, and checks again; after <b>max tries</b> in a row that leave the soil dry, it pauses and tells you.</p>
+      <details class="sub">
+        <summary>More watering settings</summary>
+          <p class="why">The soil sensor waters when the reading stays above <b>Dry at</b> for the <b>dry period</b>, then waits the <b>soak time</b> and checks again. After <b>max tries</b> that leave it dry, it pauses and tells you.</p>
           <div class="grid2">
             <label>Dry at (reading) <input id="cDry" type="number" min="100" max="1023"></label>
             <label>Dry period (minutes) <input id="cHold" type="number" min="0" step="5"></label>
@@ -509,6 +493,34 @@
           </div>
           <div class="row"><button id="saveCtrl">Save these</button><span id="ctrlMsg" class="msg"></span></div>
         </details>
+
+        <div class="sect">
+          <div class="sl">
+            <h2><span class="hic" aria-hidden="true"><svg><use href="#i-can"/></svg></span>Water once</h2>
+            <div class="row tight"><label class="inline"><input id="nowMl" type="number" min="5" max="5000" step="10" placeholder="200"> mL</label>
+              <button id="homeWater">Water now</button><button id="handWater" class="ghost">I watered it</button></div>
+            <div class="row"><button id="stop" class="danger">Stop the pump</button><span id="homeMsg" class="msg"></span></div>
+          </div>
+          <div class="sr">
+            <p class="do"><b>Water now</b> pumps that much once. Watered it with a jug? Click <b>I watered it</b>.</p>
+            <p class="why"><b>Why:</b> the plan doesn't change, and the app counts the water instead of blaming the weather.</p>
+          </div>
+        </div>
+
+        <div class="sect">
+          <div class="sl">
+            <h2><span class="hic" aria-hidden="true"><svg><use href="#i-hand"/></svg></span>Hold to pump</h2>
+            <div class="holdrow">
+              <button id="holdF" class="hold" data-dir="1" data-label="Forward"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.7s-6 6.3-6 10.3a6 6 0 0 0 12 0c0-4-6-10.3-6-10.3z"/></svg><span>Forward</span></button>
+              <button id="holdB" class="hold rev" data-dir="-1" data-label="Backward"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.3s-6-6.3-6-10.3a6 6 0 0 1 12 0c0 4-6 10.3-6 10.3z"/></svg><span>Backward</span></button>
+            </div>
+            <p class="holdlive" aria-live="polite"></p>
+          </div>
+          <div class="sr">
+            <p class="do">Hold <b>Forward</b> to water; <b>Backward</b> pulls water back into the container.</p>
+            <p class="why"><b>Why:</b> to prime or empty the tube. It runs only while held, up to 60 s.</p>
+          </div>
+        </div>
       </section>
     </div>
     <div class="nextrow"><button data-go="home">Done: back to Home →</button></div>
@@ -527,7 +539,7 @@
             <li data-k="wifi"><b>Connect it to your Wi-Fi</b> on <button class="linkbtn" data-go="setup">1 Setup</button>.</li>
             <li data-k="sensor"><b>Calibrate the soil sensor</b> (4 readings) <b>and measure the planter</b> on <button class="linkbtn" data-go="calibrate">2 Calibrate</button>.
               <span class="hint">Again only if you move it to another pot.</span></li>
-            <li data-k="pump"><b>Check the pump rate</b> on <button class="linkbtn" data-go="pump">3 Pump</button>: this kit's is 200 mL in 140 s.
+            <li data-k="pump"><b>Check the pump rate</b> on <button class="linkbtn" data-go="calibrate">2 Calibrate</button>: this kit's is 200 mL in 140 s.
               <span class="hint">Type in or measure your own only if you change the tubing (a drip ring counts) or pump speed.</span></li>
             <li data-k="plan"><b>Choose a watering plan</b> on <button class="linkbtn" id="goPlanBtn">3 Pump</button>.
               <span class="hint">It needs the planter's size from 2 Calibrate. Change the plan any time; the model suggests one once it has scores.</span></li>
