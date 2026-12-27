@@ -107,6 +107,10 @@ To stop all automatic watering, choose **Off** and click **Save plan**.
 
 ## 4. The tabs
 
+Each tab has its own climate in the panel at the top: a greenhouse vine on **Home**, the Andean desert on **Data**, Colorado around Conundrum Hot Springs on **1 Setup**, the Mediterranean coast on **2 Calibrate**, the Costa Rica rainforest on **3 Pump** and the Pacific Northwest rainforest on **Model**. Every few seconds a gust crosses the panel; move the pointer over the plants to brush them.
+The San Pedro cactus on **Data** starts to bloom on the **3rd** of every month and is in full bloom on the **4th** (by your computer's date). Its flowers glow at night if your computer is in dark mode. To see the bloom on another day, add `?day=4` to the page's address, for example `http://localhost:8765/?day=4#data`.
+They're only decoration. If your computer is set to reduce motion, the panels hold still.
+
 ### Home
 
 - **Instructions:** the one-time setup, with ticks, and what to do regularly.

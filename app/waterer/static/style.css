@@ -424,3 +424,87 @@ details[open].card > summary::after { transform: rotate(90deg); }
   74% { opacity: .9; transform: translateY(2px) scale(1); } 86% { opacity: 0; transform: translateY(46px) scale(.8); } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .leafband .sway, .leafband .brush, .leafband .dew { animation: none; } }
 .leafband .dew { transform-box: fill-box; transform-origin: center; }
+
+/* ---------------------------------------------------------------- climates: a different landscape on each page
+   (drawn by climates.js; Home keeps the greenhouse). Each page also gets a slight tint, side plants and leaf shapes. */
+body { transition: background-color .6s ease; }
+body[data-climate="data"]      { --bg: #F6EFE3; --art: #9A7448; --clim: #7AA992, #D9A05A 55%, #C9703A; }
+body[data-climate="setup"]     { --bg: #EDF3F5; --art: #3F6E8C; --clim: #8193E4, #86B54A 55%, #E8BE3A; }
+body[data-climate="calibrate"] { --bg: #F4F1E8; --art: #6F7A4A; --clim: #8565BE, #8F9C70 55%, #2F7FAE; }
+body[data-climate="pump"]      { --bg: #EAF2E8; --art: #1F6E3A; --clim: #2F8448, #D8352B 55%, #F4C443; }
+body[data-climate="model"]     { --bg: #EBF0EF; --art: #3E6A50; --clim: #93A8AA, #4A8A44 55%, #6E5440; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body[data-climate="data"]      { --bg: #17191F; --art: #D9B486; }
+  :root:not([data-theme="light"]) body[data-climate="setup"]     { --bg: #0D1A24; --art: #8FB6D4; }
+  :root:not([data-theme="light"]) body[data-climate="calibrate"] { --bg: #131A26; --art: #B9C08E; }
+  :root:not([data-theme="light"]) body[data-climate="pump"]      { --bg: #0B1D15; --art: #6CC17A; }
+  :root:not([data-theme="light"]) body[data-climate="model"]     { --bg: #0F1B1E; --art: #9CC7A8; }
+}
+body[data-climate]:not([data-climate="home"]) header::after { background: linear-gradient(90deg, var(--clim)); }
+body[data-climate]:not([data-climate="home"])::before { display: none; }
+#climateArt { position: fixed; inset: 0; pointer-events: none; z-index: -1; color: var(--art); opacity: var(--art-op); }
+#climateArt svg { position: absolute; fill: currentColor; overflow: visible; }
+#climateArt .tl { left: -40px; top: 110px; width: 260px; height: 260px; }
+#climateArt .br { right: -30px; bottom: -30px; width: 300px; height: 400px; }
+body[data-climate="data"] .leafband.foot      { --leaf: #7AA992; }
+body[data-climate="setup"] .leafband.foot     { --leaf: #8DB84C; }
+body[data-climate="calibrate"] .leafband.foot { --leaf: #8F9C70; }
+body[data-climate="pump"] .leafband.foot      { --leaf: #2F8A4A; }
+body[data-climate="model"] .leafband.foot     { --leaf: #3F7348; }
+
+.leafband.scene { height: 150px; background: none; border: 1px solid color-mix(in srgb, var(--line) 85%, transparent); }
+.scap { margin: calc(10px - var(--gap)) 8px 0; font-size: .8rem; line-height: 1.4; color: var(--soft); text-align: right; }
+.scene[data-scene="data"]      { --sk0: #F5DCB6; --sk1: #FBEFDC; }
+.scene[data-scene="setup"]     { --sk0: #9FCDEE; --sk1: #E4F1F6; }
+.scene[data-scene="calibrate"] { --sk0: #B9DDF0; --sk1: #F7E9D0; }
+.scene[data-scene="pump"]      { --sk0: #D6EAD2; --sk1: #B4D6AE; }
+.scene[data-scene="model"]     { --sk0: #CBD8DB; --sk1: #E7EEEC; }
+.scene .sk0 { stop-color: var(--sk0); }
+.scene .sk1 { stop-color: var(--sk1); }
+.scene .night { display: none; }
+.scene .star { fill: #FFFFFF; }
+.scene .moon { fill: #F3F0DF; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .scene[data-scene="data"]      { --sk0: #15123A; --sk1: #3B2A4E; }
+  :root:not([data-theme="light"]) .scene[data-scene="setup"]     { --sk0: #0A1530; --sk1: #22385C; }
+  :root:not([data-theme="light"]) .scene[data-scene="calibrate"] { --sk0: #0E1C3A; --sk1: #2E2F50; }
+  :root:not([data-theme="light"]) .scene[data-scene="pump"]      { --sk0: #0C2017; --sk1: #173A28; }
+  :root:not([data-theme="light"]) .scene[data-scene="model"]     { --sk0: #101C25; --sk1: #22333B; }
+  :root:not([data-theme="light"]) .scene .day { display: none; }
+  :root:not([data-theme="light"]) .scene .night { display: inline; }
+  :root:not([data-theme="light"]) .scene .star { animation: twinkle 4s ease-in-out infinite; animation-delay: var(--d, 0s); }
+  :root:not([data-theme="light"]) .scene .land, :root:not([data-theme="light"]) .scene .leaves { filter: brightness(.64) saturate(.85); }
+  /* San Pedro flowers open at night: they keep glowing */
+  :root:not([data-theme="light"]) .scene .bloom { filter: drop-shadow(0 0 2px rgba(255, 250, 228, .75)); }
+  :root:not([data-theme="light"]) .scene[data-scene="model"] .land { filter: brightness(.5) saturate(.85); }
+  :root:not([data-theme="light"]) .scene .mist { opacity: .45; }
+}
+.scene .quake, .scene .flip { animation: quake var(--period, 11s) ease-in-out infinite; animation-delay: var(--d, 0s); }
+.scene .steam { fill: none; stroke: #FFFFFF; stroke-width: 3.4; stroke-linecap: round; opacity: 0; filter: blur(1.3px);
+  transform-box: fill-box; transform-origin: 50% 100%; animation: steam 7s ease-in-out infinite; animation-delay: var(--d, 0s); }
+.scene .mist { animation: mist 38s ease-in-out infinite alternate; }
+.scene .drift { animation: drift 70s ease-in-out infinite alternate; }
+.scene .glint { opacity: 0; animation: glint 4.5s ease-in-out infinite; animation-delay: var(--d, 0s); }
+.scene .dew { fill: #DDF3FF; }
+@keyframes quake {
+  0%, 57%, 100% { transform: rotate(0deg) scaleX(1); }
+  60% { transform: rotate(var(--amp)) scaleX(.25); }
+  63% { transform: rotate(calc(var(--amp) * -.5)) scaleX(1); }
+  66% { transform: rotate(calc(var(--amp) * .4)) scaleX(.3); }
+  70% { transform: rotate(calc(var(--amp) * -.3)) scaleX(1); }
+  74% { transform: rotate(calc(var(--amp) * .2)) scaleX(.45); }
+  79% { transform: rotate(0deg) scaleX(1); }
+  83% { transform: scaleX(.75); }
+  88% { transform: rotate(0deg) scaleX(1); }
+}
+@keyframes steam { 0% { opacity: 0; transform: translateY(4px) scaleX(.8); } 30% { opacity: .6; } 100% { opacity: 0; transform: translateY(-24px) scaleX(1.6); } }
+@keyframes mist { from { transform: translateX(-45px); } to { transform: translateX(45px); } }
+@keyframes drift { from { transform: translateX(-40px); } to { transform: translateX(60px); } }
+@keyframes glint { 0%, 100% { opacity: 0; } 50% { opacity: .85; } }
+@keyframes twinkle { 0%, 100% { opacity: .9; } 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) {
+  body { transition: none; }
+  .scene .quake, .scene .flip, .scene .mist, .scene .drift, .scene .glint, .scene .star { animation: none; }
+  .scene .steam { animation: none; opacity: .35; }
+  .scene .glint { opacity: .5; }
+}

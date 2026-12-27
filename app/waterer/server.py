@@ -60,7 +60,7 @@ def create_app(service):
         static = os.path.join(HERE, "static")
         with open(os.path.join(static, "index.html"), encoding="utf-8") as f:
             page = f.read()
-        for name in ("style.css", "app.js"):
+        for name in ("style.css", "app.js", "climates.js"):
             with open(os.path.join(static, name), "rb") as f:
                 tag = hashlib.sha1(f.read()).hexdigest()[:10]
             page = page.replace(f'"/static/{name}"', f'"/static/{name}?v={tag}"')

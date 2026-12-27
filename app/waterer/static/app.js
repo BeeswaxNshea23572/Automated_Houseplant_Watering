@@ -387,6 +387,7 @@ function showTab(t) {
   for (const b of document.querySelectorAll(".tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === t));
   for (const s of document.querySelectorAll("section.tab")) s.hidden = s.id !== "tab-" + t;
   if (location.hash !== "#" + t) history.replaceState(null, "", "#" + t);
+  if (window.setClimate) window.setClimate(t);          // each page has its own climate (climates.js)
   if (changed) { onTab(t); window.scrollTo({ top: 0 }); }
 }
 function onTab(t) {
@@ -1611,48 +1612,63 @@ setInterval(() => { if (TAB === "model") refreshHealth(); }, 60000);
 // ------------------------------------------------------------------ the leaf panels (decoration only)
 // A vine across the panel. Every 11 s a gust runs along it from left to right and each leaf rustles in turn;
 // moving the pointer over the leaves brushes the ones it touches. Still if the system asks for less motion.
-function leafBands() {
-  document.querySelectorAll(".leafband").forEach((el, bi) => {
-    const big = el.classList.contains("big"), W = 1000, H = big ? 132 : 84, n = +el.dataset.leaves || 24;
-    let seed = 11 + bi * 97;
-    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const mid = H * 0.52, A = H * (big ? 0.17 : 0.15), lam = big ? 340 : 270, ph = bi * 1.7;
-    const vy = (x) => mid + A * Math.sin((x / lam) * 2 * Math.PI + ph);
-    const slope = (x) => A * (2 * Math.PI / lam) * Math.cos((x / lam) * 2 * Math.PI + ph);
-    const f = (v) => v.toFixed(1);
-    let d = "";
-    for (let x = -10; x <= W + 10; x += 8) d += (x < 0 ? "M" : "L") + f(x) + " " + f(vy(x));
-    let leaves = "", extras = "";
-    for (let i = 0; i < n; i++) {
-      const x = 18 + (i + 0.2 + rnd() * 0.6) * (W - 36) / n, y = vy(x);
-      const up = i % 2 === 0;
-      const ang = Math.atan(slope(x)) * 180 / Math.PI + (up ? -1 : 1) * (38 + rnd() * 38);
-      const L = (big ? 34 : 24) * (0.7 + rnd() * 0.6), w = L * (0.28 + rnd() * 0.12), p = L * 0.16;
-      const amp = (up ? -1 : 1) * (9 + rnd() * 9), delay = (x / W) * 1.6;
-      const blade = `M${f(p)} 0C${f(p + (L - p) * 0.25)} ${f(-w)} ${f(p + (L - p) * 0.72)} ${f(-w * 0.85)} ${f(L)} 0` +
-                    `C${f(p + (L - p) * 0.72)} ${f(w * 0.85)} ${f(p + (L - p) * 0.25)} ${f(w)} ${f(p)} 0Z`;
-      leaves += `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(ang)})"><g class="sway" style="--amp:${f(amp)}deg;--d:${delay.toFixed(2)}s">` +
-        `<g class="lf"><path class="tendril" d="M0 0L${f(p)} 0"/><path class="c${Math.floor(rnd() * 3)}" d="${blade}"/>` +
-        `<path class="rib" d="M${f(p)} 0L${f(L * 0.9)} 0"/></g></g></g>`;
-      const rad = ang * Math.PI / 180, tipX = x + Math.cos(rad) * L, tipY = y + Math.sin(rad) * L;
-      if (!up && i % 7 === 3 && tipY < H - 16)     // a dew drop that falls from the tip as the gust passes
-        extras += `<circle class="dew" cx="${f(tipX)}" cy="${f(tipY + 2)}" r="${big ? 3 : 2.4}" style="--d:${(delay + 0.35).toFixed(2)}s"/>`;
-      if (i % 5 === 2) {                          // a curl, or a bud
-        const sx = x + 14, sy = vy(sx), s = up ? 1 : -1;
-        extras += rnd() < 0.5
-          ? `<path class="tendril" d="M${f(sx)} ${f(sy)}q5 ${-10 * s} 12 ${-7 * s}q4 ${2 * s} 1 ${6 * s}q-3 ${2 * s} -4 ${-1 * s}"/>`
-          : `<circle class="bud" cx="${f(sx)}" cy="${f(sy - 3 * s)}" r="${big ? 3.2 : 2.6}"/>`;
-      }
+// The slim panel above the footer takes the leaf shape of each page's climate (data-shape, set by climates.js).
+const LEAF_SHAPES = {
+  blade: (L, w, p) => `M${p} 0C${p + (L - p) * 0.25} ${-w} ${p + (L - p) * 0.72} ${-w * 0.85} ${L} 0C${p + (L - p) * 0.72} ${w * 0.85} ${p + (L - p) * 0.25} ${w} ${p} 0Z`,
+  narrow: (L, w, p) => LEAF_SHAPES.blade(L * 1.1, w * 0.45, p),
+  round: (L, w, p) => `M${p} 0C${p + L * 0.05} ${-w * 1.5} ${L * 0.92} ${-w * 1.25} ${L * 0.95} 0C${L * 0.92} ${w * 1.25} ${p + L * 0.05} ${w * 1.5} ${p} 0Z`,
+  oval: (L, w, p) => `M${p} 0C${p + L * 0.1} ${-w * 1.35} ${L * 0.85} ${-w * 1.3} ${L} 0C${L * 0.85} ${w * 1.3} ${p + L * 0.1} ${w * 1.35} ${p} 0Z`,
+  heart: (L, w, p) => `M${p + L * 0.08} 0C${p - L * 0.12} ${-w * 1.5} ${p + L * 0.5} ${-w * 1.45} ${L * 1.05} 0C${p + L * 0.5} ${w * 1.45} ${p - L * 0.12} ${w * 1.5} ${p + L * 0.08} 0Z`,
+};
+function drawVine(el) {
+  const bi = [...document.querySelectorAll(".leafband:not(.scene)")].indexOf(el);
+  const big = el.classList.contains("big"), W = 1000, H = big ? 132 : 84, n = +el.dataset.leaves || 24;
+  const shape = LEAF_SHAPES[el.dataset.shape] || LEAF_SHAPES.blade;
+  let seed = 11 + bi * 97;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const mid = H * 0.52, A = H * (big ? 0.17 : 0.15), lam = big ? 340 : 270, ph = bi * 1.7;
+  const vy = (x) => mid + A * Math.sin((x / lam) * 2 * Math.PI + ph);
+  const slope = (x) => A * (2 * Math.PI / lam) * Math.cos((x / lam) * 2 * Math.PI + ph);
+  const f = (v) => v.toFixed(1);
+  let d = "";
+  for (let x = -10; x <= W + 10; x += 8) d += (x < 0 ? "M" : "L") + f(x) + " " + f(vy(x));
+  let leaves = "", extras = "";
+  for (let i = 0; i < n; i++) {
+    const x = 18 + (i + 0.2 + rnd() * 0.6) * (W - 36) / n, y = vy(x);
+    const up = i % 2 === 0;
+    const ang = Math.atan(slope(x)) * 180 / Math.PI + (up ? -1 : 1) * (38 + rnd() * 38);
+    const L = (big ? 34 : 24) * (0.7 + rnd() * 0.6), w = L * (0.28 + rnd() * 0.12), p = L * 0.16;
+    const amp = (up ? -1 : 1) * (9 + rnd() * 9), delay = (x / W) * 1.6;
+    const blade = shape(L, w, p).replace(/-?\d+\.\d{2,}/g, (v) => (+v).toFixed(1));
+    leaves += `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(ang)})"><g class="sway" style="--amp:${f(amp)}deg;--d:${delay.toFixed(2)}s">` +
+      `<g class="lf"><path class="tendril" d="M0 0L${f(p)} 0"/><path class="c${Math.floor(rnd() * 3)}" d="${blade}"/>` +
+      `<path class="rib" d="M${f(p)} 0L${f(L * 0.9)} 0"/></g></g></g>`;
+    const rad = ang * Math.PI / 180, tipX = x + Math.cos(rad) * L, tipY = y + Math.sin(rad) * L;
+    if (!up && i % 7 === 3 && tipY < H - 16)     // a dew drop that falls from the tip as the gust passes
+      extras += `<circle class="dew" cx="${f(tipX)}" cy="${f(tipY + 2)}" r="${big ? 3 : 2.4}" style="--d:${(delay + 0.35).toFixed(2)}s"/>`;
+    if (i % 5 === 2) {                          // a curl, or a bud
+      const sx = x + 14, sy = vy(sx), s = up ? 1 : -1;
+      extras += rnd() < 0.5
+        ? `<path class="tendril" d="M${f(sx)} ${f(sy)}q5 ${-10 * s} 12 ${-7 * s}q4 ${2 * s} 1 ${6 * s}q-3 ${2 * s} -4 ${-1 * s}"/>`
+        : `<circle class="bud" cx="${f(sx)}" cy="${f(sy - 3 * s)}" r="${big ? 3.2 : 2.6}"/>`;
     }
-    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" focusable="false"><path class="vine" d="${d}"/>${leaves}${extras}</svg>`;
-    el.addEventListener("pointermove", (e) => {
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      for (const g of el.querySelectorAll(".lf:not(.brush)")) {
-        const r = g.getBoundingClientRect();
-        if (Math.abs(r.left + r.width / 2 - e.clientX) < 34 && Math.abs(r.top + r.height / 2 - e.clientY) < 46) g.classList.add("brush");
-      }
-    });
-    el.addEventListener("animationend", (e) => { if (e.animationName === "brush") e.target.classList.remove("brush"); });
+  }
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" focusable="false"><path class="vine" d="${d}"/>${leaves}${extras}</svg>`;
+}
+// The pointer brushes the leaves and plants it passes (once per panel, whatever is drawn in it later).
+function brushable(el) {
+  if (el.dataset.brush) return;
+  el.dataset.brush = "1";
+  el.addEventListener("pointermove", (e) => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (const g of el.querySelectorAll(".lf:not(.brush), .pl:not(.brush)")) {
+      const r = g.getBoundingClientRect();
+      if (Math.abs(r.left + r.width / 2 - e.clientX) < 34 && Math.abs(r.top + r.height / 2 - e.clientY) < 46) g.classList.add("brush");
+    }
   });
+  el.addEventListener("animationend", (e) => { if (e.animationName === "brush") e.target.classList.remove("brush"); });
+}
+function leafBands() {
+  document.querySelectorAll(".leafband:not(.scene)").forEach((el) => { drawVine(el); brushable(el); });
 }
 leafBands();
