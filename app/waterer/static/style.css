@@ -164,11 +164,8 @@ button.ready { background: var(--leaf); border-color: var(--leaf); color: #fff; 
 a { color: var(--accent); }
 
 .setupform { background: var(--panel); border: 1px solid var(--line, #d9e2dc); border-radius: 12px; padding: 12px 14px; margin: 8px 0; }
-.setupform select { width: 100%; }
 [hidden] { display: none !important; }
 
-/* setup box: where the app can switch this computer's Wi-Fi it joins the setup Wi-Fi itself; elsewhere, by-hand steps */
-#wifiCard.auto .manualOnly, #wifiCard:not(.auto) .autoOnly { display: none; }
 
 /* ---------------------------------------------------------------- tabs */
 .tabs { position: sticky; top: 57px; z-index: 4; display: flex; gap: 2px; padding: 0 16px; background: var(--panel);

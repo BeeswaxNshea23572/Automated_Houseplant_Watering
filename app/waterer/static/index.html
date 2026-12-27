@@ -210,64 +210,28 @@
         <div class="sl">
           <h2><span class="hic" aria-hidden="true"><svg><use href="#i-wifi"/></svg></span>Connect</h2>
           <p id="wifiNow" class="sxconn"></p>
-          <div id="setupCard" hidden>
-            <p id="setupStatus" class="hint"></p>
-            <div id="setupForm" class="setupform" hidden>
-              <p><b id="setupFound">Found your plant waterer, waiting for Wi-Fi.</b></p>
-              <div class="grid2">
-                <label>Your home Wi-Fi <select id="wNet"></select> <button type="button" class="linkbtn" id="wNotListed">Not in the list?</button></label>
-                <label id="wOtherL" hidden>Network name <input id="wOther" type="text" maxlength="32" autocomplete="off"></label>
-                <label>Its password <input id="wPass" type="password" maxlength="63" autocomplete="off"></label>
-              </div>
-              <label class="check"><input id="wShow" type="checkbox"> Show password</label>
-              <div class="row"><button id="wSend">Connect the plant waterer</button>
-                <span id="wMsg" class="msg"></span></div>
-            </div>
-            <div id="setupSent" class="setupform" hidden>
-              <p id="sentManual"><b>Wi-Fi saved.</b> The plant waterer is joining <b id="sentSsid"></b>. Put this computer back on your home Wi-Fi; it shows up here within a minute.</p>
-              <p id="sentAuto" hidden><b>Wi-Fi saved.</b> The plant waterer is joining <b id="sentSsid2"></b>. It shows up here within a minute, and its blue light stops blinking.</p>
-            </div>
+          <p id="setupStatus" class="hint" hidden></p>
+          <div class="grid2">
+            <label>Wi-Fi name <input id="wName" list="wNames" maxlength="32" autocomplete="off" spellcheck="false" placeholder="the 2.4 GHz name"></label>
+            <label>Password <input id="wPass" type="password" maxlength="63" autocomplete="off"></label>
           </div>
-          <div class="row"><button id="connectBtn">Connect</button><button id="wCancel" class="ghost" hidden>Cancel setup</button><span id="wcheckMsg" class="msg"></span></div>
+          <datalist id="wNames"></datalist>
+          <label class="check"><input id="wShow" type="checkbox"> Show password</label>
+          <div class="row"><button id="connectBtn">Connect</button><button id="wCancel" class="ghost" hidden>Put this computer back on its Wi-Fi</button><span id="wcheckMsg" class="msg"></span></div>
+          <p id="wcNote" class="note" hidden></p>
           <div id="wifiResults" class="checklist"></div>
         </div>
         <div class="sr">
           <div id="connOk">
-            <p class="do">Nothing to do while it says Connected. If it ever says Not connected, click <b>Connect</b>.</p>
-            <p class="why"><b>Why:</b> Connect finds it again, even at a new address, or says the one thing to fix.</p>
-          </div>
-          <div id="setupHelp" hidden>
-            <p class="do">Pick your home Wi-Fi and type <b>its</b> password (the one this computer uses), then <b>Connect</b>.</p>
-            <p class="do">Not in the list? Choose <b>Other (type its name)</b>, at the bottom, and type the name exactly.</p>
-            <p id="setupHome" class="note" hidden></p>
-            <p class="why"><b>Why:</b> it only works on 2.4 GHz (if your router has two names, the one ending in 2G). The list has what the plant waterer heard when it started, plus the 2.4 GHz networks this computer hears.</p>
+            <p class="do">Nothing to do while it says Connected. To move it to another Wi-Fi, type that name and password, then <b>Connect</b>.</p>
+            <p class="why"><b>Why:</b> if it can't join the new one within about 40 seconds, it goes back to this one by itself.</p>
           </div>
           <div id="setupSteps" hidden>
-            <p class="do">Check it has power, wait a minute, then click <b>Connect</b>.</p>
-            <p class="do manualOnly">Blue light blinking slowly? First join the Wi-Fi <b>Plant-Waterer-Setup</b> (password <code>plantsetup</code>) on this computer.</p>
-            <p class="why"><b>Why:</b> Connect looks for it on your network. If it's waiting for Wi-Fi (blue light blinking slowly), <span class="autoOnly">this computer joins its setup Wi-Fi for a minute and</span> a form appears here. If it can't find it, it says the one thing to fix.</p>
+            <p class="do">Type your Wi-Fi name and password, then click <b>Connect</b>. Use the <b>2.4 GHz</b> name (often ending in 2G), not 5G.</p>
+            <p class="why"><b>Why:</b> if it's waiting for Wi-Fi (blue light blinking slowly), this computer hops onto the plant waterer's own Wi-Fi for about 20 seconds to hand over the details, then comes back. Until it knows your Wi-Fi, that's the only way to reach it.</p>
           </div>
         </div>
       </div>
-      <details>
-        <summary>Move it to a different Wi-Fi (or your Wi-Fi password changed)</summary>
-        <div class="sect">
-          <div class="sl">
-            <div class="grid2">
-              <label>Wi-Fi name <input id="wcSsid" type="text" maxlength="32" list="wcList" autocomplete="off"></label>
-              <label>Password <input id="wcPass" type="password" maxlength="63" autocomplete="off"></label>
-            </div>
-            <datalist id="wcList"></datalist>
-            <label class="check"><input id="wcShow" type="checkbox"> Show password</label>
-            <div class="row"><button id="wcSend">Send to the plant waterer</button><span id="wcMsg" class="msg"></span></div>
-            <p id="wcNote" class="note" hidden></p>
-          </div>
-          <div class="sr">
-            <p class="do">Type the Wi-Fi's name and password, then <b>Send</b>.</p>
-            <p class="why"><b>Why:</b> it needs 2.4 GHz (the name ending in 2G). If it can't join in about 40 s, it goes back to this one.</p>
-          </div>
-        </div>
-      </details>
       <details>
         <summary>Address and key</summary>
         <div class="sect">
@@ -288,7 +252,7 @@
         <div class="sect">
           <div class="sl">
             <p id="wipeOld" class="note bad" hidden>Its program only wipes the Wi-Fi. Update it first (<b>Plant waterer program</b>, below), then wipe it.</p>
-            <button type="button" id="wifiForget" class="ghost">Wipe the plant waterer</button>
+            <div class="row"><button type="button" id="wifiForget" class="ghost">Wipe the plant waterer</button><span id="wipeMsg" class="msg"></span></div>
           </div>
           <div class="sr">
             <p class="do">Erases your Wi-Fi, its plan and settings; keeps the calibration. It restarts ready to be set up.</p>

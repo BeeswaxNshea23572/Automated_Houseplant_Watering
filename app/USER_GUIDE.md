@@ -48,10 +48,10 @@ The tabs numbered **1**, **2** and **3** are the one-time setup, in order. The *
 
 1. Plug in the plant waterer's 12 V adapter and start the app.
 2. Wait about 10 seconds. If the header says **ESP32 connected**, go to step 2 (Calibrate). **Why:** the app finds a plant waterer that's already on your Wi-Fi by itself: first by its name, `plantwaterer.local`, then by checking every address on your network.
-3. Not connected? On the **1 Setup** tab, click **Connect**. It looks for the plant waterer on your network. If it's waiting for Wi-Fi (blue light **blinking slowly**), the app moves your computer onto its setup Wi-Fi (**Plant-Waterer-Setup**) for a moment and a form appears. If it can't find it at all, it shows the one thing to fix.
-4. In the form, pick your home Wi-Fi: the **2.4 GHz** name, often ending in **2G**, never 5G. The list has the networks the plant waterer heard, plus (on Linux) the 2.4 GHz ones your computer hears; the app picks your router's 2.4 GHz name for you when it can. Type its password, then click **Connect the plant waterer**.
-   **Why:** the ESP32 can only join 2.4 GHz Wi-Fi. Your computer can stay on 5 GHz. If you choose a 5G name, the app warns you and picks the 2G one instead.
-5. Wait up to a minute. The app sends the details, moves your computer back to your Wi-Fi, then finds the plant waterer.
+3. Not connected? On the **1 Setup** tab, in the **Connect** box, check the **Wi-Fi name**: the app fills in your router's **2.4 GHz** name when it can (often ending in **2G**, never 5G; click the box for nearby networks). Type the **Password** and click **Connect**.
+   **Why:** the ESP32 can only join 2.4 GHz Wi-Fi; your computer can stay on 5 GHz. If you type a 5G name, the app warns you and changes it to the 2G one.
+4. Wait up to a minute. If the plant waterer is waiting for Wi-Fi (blue light **blinking slowly**), your computer hops onto its setup Wi-Fi (**Plant-Waterer-Setup**) for about 20 seconds to hand over the name and password, then comes back. **Why:** until it knows your Wi-Fi, that's the only way to reach it. If it can't find it at all, the box shows the one thing to fix. The password stays in its box, so you can check it (**Show password**) or try again.
+5. **To move it to another Wi-Fi later** (new router, changed password), it's the same box: type the new name and password, then **Connect**. If it can't join within about 40 seconds, it goes back to the old one by itself.
 
 **Can't do it from the computer?** Use a phone: join the Wi-Fi **Plant-Waterer-Setup** (password `plantsetup`). The setup page opens by itself, or go to **http://192.168.4.1**.
 
@@ -136,7 +136,7 @@ The first tab: everything to look at, top to bottom.
 
 ### 1 Setup
 
-- **Connect:** one **Connect** button. It finds the plant waterer (even at a new address), opens the Wi-Fi form if it's waiting for Wi-Fi, or shows the one thing to fix. Folded away: **Move it to a different Wi-Fi**, **Address and key**, and **Wipe it** (for the next person: see section 7).
+- **Connect:** **Wi-Fi name**, **Password** and one **Connect** button. It finds the plant waterer (even at a new address), gives it your Wi-Fi if it's waiting for one, moves it to another Wi-Fi if you type a new name, or shows the one thing to fix. Folded away: **Address and key**, and **Wipe it** (for the next person: see section 7).
 - **Notifications:** desktop pop-ups for problems and score reminders, on or off.
 - **Run in the background:** start the app when you log in, with no window, always at http://localhost:8765. If it stops or stops answering, it starts again by itself, and this box tells you when it last stopped unexpectedly and why.
 - **Desktop icon:** **Add the icon** puts **Plant Waterer** on your Desktop and in your apps. Double-click it to open the app: it opens the running copy, starts the background copy again if it had stopped, or starts the app with no window. **Remove the icon** takes it away.

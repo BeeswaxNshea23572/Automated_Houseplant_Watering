@@ -246,11 +246,6 @@ def create_app(service):
     async def wifi_networks():
         return await asyncio.to_thread(service.wifi_networks)
 
-    @app.post("/api/wifi/change")
-    async def wifi_change(body: dict = Body(...)):
-        """New Wi-Fi details: to a connected board (it falls back if they're wrong) or one in setup mode."""
-        return await service.change_wifi(str(body.get("ssid", "")), str(body.get("password", "")))
-
     # ------------------------------------------------------------------ running in the background
     @app.get("/api/background")
     async def background():
@@ -309,18 +304,14 @@ def create_app(service):
     async def set_settings(body: dict = Body(...)):
         return {"settings": service.save_settings(dict(body))}
 
-    @app.get("/api/scan")
-    async def do_scan():
-        return await service.find_now()
-
     @app.get("/api/plant_types")
     async def plant_types():
         return {"types": H.PLANT_TYPES}
 
     @app.post("/api/connect")
-    async def connect():
-        """The one Connect button: reconnect, open Wi-Fi setup if it's waiting for one, else the likeliest problem."""
-        return await service.connect()
+    async def connect(body: dict = Body(default={})):
+        """The Connect box: find it, give it a Wi-Fi (setup mode) or move it to another one, else the likeliest problem."""
+        return await service.connect(str(body.get("ssid", "")), str(body.get("password", "")))
 
     # ------------------------------------------------------------------ updating the app itself
     app_check = {"r": None}
@@ -400,20 +391,10 @@ def create_app(service):
         """Send the ESP32 program that came with the app to the board over Wi-Fi."""
         return await service.update_firmware()
 
-    @app.post("/api/setup/start")
-    async def setup_start():
-        """Put this computer on the plant waterer's setup Wi-Fi and return the networks it can see."""
-        return await service.setup_start()
-
     @app.post("/api/setup/leave")
     async def setup_leave():
         """Cancel: put this computer back on its own Wi-Fi."""
         return await service.setup_leave()
-
-    @app.post("/api/device_wifi")
-    async def device_wifi(body: dict = Body(...)):
-        """Send home Wi-Fi details to a board in setup mode (this computer is on Plant-Waterer-Setup)."""
-        return await service.send_wifi(str(body.get("ssid", "")), str(body.get("password", "")))
 
     # ------------------------------------------------------------------ feedback
     @app.post("/api/adjust")

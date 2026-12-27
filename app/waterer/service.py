@@ -552,18 +552,19 @@ class Service:
         raise ValueError("It took the new program but hasn't answered since. Give it a minute; if its blue light "
                          "blinks slowly, it's waiting for Wi-Fi setup.")
 
-    async def setup_start(self):
-        """Part of Connect: put this computer on Plant-Waterer-Setup and read the board's network list."""
+    async def setup_start(self, seen=False):
+        """Part of Connect: put this computer on Plant-Waterer-Setup. seen: Connect already probed for it and saw
+        its setup Wi-Fi, so skip those checks (each costs seconds)."""
         if self.sim:
             raise ValueError("Not available in simulator mode.")
-        ap = await probe_setup()
+        ap = None if seen else await probe_setup()
         if ap:                                   # already on it (joined by hand)
             self.setup_ap, self.setup_fail = ap, None
             return {"setup": ap}
         if not self.wifi_backend:
             raise ValueError("The app can't switch Wi-Fi on this computer. Open the Wi-Fi menu and join "
-                             "“Plant-Waterer-Setup” (password plantsetup): this page then shows the form.")
-        if await asyncio.to_thread(hostwifi.can_see_setup) is False:
+                             "“Plant-Waterer-Setup” (password plantsetup), then click Connect again.")
+        if not seen and await asyncio.to_thread(hostwifi.can_see_setup) is False:
             raise NotVisible("This computer can't see the Wi-Fi “Plant-Waterer-Setup” right now. Is the plant waterer "
                              "plugged in, with its blue light blinking slowly? Every 10 minutes it spends a minute "
                              "retrying its old Wi-Fi (light off): wait until it blinks, then try again.")
@@ -577,11 +578,11 @@ class Service:
             raise ValueError(f"{e}. Is the plant waterer's blue light blinking slowly? If not, wait until it blinks, "
                              f"then try again.") from e
         self.auto_wifi = {"prev": prev, "home": home}
-        for _ in range(20):
+        for _ in range(40):
             ap = await probe_setup()
             if ap:
                 break
-            await asyncio.sleep(1)
+            await asyncio.sleep(0.5)
         if not ap:
             await self.setup_leave()
             raise ValueError("This computer joined Plant-Waterer-Setup, but the plant waterer didn't answer. "
@@ -613,6 +614,8 @@ class Service:
                 self.next_find = time.time() + 5      # watch closely while it's being set up
                 return
             res = await locate(s["api_key"])
+            if self.wifi_sent and not res["found"]:
+                self.next_find = time.time() + 4      # it's joining: look again soon, not in 30 s
         finally:
             self.finding = False
         self.apply_found(res)
@@ -682,45 +685,97 @@ class Service:
                     f"{res['found'][0]['host']}, but it wants a different key: type it under Address and key."}
         return {"ok": False, "text": "Not found."}
 
-    async def connect(self):
-        """The one Connect button. 1. Its last address, then a search of this network. 2. Waiting for Wi-Fi? Put
-        this computer on its setup Wi-Fi, so the form appears. 3. Otherwise the one most likely problem."""
+    async def connect(self, ssid="", password=""):
+        """The Connect box: a Wi-Fi name, a password and one button.
+        - Connected, and a different name with its password: move it there (it goes back if it can't join).
+        - Waiting for Wi-Fi, with a name and password: put this computer on its setup Wi-Fi just long enough
+          to hand them over (about 20 s), then back.
+        - Otherwise find it (its last address, then this network) or say the one most likely problem."""
         def problem(title, do, why):
             return {"ok": False, "problem": {"title": title, "do": do, "why": why}}
+        ssid = (ssid or "").strip()
+        if len(ssid) > 32:
+            raise ValueError("Wi-Fi names are up to 32 characters.")
+        if len(password) > 63 or 0 < len(password) < 8:
+            raise ValueError("Wi-Fi passwords are 8 to 63 characters. Check it and try again.")
+        give = bool(ssid and password)
         if self.sim:
-            return await self.reconnect()
+            r = await self.reconnect()
+            if give:
+                r["text"] = f"Simulator: a real one would now move to “{ssid}”."
+            return r
         ip = local_ip()
         if not ip:
             return problem("This computer isn't on a network", "Connect this computer to your home Wi-Fi, then click Connect.",
                            "The app reaches the plant waterer through your router.")
-        r = await self.reconnect()
-        if r["ok"] or r.get("setup"):
-            return r
-        if r.get("key"):
-            return problem(f"It's at {r['key']}, but wants a different key",
-                           "Open Address and key (below), type its key, then Save.",
-                           "The key stops anyone else on your Wi-Fi from running the pump. It's plants unless you changed it.")
+
+        async def found_it(r):
+            cur = (self.status or {}).get("wifi")
+            if give and ssid != cur:
+                await self.change_wifi(ssid, password)
+                return {"ok": True, "text": f"Moving it to “{ssid}”: it restarts and joins it. If it can't within "
+                                            f"about 40 seconds, it goes back to “{cur}” by itself."}
+            return r if r else {"ok": True, "text": f"Connected: it's on “{cur}”." if cur else "Connected."}
+
+        if self.connected and self.device is not None:
+            return await found_it(None)
+        # where is it? on this network, or waiting for Wi-Fi? Look both ways at once (Linux can see its setup Wi-Fi)
+        ap = self.setup_ap or await probe_setup()          # this computer is on its setup Wi-Fi already
+        sees = None
+        if not ap:
+            look = (asyncio.create_task(asyncio.to_thread(hostwifi.can_see_setup))
+                    if self.wifi_backend == "nm" else None)
+            rec = asyncio.create_task(self.reconnect())
+            done, _ = await asyncio.wait([t for t in (look, rec) if t], return_when=asyncio.FIRST_COMPLETED)
+            if look in done and look.result():
+                rec.cancel()                               # it's waiting for Wi-Fi: no need to search the network
+                with contextlib.suppress(BaseException):
+                    await rec
+                sees = True
+            else:
+                r = await rec
+                if r["ok"]:
+                    return await found_it(r)
+                if r.get("key"):
+                    return problem(f"It's at {r['key']}, but wants a different key",
+                                   "Open Address and key (below), type its key, then Save.",
+                                   "The key stops anyone else on your Wi-Fi from running the pump. It's plants unless you changed it.")
+                ap = self.setup_ap if r.get("setup") else None
+                if not ap and look:
+                    sees = await look
+        waiting = bool(ap or sees)
+        if waiting and not give:
+            return {"ok": False, "need": True, "text": "Found it: it's waiting for Wi-Fi. Type your Wi-Fi name and "
+                                                       "password, then click Connect."}
         by_hand = not self.wifi_backend
-        if self.wifi_backend:
+        if give and (ap or sees or self.wifi_backend == "mac"):   # a Mac can't tell until it tries to join
             try:
-                await self.setup_start()
-                return {"ok": False, "setup": True, "text": "Found it, waiting for Wi-Fi: pick yours below."}
+                if not ap:
+                    await self.setup_start(seen=True)
+                r = await self.send_wifi(ssid, password)   # hands them over, then puts this computer back
+                return {"ok": True, "sent": ssid, "text": (f"Sent. It's joining “{ssid}” and shows up here within a minute."
+                        if r["auto"] else f"Sent. Put this computer back on “{ssid}”: it shows up here within a minute.")}
             except NotVisible:
-                pass                                   # not in setup mode: it's off, or out of reach
+                by_hand = False                            # (Mac) it isn't offering its setup Wi-Fi
             except ValueError as e:
-                if await asyncio.to_thread(hostwifi.can_see_setup):   # it IS waiting (Linux can tell; a Mac can't)
-                    return problem("It's waiting for Wi-Fi, but this computer couldn't join its setup Wi-Fi", str(e),
-                                   "Its blue light blinks slowly when it can't join a Wi-Fi it knows.")
-                by_hand = True
+                if self.auto_wifi is not None:
+                    with contextlib.suppress(Exception):
+                        await self.setup_leave()
+                return problem("Couldn't hand it the Wi-Fi details", str(e),
+                               "Until it knows your Wi-Fi, the only way to reach it is its own setup Wi-Fi.")
         if mac_lan_blocked(self.error):
             return problem("macOS is blocking this app from your home network", MAC_LAN_HINT,
                            "macOS 15 and newer ask before an app may talk to devices on your Wi-Fi.")
         net = ip.rsplit(".", 1)[0] + ".0–255"
         host = self.settings["device_host"]
-        hand = "" if not by_hand else (" If its blue light blinks slowly, join the Wi-Fi Plant-Waterer-Setup "
-                                       "(password plantsetup) on this computer first.")
+        if by_hand:
+            hint = " If its blue light blinks slowly, join the Wi-Fi Plant-Waterer-Setup (password plantsetup) on this computer, then click Connect."
+        elif not give and self.wifi_backend == "mac":
+            hint = " If its blue light blinks slowly, type your Wi-Fi name and password, then click Connect."
+        else:
+            hint = ""
         return problem("Can't find it",
-                       f"Check it has power (12 V, or USB while testing), wait a minute, then click Connect again.{hand}",
+                       f"Check it has power (12 V, or USB while testing), wait a minute, then click Connect again.{hint}",
                        (f"It didn't answer at {host} or anywhere on {net}." if host else f"Nothing on {net} answered.")
                        + " A guest network, or 'AP isolation' in the router's settings, also hides it.")
 
@@ -754,7 +809,7 @@ class Service:
         else:
             self.found_note = (f"Wi-Fi saved. Now reconnect this computer to “{ssid}”: the app finds the plant "
                                f"waterer by itself within a minute.")
-        self.next_find = time.time() + 15
+        self.next_find = time.time() + 6               # then every few seconds until it shows up (auto_find)
         return {"ok": True, "ssid": ssid, "auto": auto}
 
     def calibrate(self, point):
@@ -1217,7 +1272,7 @@ class Service:
             raise ValueError("The plant waterer isn't connected. Click Connect (top of this tab) first.")
         if not caps(self.status)["wifi_change"]:
             raise ValueError("This plant waterer's program can't change Wi-Fi while connected: update it first "
-                             "(Plant waterer program, below), or use “Move it to a different Wi-Fi”.")
+                             "(Plant waterer program, below).")
         old = (self.status or {}).get("wifi")
         async with self.lock:
             res = await self.device.wifi_change(ssid, password)
@@ -1227,10 +1282,11 @@ class Service:
         return {"ok": True, **res}
 
     def wifi_networks(self):
-        """Networks this computer can see (Linux), to fill in the Wi-Fi name."""
+        """Networks this computer can see (Linux), and the one it's on, to fill in the Wi-Fi name."""
         if self.sim:
-            return {"networks": [{"ssid": "simulated-2G", "band": "2.4"}, {"ssid": "simulated-5G", "band": "5"}]}
-        return {"networks": hostwifi.visible_networks()}
+            return {"networks": [{"ssid": "simulated-2G", "band": "2.4"}, {"ssid": "simulated-5G", "band": "5"}],
+                    "current": "simulated-5G"}
+        return {"networks": hostwifi.visible_networks(), "current": hostwifi.current()[1]}
 
     # ------------------------------------------------------------------ background
     def background_state(self):
