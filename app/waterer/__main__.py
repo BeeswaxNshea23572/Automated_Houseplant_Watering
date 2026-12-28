@@ -291,6 +291,9 @@ def main():
                 logging.info("updated the background copy's settings to this version's")
         except OSError as e:
             logging.warning("couldn't update the background copy's settings: %s", e)
+        if BG.kind() == "systemd" and BG.linger() is False:    # set up by an older version: keep it after logout too
+            if BG.keep_after_logout(first_time_only=True):
+                logging.info("the background copy now keeps running after you log out")
         logging.info("Plant Waterer %s running in the background: http://localhost:%d", U.current_version(), port)
         runlog.start(a.data, port, U.current_version())
         threading.Thread(target=runlog.watchdog, args=(port,), kwargs={"every": float(os.environ.get(

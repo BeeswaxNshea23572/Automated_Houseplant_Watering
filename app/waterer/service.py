@@ -192,6 +192,7 @@ class Service:
         self.calib_err = None      # why the last copy to or from the board didn't work
         self.calib_next = 0.0      # after a failure, try again from this time (time.time())
         self.pending_secret = None # a Wi-Fi password just given to it: saved once it's seen on that network
+        self.rd_next = 0.0         # after the board's kept readings couldn't be fetched, try again from this time
         self._secrets = None
         self._plan_off_by_default()
 
@@ -398,6 +399,36 @@ class Service:
                 log.exception("poll failed")
             await asyncio.sleep(max(0.5, float(self.settings["poll_s"])))
 
+    async def fill_from_board(self, st, now):
+        """The board notes a reading every 5 minutes and keeps 4 days of them (esp32-2.0). Fetch the ones this app
+        hasn't looked at yet and keep those from when it wasn't recording (laptop asleep, logged out, app closed)."""
+        last = int(st.get("rd_seq") or 0)
+        floor = self.db.get_setting("rd_floor", None) or {}
+        since = int(floor.get("seq", 0)) if floor.get("boot") == self.boot else 0
+        if since > last:                         # its numbers started again
+            since = 0
+        if last <= since or time.time() < self.rd_next:
+            return
+        near = max(150.0, float(self.settings["store_every_s"]))
+        added = 0
+        try:
+            for _ in range(12):                  # 12 x 120: all 4 days
+                async with self.lock:
+                    lg = await self.device.readings_log(since)
+                rows = lg.get("r") or []
+                if not rows:
+                    break
+                added += self.db.fill_readings([(now - r[1], r[2], r[3], r[4], r[5], r[6]) for r in rows], near)
+                since = int(rows[-1][0])
+                if since >= int(lg.get("last") or since):
+                    break
+        except (DeviceError, KeyError, TypeError, ValueError, IndexError) as e:
+            log.info("couldn't fetch the readings the plant waterer kept: %s", e)
+            self.rd_next = time.time() + 60
+        self.db.set_setting("rd_floor", {"boot": self.boot, "seq": since})
+        if added:
+            log.info("filled in %d readings the plant waterer kept while this app wasn't recording", added)
+
     async def tick(self):
         s = self.settings
         now = self.clock.now()
@@ -461,6 +492,10 @@ class Service:
                 dur = e["dur_ms"] / 1000
                 self.db.add_watering(self.boot, e["seq"], ts_end - dur, ts_end, dur, e["dir"], e["src"],
                                      e["soil_before"])
+
+        # the hours this app wasn't recording, from the readings the board kept (esp32-2.0)
+        if "rd_seq" in st:
+            await self.fill_from_board(st, now)
 
         # keep the board's settings in step with the app's
         want = device_params(s["controller"], st.get("cfg", {}))
@@ -1365,6 +1400,7 @@ class Service:
         self.db.set_setting("settings", keep)
         if self.boot is not None and self.status:
             self.db.set_setting("seq_floor", {"boot": self.boot, "seq": int(self.status.get("last_seq") or 0)})
+            self.db.set_setting("rd_floor", {"boot": self.boot, "seq": int(self.status.get("rd_seq") or 0)})
         self.recent.clear()
         self.health_cache = None
         self.calib_note = self.calib_err = None
@@ -1388,6 +1424,16 @@ class Service:
         st["this_port"] = self.port
         st.update(runlog.report(self.data_dir))
         return st
+
+    def keep_after_logout(self):
+        """Setup -> Run in the background -> Keep it running after I log out (Linux)."""
+        if self.sim:
+            raise ValueError("Not in simulator mode.")
+        if BG.kind() != "systemd":
+            raise ValueError("Only on Linux: on a Mac the background app runs while you're logged in.")
+        if not BG.keep_after_logout():
+            raise ValueError(f"This computer wants an administrator for that. Open a Terminal and run: {BG.LINGER_CMD}")
+        return self.background_state()
 
     def set_background(self, on):
         if self.sim:

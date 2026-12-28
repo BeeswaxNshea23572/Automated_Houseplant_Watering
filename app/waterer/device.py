@@ -3,6 +3,7 @@
 Both expose the same async methods: status, events, config, hold, run, stop, reset.
 """
 
+import collections
 import copy
 import json
 import math
@@ -75,6 +76,10 @@ class HttpDevice:
 
     async def events(self, since):
         return await self._get("/events", since=since)
+
+    async def readings_log(self, since, n=120):
+        """The readings the board kept for the app (esp32-2.0): one every 5 minutes, the last 4 days, oldest first."""
+        return await self._get("/log", since=since, n=n)
 
     async def config(self, **cfg):
         params = {}
@@ -211,6 +216,8 @@ class SimBoard:
         self.speed_now = 0
         self.evlog = []
         self.seq = 0
+        self.rdlog = collections.deque(maxlen=4 * 24 * 12)   # like esp32-2.0: a reading every 5 minutes, 4 days
+        self.rd_seq, self.last_rd = 0, None
         self.soil, self.temp, self.hum = self.plant.read(self.t)
 
     def ms(self, t=None):
@@ -297,6 +304,11 @@ class SimBoard:
             self.soil = s if self.soil is None else 0.7 * self.soil + 0.3 * s
             self.temp, self.hum = tt, h
             self._control()
+            if self.t - self.boot >= 60 and (self.last_rd is None or self.t - self.last_rd >= 300):
+                self.last_rd = self.t
+                self.rd_seq += 1
+                self.rdlog.append((self.rd_seq, self.t, round(self.soil, 1), round(self.temp, 2), round(self.hum, 1),
+                                   STATE_NAMES[self.state], int(self.pumping)))
 
     def _status(self):
         now = self.ms()
@@ -311,6 +323,7 @@ class SimBoard:
             "calib_ts": self.calib_ts,
             "wipe": 2,
             "keyset": 1,
+            "rd_seq": self.rd_seq,
             "next_ms": (max(0, self.last_auto + self.cfg["every_min"] * 60000 - now) if self.cfg["every_min"] else -1),
             "cfg": dict(self.cfg),
         }
@@ -323,6 +336,12 @@ class SimBoard:
     async def events(self, since):
         self.advance()
         return {"uptime_ms": self.ms(), "events": [e for e in self.evlog if e["seq"] > since]}
+
+    async def readings_log(self, since, n=120):
+        self.advance()
+        rows = [r for r in self.rdlog if r[0] > since][:max(1, min(120, n))]
+        return {"last": self.rd_seq, "every_s": 300,
+                "r": [[q, int(self.t - t), soil, temp, hum, st, p] for q, t, soil, temp, hum, st, p in rows]}
 
     async def config(self, **cfg):
         self.advance()

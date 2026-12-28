@@ -1,5 +1,6 @@
 """SQLite storage: readings, pump runs, user adjustments, model snapshots and settings."""
 
+import bisect
 import json
 import sqlite3
 import threading
@@ -130,6 +131,23 @@ class DB:
     # -- readings
     def add_reading(self, ts, soil, temp, hum, state, pumping):
         self.x("INSERT INTO readings VALUES(?,?,?,?,?,?)", (ts, soil, temp, hum, state, int(bool(pumping))))
+
+    def fill_readings(self, rows, near):
+        """Add readings the plant waterer kept (ts, soil, temp, hum, state, pumping), except where this app already
+        has one within `near` seconds: they fill the hours it wasn't recording and nothing else. Returns how many."""
+        if not rows:
+            return 0
+        lo, hi = min(r[0] for r in rows) - near, max(r[0] for r in rows) + near
+        have = [r["ts"] for r in self.q("SELECT ts FROM readings WHERE ts>=? AND ts<=? ORDER BY ts", (lo, hi))]
+        new = []
+        for r in rows:
+            i = bisect.bisect_left(have, r[0] - near)
+            if not (i < len(have) and have[i] <= r[0] + near):
+                new.append(r)
+        if new:
+            self.many("INSERT INTO readings VALUES(?,?,?,?,?,?)",
+                      [(ts, soil, temp, hum, state, int(bool(p))) for ts, soil, temp, hum, state, p in new])
+        return len(new)
 
     def readings(self, since=0.0, until=None):
         if until is None:

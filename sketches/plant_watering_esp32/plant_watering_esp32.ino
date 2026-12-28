@@ -42,6 +42,11 @@
 // new key, the app's password for this board, and uses it straight away, for the app and
 // for Wi-Fi uploads. The wipe sets it back to the default.
 //
+// Readings kept for the app (2.0): every 5 minutes the board notes the soil, temperature,
+// humidity and state, and keeps the last 4 days of them in memory. When the app was away
+// (laptop asleep, logged out or closed), it fetches them (/log?since=N) and fills in the
+// gap. Memory only: a restart, an update, the wipe or a power cut starts it afresh.
+//
 // Wiring
 //   Soil sensor  VCC -> 3V3, GND -> GND, AOUT -> GPIO34
 //   DHT22        +   -> 3V3, -   -> GND, out  -> GPIO4
@@ -74,7 +79,7 @@
 #define API_KEY "plants"
 #endif
 
-const char* FW = "giga-waterer/esp32-1.9";   // "giga-waterer" lets the app recognise it
+const char* FW = "giga-waterer/esp32-2.0";   // "giga-waterer" lets the app recognise it
 const char* HOSTNAME = "plantwaterer";        // http://plantwaterer.local
 const uint16_t OTA_PORT = 3232;               // Wi-Fi uploads (ArduinoOTA)
 
@@ -132,6 +137,15 @@ const int NEV = 16;
 Ev pumpLog[NEV];
 unsigned long evSeq = 0;
 
+// The last 4 days of readings, one every 5 minutes (2.0): 1152 x 12 bytes, about 14 KB of memory.
+struct Rd { uint32_t ms; uint16_t soil10; int16_t temp100; uint16_t hum10; uint8_t st, pumping; };
+const int NRD = 4 * 24 * 12;
+const unsigned long RD_EVERY_MS = 5UL * 60000;
+const int16_t T_NONE = INT16_MIN;        // the DHT22 wasn't answering
+const uint16_t H_NONE = 0xFFFF;
+Rd rdLog[NRD];
+unsigned long rdSeq = 0, lastRd = 0;
+
 WebServer server(80);
 DNSServer dns;
 Preferences prefs;
@@ -143,6 +157,10 @@ bool setupMode = false, everConnected = false, mdnsOn = false, otaOn = false;
 unsigned long wifiStart = 0, lostSince = 0, setupSince = 0;
 String apOptions;          // <option>s for the setup page, from the last scan
 String apJson;             // the same networks as JSON, for the laptop app
+
+// Defined further down, used earlier (declared here so the order of the file doesn't matter)
+String arg(const char* key);
+void sendJson(int code, const String& body);
 
 // ---------------------------------------------------------------- pump
 // IN1 is always driven by PWM (0 = off), so it never switches between PWM and digital.
@@ -215,6 +233,47 @@ void readSensors() {
     if (!isnan(t) && !isnan(h)) { temp = t; hum = h; lastDhtOk = now; }
     else if (now - lastDhtOk > 15000) { temp = NAN; hum = NAN; }   // tells the app the DHT22 stopped answering
   }
+}
+
+// ---------------------------------------------------------------- readings kept for the app (2.0)
+void recordTick() {
+  unsigned long now = millis();
+  if (now < 60000 || soilAvg < 0) return;                    // let the sensors settle after power-on
+  if (rdSeq > 0 && now - lastRd < RD_EVERY_MS) return;
+  lastRd = now;
+  Rd& r = rdLog[rdSeq % NRD];
+  rdSeq++;
+  r.ms = now;
+  r.soil10 = (uint16_t)lroundf(soilAvg * 10);
+  r.temp100 = isnan(temp) ? T_NONE : (int16_t)lroundf(temp * 100);
+  r.hum10 = isnan(hum) ? H_NONE : (uint16_t)lroundf(hum * 10);
+  r.st = (uint8_t)state;
+  r.pumping = pumping ? 1 : 0;
+}
+
+// /log?since=N&n=M: the kept readings after number N, oldest first, at most 120 at a time.
+// Each is [number, seconds ago, soil, temp, hum, state, pumping]; "seconds ago" is counted
+// here, so the app needn't know when the board started.
+String logJson(unsigned long since, long n) {
+  unsigned long now = millis();
+  unsigned long from = rdSeq > (unsigned long)NRD ? rdSeq - NRD + 1 : 1;
+  if (since + 1 > from) from = since + 1;
+  unsigned long to = rdSeq;
+  if (n <= 0 || n > 120) n = 120;
+  if (to >= from && to - from + 1 > (unsigned long)n) to = from + n - 1;
+  String s;
+  s.reserve(64 + (to >= from ? (to - from + 1) * 48 : 0));
+  s = "{\"last\":" + String(rdSeq) + ",\"every_s\":" + String(RD_EVERY_MS / 1000) + ",\"r\":[";
+  for (unsigned long q = from; q <= to; q++) {
+    Rd& r = rdLog[(q - 1) % NRD];
+    if (q > from) s += ",";
+    s += "[" + String(q) + "," + String((uint32_t)((uint32_t)now - r.ms) / 1000) + "," + String(r.soil10 / 10.0, 1) + ",";
+    s += (r.temp100 == T_NONE ? String("null") : String(r.temp100 / 100.0, 2)) + ",";
+    s += (r.hum10 == H_NONE ? String("null") : String(r.hum10 / 10.0, 1)) + ",";
+    s += "\"" + String(STATE_NAMES[r.st < 5 ? r.st : 0]) + "\"," + String(r.pumping) + "]";
+  }
+  s += "]}";
+  return s;
 }
 
 // ---------------------------------------------------------------- watering on a schedule
@@ -658,6 +717,7 @@ String statusJson() {
   s += ",\"calib_ts\":" + String(calTs);
   s += ",\"wipe\":2";                      // 1.8: the wipe clears everything but the calibration
   s += ",\"keyset\":1";                    // 1.9: /key changes the key
+  s += ",\"rd_seq\":" + String(rdSeq);       // 2.0: the newest reading kept for the app (/log)
   int64_t left = scheduleLeftMs();
   s += ",\"next_ms\":" + String(left < 0 ? -1L : (long)(left > 2000000000LL ? 2000000000LL : left));
   s += ",\"cfg\":{";
@@ -820,6 +880,8 @@ void handleRequest() {
     sendJson(200, statusJson());
   } else if (path == "/events") {
     sendJson(200, eventsJson(arg("since").toInt()));
+  } else if (path == "/log") {            // the readings kept for the app (2.0)
+    sendJson(200, logJson(arg("since").toInt(), arg("n").toInt()));
   } else if (path == "/config") {
     applyConfig();
     sendJson(200, statusJson());
@@ -888,7 +950,7 @@ void handleRequest() {
       sendJson(200, "{\"wifi\":\"" + jsonEsc(netSsid) + "\"}");
     }
   } else {
-    sendJson(404, "{\"error\":\"try /status /events /config /hold /run /stop /reset /calib /wifi /update\"}");
+    sendJson(404, "{\"error\":\"try /status /events /log /config /hold /run /stop /reset /calib /wifi /update\"}");
   }
 }
 
@@ -915,6 +977,7 @@ void setup() {
 
 void loop() {
   readSensors();
+  recordTick();
   pumpTick();
   scheduleTick();
   controlTick();

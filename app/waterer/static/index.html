@@ -159,7 +159,7 @@
           <div class="row"><span class="hint">Moisture axis</span><div class="seg" id="yscale"><button data-y="full" class="on">0–100 %</button><button data-y="fit">Scale to max</button></div></div>
         </div>
         <div class="sr">
-          <p class="do">Pick a time range; point at the chart to read values.</p>
+          <p class="do">Pick a time range; point at the chart to read values. A shaded stretch has no readings: point at its label to see why.</p>
           <p class="why"><b>Why:</b> the soil rises after each watering (▼) and falls as it dries; the red dotted line is where it waters. <b>Scale to max</b> shows small changes.</p>
         </div>
       </div>
@@ -312,11 +312,11 @@
             <label class="check"><input id="bgOn" type="checkbox"> Run in the background</label>
             <p id="bgState" class="hint"></p>
             <p id="bgStop" class="calwarn" hidden></p>
-            <div class="row"><button id="bgHand" class="ghost" hidden>Hand over to the background copy now</button><span id="bgMsg" class="msg"></span></div>
+            <div class="row"><button id="bgHand" class="ghost" hidden>Hand over to the background copy now</button><button id="bgLinger" class="ghost" hidden>Keep it running after I log out</button><span id="bgMsg" class="msg"></span></div>
           </div>
           <div class="sr">
-            <p class="do">Tick to keep the app running with no window, from when you log in.</p>
-            <p class="why"><b>Why:</b> only a running app logs readings, notifies and learns (the plant waterer waters either way). Open it at <a href="http://localhost:8765">localhost:8765</a> or with the Desktop icon.</p>
+            <p class="do">Tick to keep the app running with no window. On Linux it also keeps going after you log out.</p>
+            <p class="why"><b>Why:</b> only a running app logs readings, notifies and learns (the plant waterer waters either way). While the computer sleeps, the plant waterer keeps a reading every 5 minutes (up to 4 days) and the app fills them in when it's back. Open it at <a href="http://localhost:8765">localhost:8765</a> or with the Desktop icon.</p>
           </div>
         </div>
       </section>

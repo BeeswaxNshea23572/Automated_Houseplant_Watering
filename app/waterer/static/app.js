@@ -541,11 +541,54 @@ async function setupExport() {
   };
 }
 
+// stretches with no readings: longer than 15 minutes, or 3 times the usual spacing (long views are thinned out)
+function findGaps(R, now) {
+  if (R.length < 2) return [];
+  const steps = [];
+  for (let i = 1; i < R.length; i++) steps.push(R[i].ts - R[i - 1].ts);
+  const thr = Math.max(15 * 60, 3 * steps.slice().sort((a, b) => a - b)[steps.length >> 1]);
+  const gaps = [];
+  for (let i = 1; i < R.length; i++) if (R[i].ts - R[i - 1].ts > thr) gaps.push({ a: R[i - 1].ts, b: R[i].ts });
+  if (now && now - R[R.length - 1].ts > thr) gaps.push({ a: R[R.length - 1].ts, b: now, open: true });
+  return gaps;
+}
+// an empty point in each gap, so the lines stop there instead of drawing a straight line across it
+function withBreaks(R, gaps) {
+  const out = [];
+  let g = 0;
+  for (const r of R) {
+    while (g < gaps.length && !gaps[g].open && r.ts >= gaps[g].b) {
+      out.push({ ts: (gaps[g].a + gaps[g].b) / 2, soil: null, temp: null, hum: null });
+      g++;
+    }
+    out.push(r);
+  }
+  return out;
+}
+const whenShort = (ts) => toDate(ts).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
+function gapMarks(gaps, span, shapes, annotations) {
+  const keeps = LIVE && LIVE.status && "rd_seq" in LIVE.status;     // its program keeps readings (esp32-2.0)
+  for (const g of gaps) {
+    shapes.push({ type: "rect", xref: "x", yref: "paper", x0: toDate(g.a), x1: toDate(g.b), y0: 0, y1: 1,
+      fillcolor: css("--grid"), opacity: 0.6, line: { width: 0 }, layer: "below" });
+    if ((g.b - g.a) / span < 0.06) continue;                       // too narrow to label: the shading says it
+    const why = g.open
+      ? `No readings since ${whenShort(g.a)}:<br>the plant waterer isn't answering (see Status).`
+      : `No readings from ${whenShort(g.a)} to ${whenShort(g.b)}.<br>This app wasn't recording (laptop asleep, logged out<br>or app closed), ` +
+        (keeps ? "and the plant waterer had none kept<br>for then (it was off or had restarted)."
+               : "and this plant waterer's program<br>keeps none. Update it (1 Setup → Plant waterer<br>program) and it keeps 4 days to fill gaps.");
+    annotations.push({ xref: "x", x: toDate((g.a + g.b) / 2), yref: "paper", y: 1, yanchor: "top", showarrow: false,
+      text: "no readings ⓘ", font: { size: 10, color: css("--soft") }, hovertext: why,
+      hoverlabel: { bgcolor: css("--panel"), bordercolor: css("--line"), font: { color: css("--ink"), size: 12 } } });
+  }
+}
+
 async function refreshHistory() {
   if (TAB !== "home") return;
   const j = await api(`/api/history?hours=${histHours}`);
   if (!j.readings.length) return empty("histChart", "No readings saved yet.");
-  const R = j.readings, x = R.map((r) => toDate(r.ts));
+  const gaps = findGaps(j.readings, LIVE && LIVE.now);
+  const R = withBreaks(j.readings, gaps), x = R.map((r) => toDate(r.ts));
   const pct = (v) => soilPct(v, j.calib);
   const fwd = j.waterings.filter((w) => w.dir > 0), rev = j.waterings.filter((w) => w.dir < 0);
   const flow = LIVE && LIVE.flow;
@@ -574,6 +617,8 @@ async function refreshHistory() {
   const inRange = (v) => { const y = pct(v); return y != null && y >= range[0] && y <= range[1]; };
   if (inRange(j.dry)) hline(j.dry, "dry threshold", css("--danger"), "dot");
   if (inRange(j.wet_target)) hline(j.wet_target, "wet target", css("--s1"), "dot");
+  const first = j.readings[0].ts, last = gaps.length && gaps[gaps.length - 1].open ? LIVE.now : j.readings[j.readings.length - 1].ts;
+  gapMarks(gaps, Math.max(1, last - first), shapes, annotations);
   stacked("histChart", [
     { title: yScale === "fit" ? "moisture % (scaled)" : "moisture %", weight: 2.2, axis: { range }, traces: soilTr },
     { title: "°C", traces: [{ x, y: R.map((r) => r.temp), name: "temperature", line: { color: css("--s2"), width: 1.6 }, hovertemplate: "%{y:.1f} °C" }] },
@@ -1336,7 +1381,8 @@ async function refreshBackground() {
   if (LIVE && LIVE.sim) t = "Not available in simulator mode.";
   else if (!st.supported) t = "This computer has no way to run it in the background (it needs systemd on Linux, or a Mac).";
   else if (!st.on) t = "Off: the app runs only until you quit it, log out or turn off the computer.";
-  else if (st.this_is_background) t = `On: this is the background copy, at http://localhost:${st.this_port}${st.started ? `, running since ${fmtDate(st.started)}` : ""}. It starts by itself when you log in.`;
+  else if (st.this_is_background) t = `On: this is the background copy, at http://localhost:${st.this_port}${st.started ? `, running since ${fmtDate(st.started)}` : ""}. ` +
+    (st.after_logout ? "It starts by itself when the computer starts, and keeps going after you log out." : "It starts when you log in and stops when you log out.");
   else t = "On. The background copy takes over as soon as this copy stops: close the terminal window, or click the button.";
   $("bgState").textContent = t;
   const u = st.unexpected;
@@ -1345,6 +1391,7 @@ async function refreshBackground() {
     + (u.restarted - u.last_seen < 300 ? "by itself straight away. " : `at ${fmtDate(u.restarted)}. `)
     + (u.reason ? `Why: ${u.reason}.` : "Why: not recorded. The computer may have lost power, or the app crashed; the details are in ~/.giga-waterer/app.log.");
   $("bgHand").hidden = !(st.on && !st.this_is_background);
+  $("bgLinger").hidden = !(st.on && st.kind === "systemd" && st.after_logout === false && !(LIVE && LIVE.sim));
   $("appQuit").hidden = !!(LIVE && (LIVE.background_proc || LIVE.sim));
 }
 async function refreshShortcut() {
@@ -1378,7 +1425,11 @@ async function setBackground() {
     $("bgOn").checked = true; return;
   }
   msg($("bgMsg"), on ? "Setting it up…" : "Turning it off…");
-  try { await api("/api/background", { on }); msg($("bgMsg"), on ? "Done: it now starts when you log in." : "Done: it no longer runs in the background."); }
+  try {
+    const st = await api("/api/background", { on });
+    msg($("bgMsg"), !on ? "Done: it no longer runs in the background." : st.after_logout ? "Done: it now runs from when the computer starts, even while you're logged out."
+      : st.kind === "systemd" ? `Done: it now starts when you log in. To keep it going after you log out too, run this once in a Terminal: ${st.after_logout_cmd}` : "Done: it now starts when you log in.");
+  }
   catch (e) { msg($("bgMsg"), e.message, true); }
   refreshBackground();
 }
@@ -1506,6 +1557,12 @@ function wire() {
   $("sNotify").onchange = () => saveSome({ desktop_notify: $("sNotify").checked }, $("notifyMsg"));
   $("saveData").onclick = () => saveSome({ retention_days: +$("sKeep").value, lookback_days: +$("sLook").value }, $("dataMsg"));
   $("bgOn").onchange = setBackground;
+  $("bgLinger").onclick = async () => {
+    msg($("bgMsg"), "Setting it up…");
+    try { await api("/api/background/linger", {}); msg($("bgMsg"), "Done: it keeps going after you log out."); }
+    catch (e) { msg($("bgMsg"), e.message, true); }
+    refreshBackground();
+  };
   $("bgHand").onclick = handOver;
   $("scAdd").onclick = () => setShortcut(true);
   $("scRemove").onclick = () => setShortcut(false);

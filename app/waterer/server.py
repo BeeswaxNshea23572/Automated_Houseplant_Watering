@@ -290,6 +290,10 @@ def create_app(service):
             raise ValueError("Not in the simulator: start the real app to add its icon.")
         return await asyncio.to_thread(SC.install if body.get("on") else SC.remove)
 
+    @app.post("/api/background/linger")
+    async def background_linger():
+        return await asyncio.to_thread(service.keep_after_logout)
+
     @app.post("/api/background/handover")
     async def handover():
         """This copy (started in a terminal) stops; the background copy takes over within seconds."""
