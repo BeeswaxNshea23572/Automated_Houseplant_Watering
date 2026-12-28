@@ -227,7 +227,7 @@
             <p class="why"><b>Why:</b> if it can't join the new one within about 40 seconds, it goes back to this one by itself.</p>
           </div>
           <div id="setupSteps" hidden>
-            <p class="do">Type your Wi-Fi name and password, then click <b>Connect</b>. Use the <b>2.4 GHz</b> name (often ending in 2G), not 5G.</p>
+            <p class="do">Type your Wi-Fi name and password, then click <b>Connect</b>. Use the <b>2.4 GHz</b> name (often ending in 2G), not 5G. Once it has joined, the app keeps the password safely on this computer: next time, leave it empty.</p>
             <p class="why"><b>Why:</b> if it's waiting for Wi-Fi (blue light blinking slowly), this computer hops onto the plant waterer's own Wi-Fi for about 20 seconds to hand over the details, then comes back. Until it knows your Wi-Fi, that's the only way to reach it.</p>
           </div>
         </div>
@@ -236,14 +236,26 @@
         <summary>Address and key</summary>
         <div class="sect">
           <div class="sl">
-            <label class="full">Address <input id="sHost" placeholder="e.g. 192.168.1.57"></label>
-            <label class="full">Key <input id="sKey"></label>
+            <p class="note">These belong to the plant waterer (the ESP32). You likely don't need to change them.</p>
+            <label class="full">Its address on your Wi-Fi <input id="sHost" placeholder="e.g. 192.168.1.57"></label>
+            <label class="full">Its key (the plant waterer's password) <input id="sKey" autocomplete="off" spellcheck="false"></label>
             <label class="check"><input id="sAutoFind" type="checkbox"> Find it automatically if its address changes</label>
             <div class="row"><button id="saveConn">Save</button><span id="connMsg" class="msg"></span></div>
           </div>
           <div class="sr">
-            <p class="do">Leave these alone unless <b>Connect</b> says to change them.</p>
-            <p class="why"><b>Why:</b> the app finds the address itself; the key must match the board's (<b>plants</b> unless you changed it).</p>
+            <p class="do">Leave these alone unless <b>Connect</b> says to change them. To give it a new key, use <b>Change its key</b> below.</p>
+            <p class="why"><b>Why:</b> the app finds the address by itself. The key is what the app shows the plant waterer before it obeys; Save here only changes the app's copy, which must match the plant waterer's (<b>plants</b> unless you changed it).</p>
+          </div>
+        </div>
+        <div class="sect">
+          <div class="sl">
+            <h3>Change its key</h3>
+            <label class="full">New key <input id="newKey" maxlength="32" autocomplete="off" spellcheck="false" placeholder="4 to 32 letters or numbers"></label>
+            <div class="row"><button type="button" id="keySend" class="ghost">Change the key</button><span id="keyMsg" class="msg"></span></div>
+          </div>
+          <div class="sr">
+            <p class="do">Type a new key, then <b>Change the key</b>: it changes on the plant waterer and in this app together.</p>
+            <p class="why"><b>Why:</b> anyone on your Wi-Fi who knows the key can run the pump, and <b>plants</b> is the same for every plant waterer. Wiping the plant waterer sets it back to plants.</p>
           </div>
         </div>
       </details>
@@ -264,7 +276,7 @@
             <div class="row"><button type="button" id="clearLocal" class="ghost">Clear this computer's data</button><span id="clearMsg" class="msg"></span></div>
           </div>
           <div class="sr">
-            <p class="do">Deletes the readings, waterings, plant scores, alerts and settings this app keeps on this computer.</p>
+            <p class="do">Deletes the readings, waterings, plant scores, alerts, settings and saved Wi-Fi passwords this app keeps on this computer.</p>
             <p class="why"><b>Why:</b> a fresh start here. The calibration and pump rate come back from the plant waterer when it connects; the plan goes back to Off.</p>
           </div>
         </div>

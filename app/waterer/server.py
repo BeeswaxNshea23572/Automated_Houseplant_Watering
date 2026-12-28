@@ -89,6 +89,7 @@ def create_app(service):
             "board": (service.status or {}).get("board", "esp32") if service.connected and not service.sim else None,
             "caps": caps(service.status) if service.connected else None, "calib_copy": service.calib_state(),
             "wifi_note": service.wifi_note, "wifi_changing": service.wifi_change is not None,
+            "wifi_saved": service.secrets.names(), "wifi_saved_in": service.secrets.kind(),   # names only, never passwords
             "plan": s["plan"], "plant": s["plant"], "flow": service.flow(), "flow_run": service.flow_run,
             "last_response": (service.db.q("SELECT ts, score FROM responses ORDER BY ts DESC LIMIT 1") or [None])[0],
             "reminder_days": s["response_reminder_days"], "background_proc": service.background_proc,
@@ -241,6 +242,11 @@ def create_app(service):
         """A fresh reading straight from the board, for the sensor test table."""
         st = await service.cmd("status")
         return {"ts": time.time(), "status": st, "calib": {"air": service.settings["air"], "water": service.settings["water"]}}
+
+    @app.post("/api/key")
+    async def change_key(body: dict = Body(...)):
+        """A new key for the plant waterer, set on the board and in the app together."""
+        return await service.change_key(str(body.get("new", "")))
 
     @app.post("/api/clear_local")
     async def clear_local():

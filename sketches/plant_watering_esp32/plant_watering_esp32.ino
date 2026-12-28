@@ -38,6 +38,10 @@
 // kept by itself before 1.8. From 1.8 the driver keeps none (WiFi.persistent(false)):
 // this program's own record is the only copy.
 //
+// Changing the key (1.9): /key?new=... (with the current key, like every request) saves a
+// new key, the app's password for this board, and uses it straight away, for the app and
+// for Wi-Fi uploads. The wipe sets it back to the default.
+//
 // Wiring
 //   Soil sensor  VCC -> 3V3, GND -> GND, AOUT -> GPIO34
 //   DHT22        +   -> 3V3, -   -> GND, out  -> GPIO4
@@ -70,7 +74,7 @@
 #define API_KEY "plants"
 #endif
 
-const char* FW = "giga-waterer/esp32-1.8";   // "giga-waterer" lets the app recognise it
+const char* FW = "giga-waterer/esp32-1.9";   // "giga-waterer" lets the app recognise it
 const char* HOSTNAME = "plantwaterer";        // http://plantwaterer.local
 const uint16_t OTA_PORT = 3232;               // Wi-Fi uploads (ArduinoOTA)
 
@@ -653,6 +657,7 @@ String statusJson() {
   s += ",\"clock\":" + String(clockOk() ? "true" : "false");
   s += ",\"calib_ts\":" + String(calTs);
   s += ",\"wipe\":2";                      // 1.8: the wipe clears everything but the calibration
+  s += ",\"keyset\":1";                    // 1.9: /key changes the key
   int64_t left = scheduleLeftMs();
   s += ",\"next_ms\":" + String(left < 0 ? -1L : (long)(left > 2000000000LL ? 2000000000LL : left));
   s += ",\"cfg\":{";
@@ -818,6 +823,23 @@ void handleRequest() {
   } else if (path == "/config") {
     applyConfig();
     sendJson(200, statusJson());
+  } else if (path == "/key") {            // /key?new=...: a new key (1.9); this request carried the current one
+    String nk = arg("new");
+    bool ok = nk.length() >= 4 && nk.length() <= 32;
+    for (unsigned i = 0; ok && i < nk.length(); i++) {
+      char c = nk[i];
+      ok = isalnum((unsigned char)c) || c == '.' || c == '-' || c == '_';
+    }
+    if (!ok) {
+      sendJson(400, "{\"error\":\"the key must be 4 to 32 letters, numbers, dots, dashes or underscores\"}");
+    } else {
+      prefs.begin("waterer", false);
+      prefs.putString("key", nk);
+      prefs.end();
+      apiKey = nk;
+      ArduinoOTA.setPassword(apiKey.c_str());
+      sendJson(200, "{\"ok\":true}");
+    }
   } else if (path == "/hold") {           // call every ~250 ms while the button is held
     int dir = arg("dir") == "-1" ? -1 : 1;
     int speed = arg("speed") != "" ? clampL(arg("speed").toInt(), 60, 255) : cfg.speed;

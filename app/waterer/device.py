@@ -107,6 +107,10 @@ class HttpDevice:
         """Store this app's calibration on the board, replacing its copy."""
         return await self._get("/calib", _body=json.dumps(data, separators=(",", ":")), ts=int(ts))
 
+    async def set_key(self, new):
+        """Give the board a new key (esp32-1.9); this request still carries the current one."""
+        return await self._get("/key", new=new)
+
     async def wifi_forget(self):
         """Wipe the board for the next person; it restarts into setup mode. esp32-1.8 and later erase everything
         saved on it but the calibration copy (Wi-Fi, app key, watering settings and plan, last watering); older
@@ -306,6 +310,7 @@ class SimBoard:
             "last_seq": self.seq, "rssi": -55, "wifi": self.wifi, "wifi_fail": "", "clock": True,
             "calib_ts": self.calib_ts,
             "wipe": 2,
+            "keyset": 1,
             "next_ms": (max(0, self.last_auto + self.cfg["every_min"] * 60000 - now) if self.cfg["every_min"] else -1),
             "cfg": dict(self.cfg),
         }
@@ -366,6 +371,9 @@ class SimBoard:
             raise DeviceError("the plant waterer answered 400")
         self.calib, self.calib_ts = copy.deepcopy(data), int(ts)
         return {"ok": True, "calib_ts": self.calib_ts}
+
+    async def set_key(self, new):
+        return {"ok": True}
 
     async def wifi_forget(self):
         """Like esp32-1.8: everything but the calibration copy goes, and watering is off until an app sets a plan."""

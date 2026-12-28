@@ -127,7 +127,10 @@ async function resumeWatering() {
   catch (e) { msg($("reconnectMsg"), e.message, true); }
 }
 // the Connect box: Wi-Fi name, password, one button. The server finds it, gives it the Wi-Fi (setup mode) or moves it
-// to another one, or says the one most likely problem (never a list). The password stays in its box.
+// to another one, or says the one most likely problem (never a list). Once handed over, the password leaves the page:
+// the app keeps it safely on this computer (keychain, keyring or a private file) once it's seen working.
+const savedPw = (name) => !!(LIVE && (LIVE.wifi_saved || []).includes((name || "").trim()));
+function pwHint() { $("wPass").placeholder = savedPw($("wName").value) ? "saved: leave empty to use it" : ""; }
 async function connect() {
   const el = $("wcheckMsg"), b = $("connectBtn"), name = $("wName");
   if (b.disabled) return;
@@ -142,7 +145,7 @@ async function connect() {
   if (password && !ssid) return msg(el, "Type the Wi-Fi name too.", true);
   $("wifiResults").replaceChildren();
   b.disabled = true;
-  msg(el, ssid && password ? "Connecting (up to a minute; if it's waiting for Wi-Fi, this computer's internet pauses for about 20 s)…"
+  msg(el, ssid && (password || savedPw(ssid)) ? "Connecting (up to a minute; if it's waiting for Wi-Fi, this computer's internet pauses for about 20 s)…"
     : "Looking for it (up to 30 s)…");
   try {
     const r = await api("/api/connect", { ssid, password });
@@ -150,6 +153,9 @@ async function connect() {
     else {
       msg(el, r.text || "", !r.ok && !r.need);
       if (r.need) (ssid ? $("wPass") : name).focus();
+      if (r.sent || r.moving) {                 // handed over: off the page (kept safely once it works)
+        $("wPass").value = ""; $("wShow").checked = false; $("wPass").type = "password";
+      }
     }
   } catch (e) { msg(el, e.message, true); }
   finally { b.disabled = false; refreshLive(); }
@@ -276,6 +282,7 @@ function renderSetup(j) {
     const now = ok && !j.sim && s.wifi && Date.now() - wipedAt > 120000 ? s.wifi : "";
     if (name.value !== now) name.value = now;
   }
+  pwHint();
 }
 async function setupCancel() {
   msg($("wcheckMsg"), "Putting this computer back on its Wi-Fi…");
@@ -1299,7 +1306,7 @@ async function loadSetup() {
   $("simBox").hidden = !j.sim;
   renderFirmware();
   if (LIVE) renderWifiBox(LIVE);
-  for (const id of ["connMsg", "notifyMsg", "dataMsg", "fwMsg", "bgMsg", "scMsg"]) msg($(id), "");
+  for (const id of ["connMsg", "notifyMsg", "dataMsg", "fwMsg", "bgMsg", "scMsg", "keyMsg"]) msg($(id), "");
   refreshBackground();
   refreshShortcut();
 }
@@ -1474,7 +1481,7 @@ function wire() {
   // setup
   $("wCancel").onclick = setupCancel;
   $("wShow").onchange = () => { $("wPass").type = $("wShow").checked ? "text" : "password"; };
-  $("wName").oninput = () => { $("wName").dataset.touched = "1"; };
+  $("wName").oninput = () => { $("wName").dataset.touched = "1"; pwHint(); };
   $("wName").onfocus = () => fetchHostNets(true);      // look again for nearby networks when they go to pick one
   for (const id of ["wName", "wPass"]) $(id).onkeydown = (e) => { if (e.key === "Enter") connect(); };
   $("connectBtn").onclick = connect;
@@ -1518,8 +1525,22 @@ function wire() {
       msg($("wipeMsg"), all ? "Done. The plant waterer is erased (except the calibration) and restarting into setup mode (blue light blinks slowly)." : "Done. The plant waterer is restarting into setup mode (blue light blinks)."); }
     catch (e) { msg($("wipeMsg"), e.message, true); }
   };
+  $("keySend").onclick = async () => {
+    const nk = $("newKey").value.trim();
+    if (!nk) return msg($("keyMsg"), "Type the new key first.", true);
+    $("keySend").disabled = true;
+    msg($("keyMsg"), "Changing it…");
+    try {
+      const r = await api("/api/key", { new: nk });
+      msg($("keyMsg"), r.text);
+      $("newKey").value = "";
+      $("sKey").value = (await api("/api/settings")).settings.api_key;     // show the app's copy, now the new key
+    } catch (e) { msg($("keyMsg"), e.message, true); }
+    finally { $("keySend").disabled = false; refreshLive(); }
+  };
+  $("newKey").onkeydown = (e) => { if (e.key === "Enter") $("keySend").click(); };
   $("clearLocal").onclick = async () => {
-    if (!confirm("Clear this computer's data?\n\nIt deletes every reading, watering, plant score, alert and setting this app keeps here. " +
+    if (!confirm("Clear this computer's data?\n\nIt deletes every reading, watering, plant score, alert and setting this app keeps here, and the Wi-Fi passwords it saved. " +
       "The watering plan goes back to Off (on the plant waterer too). It keeps how to reach the plant waterer.\n\n" +
       "The calibration and pump rate come back from the plant waterer when it connects.\n\n" +
       "This can't be undone: to keep a copy, use Download your data (Dashboard) first.")) return;

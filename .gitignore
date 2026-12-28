@@ -7,3 +7,6 @@ sketches/plant_watering_esp32/arduino_secrets.h
 
 # arduino-cli build output
 sketches/*/build/
+
+# saved Wi-Fi passwords (kept in the app data folder, ~/.giga-waterer, never in the project)
+wifi_saved.json

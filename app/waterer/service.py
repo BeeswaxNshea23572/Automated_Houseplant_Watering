@@ -22,6 +22,7 @@ import httpx
 
 from . import background as BG
 from . import runlog
+from . import secretstore
 from . import health as H
 from . import plugins
 from . import updater as U
@@ -110,7 +111,8 @@ def caps(status):
     return {"schedule": "every_min" in cfg, "wifi_change": "wifi_fail" in (status or {}),
             "run_max_s": int(cfg.get("run_max_ms", 120000)) / 1000,
             "calib": "calib_ts" in (status or {}),    # keeps a copy of the calibration (esp32-1.7)
-            "wipe_all": (status or {}).get("wipe") == 2}  # the wipe clears everything but the calibration (esp32-1.8)
+            "wipe_all": (status or {}).get("wipe") == 2,  # the wipe clears everything but the calibration (esp32-1.8)
+            "key_change": (status or {}).get("keyset") == 1}   # its key can be changed from the app (esp32-1.9)
 
 
 def same_cfg(want, have):
@@ -189,6 +191,8 @@ class Service:
         self.calib_note = None     # {"ts", "text"}: the calibration was loaded from the board, shown on Calibrate
         self.calib_err = None      # why the last copy to or from the board didn't work
         self.calib_next = 0.0      # after a failure, try again from this time (time.time())
+        self.pending_secret = None # a Wi-Fi password just given to it: saved once it's seen on that network
+        self._secrets = None
         self._plan_off_by_default()
 
     def _plan_off_by_default(self):
@@ -213,6 +217,28 @@ class Service:
         for k in NESTED:
             s[k].update(nested[k])
         return s
+
+    @property
+    def secrets(self):
+        """Saved Wi-Fi passwords (the computer's keychain or keyring, else a file only this user can read)."""
+        if self._secrets is None:
+            self._secrets = secretstore.Store(self.data_dir, system=not self.sim)
+        return self._secrets
+
+    def confirm_secret(self, st):
+        """It's on the Wi-Fi we just gave it: the password worked, so keep it for next time."""
+        p = self.pending_secret
+        if not p:
+            return
+        if st.get("wifi") == p["ssid"]:
+            self.pending_secret = None
+            try:
+                where = self.secrets.save(p["ssid"], p["pw"])
+                log.info("kept the Wi-Fi password for %s (%s)", p["ssid"], where)
+            except OSError as e:
+                log.warning("couldn't keep the Wi-Fi password: %s", e)
+        elif time.time() - p["ts"] > 600:        # it never got there (wrong password): don't keep it
+            self.pending_secret = None
 
     def save_settings(self, patch):
         cur = self.settings
@@ -412,6 +438,7 @@ class Service:
         if self.auto_wifi is not None:           # connected again: don't leave this computer on the setup Wi-Fi
             await self.setup_leave()
         self.status = st
+        self.confirm_secret(st)
         up = st["uptime_ms"] / 1000
 
         # which boot of the board is this? (its event numbers restart after a reset)
@@ -699,11 +726,22 @@ class Service:
             raise ValueError("Wi-Fi names are up to 32 characters.")
         if len(password) > 63 or 0 < len(password) < 8:
             raise ValueError("Wi-Fi passwords are 8 to 63 characters. Check it and try again.")
+        saved = False
+        if ssid and not password:                  # empty box: the password kept from last time, if any
+            password = await asyncio.to_thread(self.secrets.get, ssid) or ""
+            saved = bool(password)
         give = bool(ssid and password)
+
+        def handing_over():                        # kept once it's seen on that network (confirm_secret)
+            self.pending_secret = {"ssid": ssid, "pw": password, "ts": time.time()}
+        used = " (with the saved password)" if saved else ""
         if self.sim:
             r = await self.reconnect()
             if give:
-                r["text"] = f"Simulator: a real one would now move to “{ssid}”."
+                r["text"] = f"Simulator: a real one would now move to “{ssid}”{used}."
+                r["moving"] = ssid
+                handing_over()
+                self.confirm_secret({"wifi": ssid})
             return r
         ip = local_ip()
         if not ip:
@@ -713,9 +751,10 @@ class Service:
         async def found_it(r):
             cur = (self.status or {}).get("wifi")
             if give and ssid != cur:
+                handing_over()
                 await self.change_wifi(ssid, password)
-                return {"ok": True, "text": f"Moving it to “{ssid}”: it restarts and joins it. If it can't within "
-                                            f"about 40 seconds, it goes back to “{cur}” by itself."}
+                return {"ok": True, "moving": ssid, "text": f"Moving it to “{ssid}”{used}: it restarts and joins it. If it "
+                        f"can't within about 40 seconds, it goes back to “{cur}” by itself."}
             return r if r else {"ok": True, "text": f"Connected: it's on “{cur}”." if cur else "Connected."}
 
         if self.connected and self.device is not None:
@@ -753,8 +792,9 @@ class Service:
             try:
                 if not ap:
                     await self.setup_start(seen=True)
+                handing_over()
                 r = await self.send_wifi(ssid, password)   # hands them over, then puts this computer back
-                return {"ok": True, "sent": ssid, "text": (f"Sent. It's joining “{ssid}” and shows up here within a minute."
+                return {"ok": True, "sent": ssid, "text": (f"Sent{used}. It's joining “{ssid}” and shows up here within a minute."
                         if r["auto"] else f"Sent. Put this computer back on “{ssid}”: it shows up here within a minute.")}
             except NotVisible:
                 by_hand = False                            # (Mac) it isn't offering its setup Wi-Fi
@@ -1282,6 +1322,34 @@ class Service:
                                               f"within about 40 seconds it goes back to “{old}” by itself."}
         return {"ok": True, **res}
 
+    async def change_key(self, new):
+        """Setup -> Address and key -> Change its key: on the plant waterer and in this app together."""
+        new = (new or "").strip()
+        if not re.fullmatch(r"[A-Za-z0-9._-]{4,32}", new):
+            raise ValueError("Use 4 to 32 letters or numbers (dots, dashes and underscores are fine too), no spaces.")
+        if new == self.settings["api_key"]:
+            return {"ok": True, "text": "That's already its key."}
+        if not self.sim:
+            if not self.connected or self.device is None:
+                raise ValueError("It isn't connected: click Connect first, so the app can tell it the new key.")
+            if not caps(self.status)["key_change"]:
+                raise ValueError("Its program can't change its key yet: update it first (Plant waterer program, below).")
+            try:
+                async with self.lock:
+                    await self.device.set_key(new)
+            except DeviceError as e:
+                # the answer may have been lost after it saved the new key: ask with the new key before giving up
+                try:
+                    async with httpx.AsyncClient(timeout=httpx.Timeout(3.0, connect=2.0)) as client:
+                        r = await client.get(f"http://{self.settings['device_host']}/status", params={"k": new})
+                    took = ours(r) == "ok"
+                except httpx.HTTPError:
+                    took = False
+                if not took:
+                    raise ValueError(f"The plant waterer didn't take the new key ({e}). Its key is unchanged.") from e
+        self.save_settings({"api_key": new})       # this app now uses it too (and reconnects with it)
+        return {"ok": True, "text": f"Changed: the plant waterer and this app now both use “{new}”."}
+
     KEEP_ON_CLEAR = ("device_host", "api_key", "auto_find", "auto_update")   # how to reach it, and app updates
 
     def clear_local(self):
@@ -1292,6 +1360,8 @@ class Service:
         s = self.settings
         keep = {k: s[k] for k in self.KEEP_ON_CLEAR}
         self.db.clear_data(["plan_default_off", "auto_update_last", "boot"])
+        self.secrets.clear()                       # and the Wi-Fi passwords it kept
+        self.pending_secret = None
         self.db.set_setting("settings", keep)
         if self.boot is not None and self.status:
             self.db.set_setting("seq_floor", {"boot": self.boot, "seq": int(self.status.get("last_seq") or 0)})
