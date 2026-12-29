@@ -25,6 +25,10 @@ main { max-width: 1400px; margin: 0 auto; padding: 16px; display: flex; flex-dir
 .pill { font-size: .8rem; padding: 2px 10px; border-radius: 999px; background: var(--line); color: var(--ink); }
 .pill.ok { background: var(--tint); color: var(--accent); }
 .pill.bad { background: var(--warn-bg); color: var(--danger); }
+header .hdrbtn { font-size: .8rem; padding: 2px 12px; border-radius: 999px; }
+.quitdone { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(3px); }
+.quitdone .card { max-width: 460px; }
+.quitdone h2 { margin-top: 0; }
 .pill.sim { background: #E8DDF3; color: #5A3A7A; }
 .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; }

@@ -104,7 +104,7 @@ From then on, double-click **Plant Waterer** on your Desktop, or find it in your
 - **Linux:** it's in the apps menu (press the Super key and type *Plant*) and on the Desktop. If the Desktop icon asks, right-click it and choose **Allow Launching**. If your desktop shows no icons, pin it to the dock from the apps menu.
 - **macOS:** it's in your **Applications** folder (and Launchpad and Spotlight) and on the Desktop.
 
-The icon opens the app if it's already running, starts the background copy again if it had stopped, or else starts the app with no terminal window (to stop that one: **1 Setup → This app → Quit the app**). If you move the app folder or download it again, the icon follows the next time you start the app.
+The icon opens the app if it's already running, starts the background copy again if it had stopped, or else starts the app with no terminal window (to stop it, click **Quit** at the top right of the page). If you move the app folder or download it again, the icon follows the next time you start the app.
 
 **And let it run all the time** in the background: in the app, **1 Setup → Run in the background**. It then starts when you log in, with no window, always at **http://localhost:8765** (bookmark it). If it ever stops or stops answering, it starts again by itself within a few minutes, and **1 Setup → Run in the background** says when and why. **Why:** the app only records readings while it runs, so for complete history, leave it running.
 

@@ -46,7 +46,15 @@
   <span id="conn" class="pill">connecting…</span>
   <span class="grow"></span>
   <span id="bgBadge" class="pill" hidden title="This copy of the app starts by itself when you log in">running in the background</span>
+  <button type="button" id="quitBtn" class="ghost hdrbtn" title="Stop the app on this computer. The plant waterer keeps watering.">Quit</button>
 </header>
+<div id="quitDone" class="quitdone" hidden>
+  <div class="card">
+    <h2>The app has stopped</h2>
+    <p>To open it again, double-click the <b>Plant Waterer</b> icon. You can close this tab.</p>
+    <p class="hint">The plant waterer keeps watering by itself<span id="quitKeeps">, and keeps a reading every 5 minutes (up to 4 days) for the app to fill in</span>.</p>
+  </div>
+</div>
 <nav class="tabs" role="tablist" aria-label="Sections">
   <button role="tab" data-tab="home">Dashboard</button>
   <button role="tab" data-tab="setup"><span class="num">1</span> Setup</button>
@@ -342,7 +350,7 @@
             <p class="hint" id="appText">Version …</p>
             <label class="check"><input id="autoUpd" type="checkbox"> Update automatically from GitHub (the main branch)</label>
             <p class="hint" id="autoUpdText"></p>
-            <div class="row"><button type="button" id="appCheck" class="ghost">Check for updates</button><button type="button" id="appUpdate" hidden>Update the app</button><button type="button" id="appQuit" class="ghost" hidden>Quit the app</button><span id="appMsg" class="msg"></span></div>
+            <div class="row"><button type="button" id="appCheck" class="ghost">Check for updates</button><button type="button" id="appUpdate" hidden>Update the app</button><span id="appMsg" class="msg"></span></div>
           </div>
           <div class="sr">
             <p class="do">Leave <b>Update automatically</b> ticked.</p>

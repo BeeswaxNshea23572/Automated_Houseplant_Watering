@@ -149,7 +149,7 @@ Both run `app/open.sh`, which runs `python -m waterer --open` (or `run.sh --open
 
 1. **A copy is running:** open it. If it's the background copy and it runs an older version or another app folder, the unit is pointed at this folder and the background copy restarted first.
 2. **Nothing answers, background is on:** restart the background copy (`systemctl --user restart` / `launchctl kickstart -k`) and open it when it answers.
-3. **Otherwise:** `--open` starts a copy with no terminal (`--here`, a new session) and opens it; `run.sh` starts it in the terminal as before. **1 Setup → This app → Quit the app** stops a copy that isn't the background one.
+3. **Otherwise:** `--open` starts a copy with no terminal (`--here`, a new session) and opens it; `run.sh` starts it in the terminal as before. **Quit** (top right of every page, `POST /api/app/quit`) stops the app: this copy exits, and if a background copy is set up it is stopped too, without being turned off (`systemctl --user --no-block stop`, or `launchctl bootout` on a Mac, since `KeepAlive` would restart a killed one). It starts again from the icon, and by itself after a restart (Linux) or at the next login (Mac).
 
 The icon records its app folder (`X-Plant-Waterer-Folder=`); a copy started from another folder rewrites it.
 

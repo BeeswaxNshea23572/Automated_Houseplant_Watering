@@ -397,7 +397,8 @@ function onTab(t) {
 // ------------------------------------------------------------------ live
 async function refreshLive() {
   let j;
-  try { j = await api("/api/live"); } catch (e) { appDown(); return; }
+  try { j = await api("/api/live"); } catch (e) { if (!QUIT) appDown(); return; }
+  if (QUIT) { QUIT = false; $("quitDone").hidden = true; }           // opened again
   const first = !LIVE;
   if (LIVE && LIVE.app_version && j.app_version && j.app_version !== LIVE.app_version) { location.reload(); return; }   // updated: load the new page
   LIVE = j;
@@ -1392,7 +1393,6 @@ async function refreshBackground() {
     + (u.reason ? `Why: ${u.reason}.` : "Why: not recorded. The computer may have lost power, or the app crashed; the details are in ~/.giga-waterer/app.log.");
   $("bgHand").hidden = !(st.on && !st.this_is_background);
   $("bgLinger").hidden = !(st.on && st.kind === "systemd" && st.after_logout === false && !(LIVE && LIVE.sim));
-  $("appQuit").hidden = !!(LIVE && (LIVE.background_proc || LIVE.sim));
 }
 async function refreshShortcut() {
   let st;
@@ -1413,10 +1413,18 @@ async function setShortcut(on) {
   catch (e) { msg($("scMsg"), e.message, true); }
   refreshShortcut();
 }
+let QUIT = false;
+const keepsReadings = () => !!(LIVE && LIVE.status && "rd_seq" in LIVE.status);   // board program esp32-2.0
 async function quitApp() {
-  if (!confirm("Quit the app?\n\nIt stops logging readings until you open it again with the Plant Waterer icon. The plant waterer keeps watering by itself.")) return;
-  try { await api("/api/app/quit", {}); msg($("appMsg"), "Stopped. To open it again, double-click the Plant Waterer icon."); }
-  catch (e) { msg($("appMsg"), e.message, true); }
+  if (!confirm("Quit the app?\n\nIt stops now" + (LIVE && LIVE.background_proc ? ", including the background copy" : "") +
+    ". To open it again, double-click the Plant Waterer icon." + (LIVE && LIVE.background_proc ? " It also starts again by itself after the computer restarts." : "") +
+    "\n\nThe plant waterer keeps watering" + (keepsReadings() ? ", and keeps its readings (up to 4 days) for when the app is back." : " by itself."))) return;
+  try { await api("/api/app/quit", {}); }
+  catch (e) { alert(e.message); return; }
+  QUIT = true;
+  $("quitKeeps").hidden = !keepsReadings();
+  $("quitDone").hidden = false;
+  $("conn").textContent = "stopped"; $("conn").className = "pill";
 }
 async function setBackground() {
   const on = $("bgOn").checked;
@@ -1566,7 +1574,7 @@ function wire() {
   $("bgHand").onclick = handOver;
   $("scAdd").onclick = () => setShortcut(true);
   $("scRemove").onclick = () => setShortcut(false);
-  $("appQuit").onclick = quitApp;
+  $("quitBtn").onclick = quitApp;
   $("wifiForget").onclick = async () => {
     const all = !LIVE || !LIVE.caps || LIVE.caps.wipe_all;
     if (!confirm(all

@@ -267,6 +267,20 @@ def refresh_own(port_now, data_dir):
     return True
 
 
+def stop_now():
+    """The Quit button: stop the background copy now, without turning it off. It starts again from the Plant Waterer
+    icon, and by itself when the computer restarts (Linux) or at the next login (Mac). False if it isn't set up."""
+    k = kind()
+    if k == "systemd" and os.path.exists(_unit_path()):
+        cmd = f"sleep 1; systemctl --user --no-block stop {UNIT}"           # an explicit stop: Restart= doesn't apply
+    elif k == "launchd" and os.path.exists(_plist_path()):
+        cmd = f"sleep 1; launchctl bootout gui/{os.getuid()}/{LABEL}"      # KeepAlive would start a killed one again
+    else:
+        return False
+    subprocess.Popen(["sh", "-c", cmd], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return True
+
+
 def disable():
     """Stop starting at login and stop the background copy (if this is it, the app stops)."""
     k = kind()

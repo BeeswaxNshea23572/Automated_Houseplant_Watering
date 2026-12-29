@@ -3,6 +3,7 @@
 import asyncio
 import contextlib
 import hashlib
+import logging
 import os
 import signal
 import time
@@ -12,6 +13,7 @@ from fastapi import Body, FastAPI, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
+from . import background as BG
 from . import export as X
 from . import health as H
 from . import model as M
@@ -274,10 +276,14 @@ def create_app(service):
 
     @app.post("/api/app/quit")
     async def app_quit():
-        """Stop this copy (one started by the desktop icon or in a terminal)."""
-        if service.background_proc:
-            raise ValueError("This is the background copy: to stop it, untick Run in the background.")
-        asyncio.get_running_loop().call_later(0.8, os.kill, os.getpid(), signal.SIGINT)
+        """The Quit button: stop the app on this computer, this copy and the background copy (which stays set up and
+        starts again from the Plant Waterer icon, or by itself after a restart)."""
+        stopped_bg = False if service.sim else await asyncio.to_thread(BG.stop_now)
+        if service.background_proc and not stopped_bg:
+            raise ValueError("Couldn't stop the background copy. To stop it for good, untick Run in the background (1 Setup).")
+        if not service.background_proc:          # the background copy is stopped by systemd or launchd instead
+            asyncio.get_running_loop().call_later(0.8, os.kill, os.getpid(), signal.SIGINT)
+        logging.getLogger("waterer").info("quit from the page")
         return {"ok": True}
 
     @app.get("/api/shortcut")
