@@ -47,6 +47,12 @@
 // (laptop asleep, logged out or closed), it fetches them (/log?since=N) and fills in the
 // gap. Memory only: a restart, an update, the wipe or a power cut starts it afresh.
 //
+// The wipe leaves no copy of your Wi-Fi details (2.1): it also erases the spare program slot
+// and the crash-dump area. Wi-Fi updates alternate between two program slots, so the program
+// before the last update is still in the other one, and a program installed by USB may have
+// your Wi-Fi name and password built in. The program running now can't erase itself: if it
+// has them built in, /status says "baked":true and the app asks you to reinstall it first.
+//
 // Wiring
 //   Soil sensor  VCC -> 3V3, GND -> GND, AOUT -> GPIO34
 //   DHT22        +   -> 3V3, -   -> GND, out  -> GPIO4
@@ -65,6 +71,8 @@
 #include <Update.h>
 #include <Preferences.h>
 #include <nvs_flash.h>
+#include <esp_ota_ops.h>
+#include <esp_partition.h>
 #include <DHT.h>
 #if __has_include("arduino_secrets.h")
 #include "arduino_secrets.h"   // optional: WIFI_SSID, WIFI_PASS, API_KEY
@@ -78,8 +86,11 @@
 #ifndef API_KEY
 #define API_KEY "plants"
 #endif
+// Wi-Fi details built into this program from arduino_secrets.h (a USB upload): the wipe can't remove those,
+// only installing another program can, so the app is told (2.1).
+const bool BAKED = sizeof(WIFI_SSID) > 1 || sizeof(WIFI_PASS) > 1;
 
-const char* FW = "giga-waterer/esp32-2.0";   // "giga-waterer" lets the app recognise it
+const char* FW = "giga-waterer/esp32-2.1";   // "giga-waterer" lets the app recognise it
 const char* HOSTNAME = "plantwaterer";        // http://plantwaterer.local
 const uint16_t OTA_PORT = 3232;               // Wi-Fi uploads (ArduinoOTA)
 
@@ -462,6 +473,17 @@ void handleCalib() {                       // GET /calib: the stored copy. POST 
   }
 }
 
+// Erase a whole flash partition, 64 KB at a time, letting the system's own tasks run in between.
+bool erasePartition(const esp_partition_t* p) {
+  if (!p) return false;
+  for (size_t off = 0; off < p->size; off += 0x10000) {
+    size_t n = p->size - off < 0x10000 ? p->size - off : 0x10000;
+    if (esp_partition_erase_range(p, off, n) != ESP_OK) return false;
+    delay(1);
+  }
+  return true;
+}
+
 // Wipe for the next person: keep only the calibration copy. The Wi-Fi driver is switched off first so nothing
 // has the settings area open, then the whole area is erased (no leftovers in the flash) and the copy put back.
 void wipeForNextPerson() {
@@ -472,6 +494,12 @@ void wipeForNextPerson() {
   prefs.end();
   WiFi.mode(WIFI_OFF);
   delay(200);
+  // the spare program slot (the program before the last update) and any crash dump: no old copy of anything (2.1)
+  const esp_partition_t* run = esp_ota_get_running_partition();
+  const esp_partition_t* spare = esp_ota_get_next_update_partition(NULL);
+  bool spareOk = spare && spare != run && erasePartition(spare);
+  erasePartition(esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_COREDUMP, NULL));
+  Serial.println(spareOk ? "Erased the spare program slot" : "Couldn't erase the spare program slot");
   bool erased = nvs_flash_erase() == ESP_OK;
   nvs_flash_init();
   prefs.begin("waterer", false);
@@ -715,7 +743,8 @@ String statusJson() {
   s += ",\"wifi_fail\":\"" + jsonEsc(wifiFail) + "\"";
   s += ",\"clock\":" + String(clockOk() ? "true" : "false");
   s += ",\"calib_ts\":" + String(calTs);
-  s += ",\"wipe\":2";                      // 1.8: the wipe clears everything but the calibration
+  s += ",\"wipe\":3";                      // 1.8: everything but the calibration; 2.1: and the spare program slot
+  s += ",\"baked\":" + String(BAKED ? "true" : "false");   // 2.1: Wi-Fi details built into this program
   s += ",\"keyset\":1";                    // 1.9: /key changes the key
   s += ",\"rd_seq\":" + String(rdSeq);       // 2.0: the newest reading kept for the app (/log)
   int64_t left = scheduleLeftMs();
@@ -931,7 +960,7 @@ void handleRequest() {
     ssid.trim();
     String pass = arg("pass");
     if (arg("forget") == "1") {
-      sendJson(200, "{\"ok\":true,\"next\":\"setup mode\",\"kept\":\"calibration\"}");
+      sendJson(200, "{\"ok\":true,\"next\":\"setup mode\",\"kept\":\"calibration\",\"spare\":\"erased\"}");
       delay(500);
       wipeForNextPerson();
       restart();

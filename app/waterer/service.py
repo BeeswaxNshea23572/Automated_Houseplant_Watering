@@ -111,7 +111,9 @@ def caps(status):
     return {"schedule": "every_min" in cfg, "wifi_change": "wifi_fail" in (status or {}),
             "run_max_s": int(cfg.get("run_max_ms", 120000)) / 1000,
             "calib": "calib_ts" in (status or {}),    # keeps a copy of the calibration (esp32-1.7)
-            "wipe_all": (status or {}).get("wipe") == 2,  # the wipe clears everything but the calibration (esp32-1.8)
+            "wipe_all": ((status or {}).get("wipe") or 0) >= 2,   # the wipe clears everything but the calibration (esp32-1.8)
+            "wipe_spare": ((status or {}).get("wipe") or 0) >= 3, # ... and the spare program slot (esp32-2.1)
+            "baked": (status or {}).get("baked") is True,          # this program has Wi-Fi details built in (USB upload)
             "key_change": (status or {}).get("keyset") == 1}   # its key can be changed from the app (esp32-1.9)
 
 
@@ -557,6 +559,7 @@ class Service:
         b = bundled_firmware()
         have, new = fw_version(st.get("fw")), fw_version(b and b["fw"])
         return {"board": st.get("fw"), "bundled": b and b["fw"], "newer": bool(have and new and new > have),
+                "baked": st.get("baked") is True,
                 "can_update": bool(have and have >= (1, 4))}
 
     async def update_firmware(self):

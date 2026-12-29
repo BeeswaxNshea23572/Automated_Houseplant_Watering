@@ -354,7 +354,8 @@ function renderFirmware() {
     $("fwText").innerHTML = `On the board: <b>${fwName(f.board)}</b>. Comes with this app: <b>${fwName(f.bundled)}</b>` +
       (f.newer ? ": a newer version." : ": already up to date.");
     b.disabled = false;
-    b.textContent = f.newer ? "Update the plant waterer" : "Send it again";
+    b.textContent = f.newer ? "Update the plant waterer" : f.baked ? "Reinstall it" : "Send it again";
+    if (f.baked && !f.newer) $("fwText").innerHTML += " It was installed by USB with your Wi-Fi details built in: reinstall it from here to remove them.";
   }
 }
 async function updateFirmware() {
@@ -1368,7 +1369,13 @@ function renderWifiBox(j) {
   const n = j.wifi_note;
   $("wcNote").hidden = !n;
   if (n) { $("wcNote").textContent = n.text; $("wcNote").className = "note" + (n.ok === false ? " bad" : ""); }
-  $("wipeOld").hidden = !(j.caps && !stale && !j.caps.wipe_all);
+  // before wiping: what this program's wipe would leave behind, and what to do first
+  const c = !stale && j.caps, fix = " first (<b>Plant waterer program</b>, below), then wipe it.";
+  const old = !c ? "" : !c.wipe_all ? "Its program only wipes the Wi-Fi. Update it" + fix
+    : c.baked ? "Its program was installed by USB with your Wi-Fi details built in, and a wipe can't remove those. Reinstall it" + fix
+    : !c.wipe_spare ? "Its program leaves the previous program in place, which may have your Wi-Fi details built in. Update it" + fix : "";
+  $("wipeOld").hidden = !old;
+  if (old) $("wipeOld").innerHTML = old;
 }
 async function saveSome(body, el) {
   try { await api("/api/settings", body); msg(el, "Saved."); refreshLive(); } catch (e) { msg(el, e.message, true); }
@@ -1576,9 +1583,13 @@ function wire() {
   $("scRemove").onclick = () => setShortcut(false);
   $("quitBtn").onclick = quitApp;
   $("wifiForget").onclick = async () => {
-    const all = !LIVE || !LIVE.caps || LIVE.caps.wipe_all;
+    const c = (LIVE && LIVE.caps) || {}, all = !LIVE || !LIVE.caps || c.wipe_all;
+    if (c.baked && !confirm("Its program has your Wi-Fi details built in (it was installed by USB), and a wipe can't remove those.\n\n" +
+      "Cancel, click Reinstall it under Plant waterer program, then wipe.\n\nWipe anyway?")) return;
     if (!confirm(all
-      ? "Wipe the plant waterer?\n\nIt erases your Wi-Fi, its watering plan and settings, and when it last watered. The soil sensor and pump calibration stay on it. Nothing on this computer is deleted.\n\nIt restarts with the blue light blinking slowly, ready for the next person."
+      ? "Wipe the plant waterer?\n\nIt erases your Wi-Fi, its key, watering plan and settings, and when it last watered" +
+        (c.wipe_spare ? ", and the previous program it kept from its last update" : "") +
+        ". The soil sensor and pump calibration stay on it. Nothing on this computer is deleted.\n\nIt restarts with the blue light blinking slowly, ready for the next person."
       : "Wipe the Wi-Fi saved on the plant waterer?\n\nIts program is older, so only the Wi-Fi is erased. Update the program first to erase the rest too.")) return;
     try {
       await api("/api/wifi/forget", {});

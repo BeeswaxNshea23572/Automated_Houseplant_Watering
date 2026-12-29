@@ -1,9 +1,9 @@
 {
-  "fw": "giga-waterer/esp32-2.0",
+  "fw": "giga-waterer/esp32-2.1",
   "board": "esp32",
   "file": "plant_watering_esp32.bin",
-  "size": 1129536,
-  "md5": "c19a9c804eb95699c054545eab35bbb5",
-  "sha256": "395d66268472a1b8605c8c4538e87ef1a5751aa232b92aab098f0ca4156c22ce",
-  "built": "2026-12-28"
+  "size": 1129904,
+  "md5": "c8378ab4f02caf55e22886476f402892",
+  "sha256": "9296f4549094c3c73bcf7e5a89fe463cb44f5f1d4b04ceaf78493c26fe74ef8e",
+  "built": "2026-12-29"
 }
