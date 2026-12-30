@@ -195,6 +195,8 @@ class Service:
         self.calib_next = 0.0      # after a failure, try again from this time (time.time())
         self.pending_secret = None # a Wi-Fi password just given to it: saved once it's seen on that network
         self.rd_next = 0.0         # after the board's kept readings couldn't be fetched, try again from this time
+        self.unbaking = False      # replacing a program that has the Wi-Fi details built in (maybe_unbake)
+        self._unbake_task = None
         self._secrets = None
         self._plan_off_by_default()
 
@@ -505,6 +507,8 @@ class Service:
             async with self.lock:
                 self.status = await self.device.config(**want)
         await self.sync_calib(self.status)
+        if st.get("baked") is True and not self.unbaking:
+            self.maybe_unbake(st)
 
         # save readings
         self.recent.append({"ts": now, "soil": st["soil"], "soil_raw": st.get("soil_raw"), "temp": st["temp"],
@@ -561,6 +565,32 @@ class Service:
         return {"board": st.get("fw"), "bundled": b and b["fw"], "newer": bool(have and new and new > have),
                 "baked": st.get("baked") is True,
                 "can_update": bool(have and have >= (1, 4))}
+
+    def maybe_unbake(self, st):
+        """A program installed by USB can have the Wi-Fi name and password built in, and a program can't erase
+        itself, so no wipe or tidy-up removes them. Once, on connecting, replace it with the app's copy of the same
+        program, which has none; the new program erases the old one from the spare slot as it first starts
+        (esp32-2.2). Someone's own newer build is left alone."""
+        b = bundled_firmware()
+        have, new = fw_version(st.get("fw")), fw_version(b and b["fw"])
+        if self.sim or not b or not have or not new or have > new or have < (1, 4) or st.get("pumping"):
+            return
+        tried = f"{st.get('fw')}@{self.boot}"
+        if self.db.get_setting("unbake_tried", None) == tried:    # once per program and board start
+            return
+        self.db.set_setting("unbake_tried", tried)
+        self.unbaking = True
+
+        async def run():
+            try:
+                log.info("its program has the Wi-Fi details built in: putting the app's copy on instead (once)")
+                await self.update_firmware()
+                log.info("replaced the program that had the Wi-Fi details built in")
+            except ValueError as e:
+                log.warning("couldn't replace the program that has the Wi-Fi details built in: %s", e)
+            finally:
+                self.unbaking = False
+        self._unbake_task = asyncio.create_task(run())
 
     async def update_firmware(self):
         """Setup -> 'Update the plant waterer': send the program that came with the app to the board over Wi-Fi.

@@ -178,8 +178,12 @@ function renderStatus(j) {
   const m = conn.querySelector(".mono"); if (m) m.textContent = j.host || "";
   conn.className = "sxconn " + (stale ? "bad" : "ok");
 
+  // 0. replacing a program with the Wi-Fi password built in (once, by itself)
+  if (j.unbaking) items.push(sxItem("info", "Removing your Wi-Fi password from its program",
+    "Nothing to do: it restarts and shows up again within a minute or two.",
+    "Its program was put on by USB with your Wi-Fi password built into it, where no wipe can reach. The app is putting its own copy on instead (no password inside), once."));
   // 1. connection problems first: nothing else can be fixed from here until it's back
-  if (stale) {
+  if (stale && !j.unbaking) {
     if (j.wifi_sent) items.push(sxItem("info", `Joining “${j.wifi_sent.ssid}”`,
       "Nothing to do: it shows up here within a minute.",
       "It just got your Wi-Fi details and is restarting to join."));

@@ -53,6 +53,15 @@
 // your Wi-Fi name and password built in. The program running now can't erase itself: if it
 // has them built in, /status says "baked":true and the app asks you to reinstall it first.
 //
+// One tidy-up when a new program first starts (2.2): after an update from the app or a USB
+// upload, before joining the Wi-Fi, it removes every copy of the Wi-Fi details it doesn't need:
+// the spare program slot (the previous program), the crash-dump area, the copy the ESP32's
+// Wi-Fi driver kept before 1.8, the details of a finished Wi-Fi change, and old values the
+// flash still holds after a setting changed (the settings area only marks them deleted until
+// it reuses the space). It copies the current settings, erases the whole settings area and
+// writes them back, then notes the program's version so it happens once. It keeps the one
+// copy it needs: the Wi-Fi name and password it joins with, so it rejoins after a power cut.
+//
 // Wiring
 //   Soil sensor  VCC -> 3V3, GND -> GND, AOUT -> GPIO34
 //   DHT22        +   -> 3V3, -   -> GND, out  -> GPIO4
@@ -73,6 +82,7 @@
 #include <nvs_flash.h>
 #include <esp_ota_ops.h>
 #include <esp_partition.h>
+#include <vector>
 #include <DHT.h>
 #if __has_include("arduino_secrets.h")
 #include "arduino_secrets.h"   // optional: WIFI_SSID, WIFI_PASS, API_KEY
@@ -90,7 +100,7 @@
 // only installing another program can, so the app is told (2.1).
 const bool BAKED = sizeof(WIFI_SSID) > 1 || sizeof(WIFI_PASS) > 1;
 
-const char* FW = "giga-waterer/esp32-2.1";   // "giga-waterer" lets the app recognise it
+const char* FW = "giga-waterer/esp32-2.2";   // "giga-waterer" lets the app recognise it
 const char* HOSTNAME = "plantwaterer";        // http://plantwaterer.local
 const uint16_t OTA_PORT = 3232;               // Wi-Fi uploads (ArduinoOTA)
 
@@ -155,6 +165,9 @@ const unsigned long RD_EVERY_MS = 5UL * 60000;
 const int16_t T_NONE = INT16_MIN;        // the DHT22 wasn't answering
 const uint16_t H_NONE = 0xFFFF;
 Rd rdLog[NRD];
+
+// One saved setting, copied while the settings area is erased and written back (2.2)
+struct NvItem { char key[16]; nvs_type_t type; uint64_t num; std::vector<uint8_t> data; };
 unsigned long rdSeq = 0, lastRd = 0;
 
 WebServer server(80);
@@ -409,6 +422,8 @@ void loadWifiDetails() {
     prefs.putBool("trial", false);
     netSsid = prefs.getString("tssid", "");
     netPass = prefs.getString("tpass", "");
+    prefs.remove("tssid");                  // only needed for this one try: if it works they're saved as the Wi-Fi
+    prefs.remove("tpass");
     wifiTrial = netSsid.length() > 0;
   }
   prefs.end();
@@ -508,8 +523,107 @@ void wipeForNextPerson() {
   prefs.putBool("set", true);               // an empty Wi-Fi on purpose: setup mode, never arduino_secrets.h
   prefs.putString("ssid", "");
   prefs.putString("pass", "");
+  prefs.putString("fwran", FW);             // this program has nothing left to tidy (2.2)
   prefs.end();
   Serial.println(erased ? "Wiped: everything but the calibration copy" : "Wiped the entries (the area couldn't be erased)");
+}
+
+// ---------------------------------------------------------------- tidy up once per program (2.2)
+
+bool readNv(nvs_handle_t h, NvItem& e) {
+  switch (e.type) {
+    case NVS_TYPE_U8:  { uint8_t v;  if (nvs_get_u8(h, e.key, &v)  != ESP_OK) return false; e.num = v; return true; }
+    case NVS_TYPE_I8:  { int8_t v;   if (nvs_get_i8(h, e.key, &v)  != ESP_OK) return false; e.num = (uint64_t)(int64_t)v; return true; }
+    case NVS_TYPE_U16: { uint16_t v; if (nvs_get_u16(h, e.key, &v) != ESP_OK) return false; e.num = v; return true; }
+    case NVS_TYPE_I16: { int16_t v;  if (nvs_get_i16(h, e.key, &v) != ESP_OK) return false; e.num = (uint64_t)(int64_t)v; return true; }
+    case NVS_TYPE_U32: { uint32_t v; if (nvs_get_u32(h, e.key, &v) != ESP_OK) return false; e.num = v; return true; }
+    case NVS_TYPE_I32: { int32_t v;  if (nvs_get_i32(h, e.key, &v) != ESP_OK) return false; e.num = (uint64_t)(int64_t)v; return true; }
+    case NVS_TYPE_U64: { uint64_t v; if (nvs_get_u64(h, e.key, &v) != ESP_OK) return false; e.num = v; return true; }
+    case NVS_TYPE_I64: { int64_t v;  if (nvs_get_i64(h, e.key, &v) != ESP_OK) return false; e.num = (uint64_t)v; return true; }
+    case NVS_TYPE_STR: {
+      size_t n = 0;
+      if (nvs_get_str(h, e.key, NULL, &n) != ESP_OK) return false;
+      e.data.assign(n ? n : 1, 0);
+      return n == 0 || nvs_get_str(h, e.key, (char*)e.data.data(), &n) == ESP_OK;
+    }
+    case NVS_TYPE_BLOB: {
+      size_t n = 0;
+      if (nvs_get_blob(h, e.key, NULL, &n) != ESP_OK) return false;
+      e.data.assign(n, 0);
+      return n == 0 || nvs_get_blob(h, e.key, e.data.data(), &n) == ESP_OK;
+    }
+    default: return false;
+  }
+}
+
+bool writeNv(nvs_handle_t h, const NvItem& e) {
+  switch (e.type) {
+    case NVS_TYPE_U8:   return nvs_set_u8(h, e.key, (uint8_t)e.num) == ESP_OK;
+    case NVS_TYPE_I8:   return nvs_set_i8(h, e.key, (int8_t)(int64_t)e.num) == ESP_OK;
+    case NVS_TYPE_U16:  return nvs_set_u16(h, e.key, (uint16_t)e.num) == ESP_OK;
+    case NVS_TYPE_I16:  return nvs_set_i16(h, e.key, (int16_t)(int64_t)e.num) == ESP_OK;
+    case NVS_TYPE_U32:  return nvs_set_u32(h, e.key, (uint32_t)e.num) == ESP_OK;
+    case NVS_TYPE_I32:  return nvs_set_i32(h, e.key, (int32_t)(int64_t)e.num) == ESP_OK;
+    case NVS_TYPE_U64:  return nvs_set_u64(h, e.key, e.num) == ESP_OK;
+    case NVS_TYPE_I64:  return nvs_set_i64(h, e.key, (int64_t)e.num) == ESP_OK;
+    case NVS_TYPE_STR:  return nvs_set_str(h, e.key, (const char*)e.data.data()) == ESP_OK;
+    case NVS_TYPE_BLOB: return nvs_set_blob(h, e.key, e.data.data(), e.data.size()) == ESP_OK;
+    default: return false;
+  }
+}
+
+void tidyOnce() {
+  prefs.begin("waterer", true);
+  String ran = prefs.getString("fwran", "");
+  prefs.end();
+  if (ran == FW) return;
+  Serial.println("New program: removing old copies of the Wi-Fi details (once)...");
+  const esp_partition_t* run = esp_ota_get_running_partition();
+  const esp_partition_t* spare = esp_ota_get_next_update_partition(NULL);
+  if (spare && spare != run) erasePartition(spare);
+  erasePartition(esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_COREDUMP, NULL));
+
+  // copy this program's settings, erase the whole settings area, write them back
+  std::vector<NvItem> items;
+  bool ok = true, trial = false;
+  nvs_handle_t h;
+  if (nvs_open("waterer", NVS_READONLY, &h) == ESP_OK) {
+    nvs_iterator_t it = NULL;
+    esp_err_t res = nvs_entry_find(NVS_DEFAULT_PART_NAME, "waterer", NVS_TYPE_ANY, &it);
+    while (res == ESP_OK) {
+      nvs_entry_info_t info;
+      nvs_entry_info(it, &info);
+      NvItem e;
+      strncpy(e.key, info.key, sizeof(e.key) - 1);
+      e.key[sizeof(e.key) - 1] = 0;
+      e.type = info.type;
+      e.num = 0;
+      if (readNv(h, e)) {
+        if (!strcmp(e.key, "trial") && e.num) trial = true;
+        items.push_back(e);
+      } else ok = false;
+      res = nvs_entry_next(&it);
+    }
+    nvs_release_iterator(it);
+    nvs_close(h);
+  }
+  if (ok) {                                 // never erase what couldn't be copied
+    bool erased = nvs_flash_erase() == ESP_OK;
+    nvs_flash_init();
+    if (erased && nvs_open("waterer", NVS_READWRITE, &h) == ESP_OK) {
+      for (auto& e : items) {
+        if (!strcmp(e.key, "fwran")) continue;
+        if (!trial && (!strcmp(e.key, "tssid") || !strcmp(e.key, "tpass"))) continue;   // a finished Wi-Fi change
+        if (!writeNv(h, e)) ok = false;
+      }
+      nvs_commit(h);
+      nvs_close(h);
+    } else ok = false;
+  }
+  prefs.begin("waterer", false);
+  prefs.putString("fwran", FW);
+  prefs.end();
+  Serial.println(ok ? "Tidied: only the Wi-Fi details it joins with are left." : "Tidied what it could.");
 }
 
 void restart() {
@@ -745,6 +859,7 @@ String statusJson() {
   s += ",\"calib_ts\":" + String(calTs);
   s += ",\"wipe\":3";                      // 1.8: everything but the calibration; 2.1: and the spare program slot
   s += ",\"baked\":" + String(BAKED ? "true" : "false");   // 2.1: Wi-Fi details built into this program
+  s += ",\"tidy\":1";                      // 2.2: a new program removes old copies of them as it first starts
   s += ",\"keyset\":1";                    // 1.9: /key changes the key
   s += ",\"rd_seq\":" + String(rdSeq);       // 2.0: the newest reading kept for the app (/log)
   int64_t left = scheduleLeftMs();
@@ -989,6 +1104,7 @@ void setup() {
   WiFi.persistent(false);                   // the Wi-Fi driver keeps no copy of the password: our record is the only one
   pinMode(IN2, OUTPUT);
   motorOff();
+  tidyOnce();                               // a new program: remove old copies of the Wi-Fi details, once (2.2)
   pinMode(LED, OUTPUT);
   digitalWrite(LED, LOW);
   analogReadResolution(12);                 // 0-4095; the default 11 dB range reads up to ~3.1 V
